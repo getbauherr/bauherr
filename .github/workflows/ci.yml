@@ -97,6 +97,27 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  # The runner suite as root inside the built image (no Node there): isolation.test.ts needs root, the agent tests start Claude Code under Bun against a stub gateway. Only the non-root case may skip.
+  runner-image:
+    runs-on: ubuntu-latest
+    needs: build-image
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - name: Run the runner tests as root in the image
+        run: |
+          docker load -i "$RUNNER_TEMP/image.tar"
+          docker run --rm --entrypoint sh ghcr.io/getbauherr/bauherr:dev -c '
+            cd /repo/packages/runner && bun --bun x tsc -p tsconfig.json --outDir .test-dist &&
+            bun test ./.test-dist/test/ 2>&1 | tee /tmp/runner-tests.log
+            status=$?
+            skipped=$(grep "^(skip)" /tmp/runner-tests.log | grep -vc "without root there is no identity to drop to")
+            grep -q "(pass) two concurrent runs cannot read or write each other" /tmp/runner-tests.log &&
+            grep -q "(pass) planted git config, hooks and global config run no code and reach no token" /tmp/runner-tests.log &&
+            [ "$skipped" = 0 ] && exit $status'
+
   # Production-image run without the fake forge (the image refuses it); see e2e-fake for the fake-forge specs.
   e2e:
     runs-on: ubuntu-latest

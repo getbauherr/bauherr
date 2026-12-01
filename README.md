@@ -169,7 +169,7 @@ To work several tickets from one session, connect with a capacity of 1 to 4. For
 
 ## 🏗️ Architecture
 
-TypeScript monorepo (Bun workspaces, Node 24). Glossary: [CONTEXT.md](CONTEXT.md).
+TypeScript monorepo (Bun workspaces, Bun runtime). Glossary: [CONTEXT.md](CONTEXT.md).
 
 | Path | Content |
 |---|---|
