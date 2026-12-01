@@ -5,7 +5,7 @@ const o = { overrideAccess: true } as const
 
 const FACTORY = '## All stages\n- Say what changed in the handoff.\n'
 
-const BASE = ['## All stages', '- Use pnpm for every script.']
+const BASE = ['## All stages', '- Use bun for every script.']
 const VERIFY = ['## Verify', '- Show every new screen in the proof.']
 const VERIFY_375 = ['## Verify', '- Show every new screen at 375 px in the proof.']
 

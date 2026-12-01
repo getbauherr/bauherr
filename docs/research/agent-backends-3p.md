@@ -1,7 +1,7 @@
 # Bedrock, Vertex and Foundry behind `runStage`
 
 Ticket: getbauherr/bauherr#59 (decision D1). Researched 2026-11-09 against `@anthropic-ai/claude-agent-sdk` 0.3.312
-(bundles Claude Code 2.1.312, pinned in `pnpm-lock.yaml`) and agentgateway v1.7.0 (pinned in `compose.yaml`).
+(bundles Claude Code 2.1.312, pinned in `bun.lock`) and agentgateway v1.7.0 (pinned in `compose.yaml`).
 Builds on `runner-execution-model.md` (SDK options, env scrub; not repeated). Out of scope: session mode (#63), the
 OpenAI-compatible loop (D1).
 Tags: **[verified]** = read in this repo, in the installed SDK (`sdk.d.ts`, `sdk.mjs`, strings of the bundled
@@ -251,7 +251,7 @@ step 2 applies `packages/runner/src/agent.ts`, `packages/runner/src/types.ts`.
   (0600), never in `providers/`; per `auth: 'file'` preset it appears in no `config.yaml` text.
 - `reconcile` test: gateway cost 0 with non-zero tokens gives `unpriced`, not `mismatch`, and `costUsd` stays the
   estimate.
-- `pnpm --filter server test:gateway` (`--validate-only`) and `pnpm test` in `apps/server` stay green.
+- `bun run --filter server test:gateway` (`--validate-only`) and `bun run test` in `apps/server` stay green.
 
 ## 8. Sources
 

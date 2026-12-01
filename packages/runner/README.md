@@ -8,5 +8,5 @@ Primitives for running a coding agent on a repository. Private; dependency: `@an
 
 ## Develop
 ```sh
-pnpm --filter @bauherr/runner test   # tsc + node:test; runs the real SDK binary against a stub gateway
+bun run --filter @bauherr/runner test   # tsc + node:test; runs the real SDK binary against a stub gateway
 ```

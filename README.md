@@ -116,7 +116,7 @@ npx bauherr init
 
 It asks for the install directory, port and public URL (`--yes` takes the defaults; `--dir`, `--port`, `--url` set them), writes `compose.yaml` and a mode-600 `.env` with generated secrets, starts the stack and opens the UI. It checks first that Docker is reachable and the port is free. Re-running `init` keeps the secrets; upgrade with `npx bauherr@latest init`. Other commands: `up`, `down` (`--volumes` deletes the data), `status`, `seed`, `pack lint`. A localhost public URL means polling mode, a public URL enables webhooks.
 
-From a source checkout (Node 24 and pnpm 10 for local development):
+From a source checkout (Node 24 and Bun 1.4 for local development):
 
 ```bash
 git clone https://github.com/getbauherr/bauherr.git && cd bauherr
@@ -132,7 +132,7 @@ export GITHUB_TOKEN="$(gh auth token)" BAUHERR_ADMIN_EMAIL=<email>
 docker compose run --rm --no-deps -T \
   -v ~/.config/bauherr/anthropic-key:/run/anthropic-key:ro -e ANTHROPIC_API_KEY_FILE=/run/anthropic-key \
   -v ~/.config/bauherr/admin-password:/run/admin-password:ro -e BAUHERR_ADMIN_PASSWORD_FILE=/run/admin-password \
-  -e BAUHERR_ADMIN_EMAIL -e GITHUB_TOKEN app sh -c 'cd /repo/apps/server && pnpm seed'
+  -e BAUHERR_ADMIN_EMAIL -e GITHUB_TOKEN app sh -c 'cd /repo/apps/server && bun run seed'
 ```
 
 Open `http://localhost:3000`, sign in, add a Product and follow its connect page.
@@ -169,7 +169,7 @@ To work several tickets from one session, connect with a capacity of 1 to 4. For
 
 ## 🏗️ Architecture
 
-TypeScript monorepo (pnpm workspaces, Node 24). Glossary: [CONTEXT.md](CONTEXT.md).
+TypeScript monorepo (Bun workspaces, Node 24). Glossary: [CONTEXT.md](CONTEXT.md).
 
 | Path | Content |
 |---|---|
@@ -184,10 +184,10 @@ TypeScript monorepo (pnpm workspaces, Node 24). Glossary: [CONTEXT.md](CONTEXT.m
 | [`docs`](docs) | UI guide, auth, legal notes, research, design system |
 
 ```bash
-pnpm install
-pnpm typecheck   # builds the packages, then type-checks all of them
-pnpm lint        # rules in eslint.config.mjs
-pnpm test        # needs the compose `db` service on 127.0.0.1:54330
+bun install
+bun run typecheck   # builds the packages, then type-checks all of them
+bun run lint        # rules in eslint.config.mjs
+bun run test        # needs the compose `db` service on 127.0.0.1:54330
 ```
 
 The rules are checks, not prose: see [AGENTS.md](AGENTS.md).

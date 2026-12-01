@@ -199,7 +199,7 @@ Line icons at 1.5px stroke on a 20px grid, `currentColor`, from one set (Lucide)
 
 ### Styling (implementation)
 
-Pages use Tailwind v4 utilities with shadcn/ui components (Radix primitives, pulled from the shadcn registry into `apps/server/src/app/(app)/components/ui`, no runtime UI package). Pull a component with `pnpm dlx shadcn@latest add <name>` in `apps/server`; local edits to a pulled file are listed under Local changes below. `tailwind.css` holds the global base layer (body, focus, links, navigation progress) and no component classes. The app shell is a shadcn `Sidebar` (icon rail, Sheet on phones) | content | optional right dock, with a header (sidebar trigger, breadcrumb, New request, ⌘K command palette); see `docs/ui.md` > Shell. Tailwind's colors, radius, spacing and fonts resolve to the tokens in `tokens.css` (`tailwind.css` maps them, light and dark). Tailwind's preflight is on. The type styles `display`, `title`, `heading`, `body`, `small`, `label` and `mono` are Tailwind utilities generated from `tokens.json` into `typography.css`. Chat UIs use assistant-ui's shadcn components.
+Pages use Tailwind v4 utilities with shadcn/ui components (Radix primitives, pulled from the shadcn registry into `apps/server/src/app/(app)/components/ui`, no runtime UI package). Pull a component with `bunx shadcn@latest add <name>` in `apps/server`; local edits to a pulled file are listed under Local changes below. `tailwind.css` holds the global base layer (body, focus, links, navigation progress) and no component classes. The app shell is a shadcn `Sidebar` (icon rail, Sheet on phones) | content | optional right dock, with a header (sidebar trigger, breadcrumb, New request, ⌘K command palette); see `docs/ui.md` > Shell. Tailwind's colors, radius, spacing and fonts resolve to the tokens in `tokens.css` (`tailwind.css` maps them, light and dark). Tailwind's preflight is on. The type styles `display`, `title`, `heading`, `body`, `small`, `label` and `mono` are Tailwind utilities generated from `tokens.json` into `typography.css`. Chat UIs use assistant-ui's shadcn components.
 
 #### Component map
 
@@ -452,8 +452,8 @@ Rule: decisions are open only in Triage or Plan, with no fast lane and no inheri
 Product patterns are prose only and have no source in `tokens.json`; page designs cite them by name. `tokens.json` is the source; this file's front matter and the Colors, Layout and Motion tables are derived. `apps/server/scripts/design-md.ts` keeps them in sync: it builds the expected `colors`, `typography`, `spacing` and `rounded` maps from `tokens.json` (light values; `radius-*` becomes `rounded.*`, `type.groups[].styles[]` becomes `typography.*`, `family` resolves via `type.families`, quotes normalised), parses the front matter and the three tables of this file, and fails on any difference, printing `<path>: expected X, got Y`. The `components` block has no source in `tokens.json` and is edited here by hand; its `{...}` references must resolve.
 
 ```bash
-pnpm --filter server design:check      # tokens.json equals this file
-pnpm exec design.md lint DESIGN.md     # spec structure and references
+bun run --filter server design:check      # tokens.json equals this file
+bunx design.md lint DESIGN.md     # spec structure and references
 ```
 
-Both run in the CI `check` job. After changing `tokens.json`, run `pnpm --filter server tokens` and update this file.
+Both run in the CI `check` job. After changing `tokens.json`, run `bun run --filter server tokens` and update this file.

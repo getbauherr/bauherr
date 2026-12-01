@@ -44,7 +44,7 @@ test('two saves make two versions and an older version shows what changed in gre
   await signIn(page, email)
   await page.getByRole('combobox', { name: 'Document' }).selectOption({ label: PRODUCT })
   const editor = page.locator('.cm-content')
-  await expect(editor).toContainText('Use pnpm for every script.')
+  await expect(editor).toContainText('Use bun for every script.')
   const before = await versionCount(page)
   await editor.click()
   await page.keyboard.press('Control+End')
@@ -71,7 +71,7 @@ for (const size of [
     await page.setViewportSize(size)
     await signIn(page, email)
     await page.getByRole('combobox', { name: 'Document' }).selectOption({ label: PRODUCT })
-    await expect(page.locator('.cm-content')).toContainText('Use pnpm for every script.')
+    await expect(page.locator('.cm-content')).toContainText('Use bun for every script.')
     const editor = await page.getByRole('tabpanel', { name: 'Write' }).boundingBox()
     const side = await page.getByRole('complementary', { name: 'About this document' }).boundingBox()
     if (size.width < 1024) {
@@ -89,7 +89,7 @@ for (const size of [
     expect(violations.map((v) => v.id)).toEqual([])
     await shoot(page, 'memory')
     await page.getByRole('tab', { name: 'Preview' }).click()
-    await expect(page.getByRole('tabpanel', { name: 'Preview' })).toContainText('Use pnpm for every script.')
+    await expect(page.getByRole('tabpanel', { name: 'Preview' })).toContainText('Use bun for every script.')
     await shoot(page, 'memory-preview')
   })
 }

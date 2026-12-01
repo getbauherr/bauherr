@@ -63,7 +63,7 @@ test('a file under pack/ has at most 100 lines', () => {
 test('no tracked file says it is generated', () => {
   const generated = tracked
     .filter((f) => !GENERATED_EXCEPTIONS.some((e) => e.file === f))
-    .filter((f) => !NOT_TEXT.test(f) && f !== 'pnpm-lock.yaml')
+    .filter((f) => !NOT_TEXT.test(f))
     .filter((f) => read(f).split('\n').slice(0, 5).some((l) => GENERATED_MARKER.test(l)))
   expect(
     generated,
@@ -98,4 +98,10 @@ test('every path in the Enforced by column of docs/references.md exists', () => 
       'Fix the path, or remove the row when no file enforces the practice any more.',
   ).toEqual([])
   expect(paths.length).toBeGreaterThan(0)
+})
+
+test('Bun is the only package manager: bun.lock is tracked, no other lockfile is', () => {
+  expect(tracked).toContain('bun.lock')
+  const others = /^(pnpm-lock\.yaml|pnpm-workspace\.yaml|package-lock\.json|yarn\.lock)$/
+  expect(tracked.filter((f) => others.test(f))).toEqual([])
 })

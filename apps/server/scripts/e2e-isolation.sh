@@ -18,9 +18,9 @@ fresh() { # stop the server, reset the DB, boot (it migrates on boot), seed
   fuser -k "$port/tcp" > /dev/null 2>&1 || true
   while fuser "$port/tcp" > /dev/null 2>&1; do sleep 1; done
   if [ -n "${E2E_DB_RESET:-}" ]; then eval "$E2E_DB_RESET"; else psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'; fi
-  setsid nohup pnpm --filter server start >> apps/server/e2e/app.log 2>&1 < /dev/null &
+  setsid nohup bun run --filter server start >> apps/server/e2e/app.log 2>&1 < /dev/null &
   curl --fail --silent --retry 60 --retry-delay 2 --retry-connrefused -o /dev/null "$base/login" || { echo "server did not start"; return 1; }
-  pnpm --filter server seed:e2e
+  bun run --filter server seed:e2e
 }
 
 play() { # run one spec file in Playwright

@@ -127,9 +127,10 @@ jobs:
           node-version: 24
       - name: Trusted publishing needs npm >= 11.5.1
         run: npm install -g npm@^11.5.1 && npm --version
-      - run: corepack enable
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: {bun-version: 1.4.5}
       # Only the CLI's build deps, and no dependency lifecycle scripts while this job holds the OIDC publish identity.
-      - run: pnpm install --frozen-lockfile --filter bauherr --ignore-scripts
+      - run: bun install --frozen-lockfile --ignore-scripts --filter bauherr
       - name: Build and publish
         working-directory: packages/cli
         env:
@@ -139,7 +140,7 @@ jobs:
           # No token env var: OIDC trusted publishing only, never a long-lived npm token.
           unset NODE_AUTH_TOKEN
           npm version "$VERSION" --no-git-tag-version
-          pnpm build
+          bun run build
           npm stage publish . --provenance --access public --tag "$([ "$PRERELEASE" = true ] && echo next || echo latest)"
 
   release:

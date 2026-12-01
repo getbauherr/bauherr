@@ -14,9 +14,9 @@ for pass in 1 2 3; do
   pgrep -af 'next start|next-server' || true
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
   # the server migrates on boot, so seed after it is up
-  pnpm --filter server start >> apps/server/e2e/app.log 2>&1 &
+  bun run --filter server start >> apps/server/e2e/app.log 2>&1 &
   curl --fail --silent --retry 60 --retry-delay 2 --retry-connrefused -o /dev/null http://localhost:3000/login
-  pnpm --filter server seed:e2e
+  bun run --filter server seed:e2e
   apps/server/scripts/e2e-oidc.sh
   echo "::endgroup::"
   docker run --rm --network host --ipc=host --user "$(id -u):$(id -g)" \
