@@ -117,7 +117,7 @@ const seed = (dir: string, files: Partial<Record<keyof typeof seedMounts, string
     'app',
     'sh',
     '-c',
-    'cd /repo/apps/server && pnpm seed',
+    'cd /repo/apps/server && bun run seed',
   ])
 }
 

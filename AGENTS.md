@@ -6,15 +6,15 @@ This monorepo holds the web app and engine (`apps/server`, Next.js and Payload o
 ## Commands
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm typecheck     # builds the packages, then type-checks every project
-pnpm lint          # eslint.config.mjs, type-checked; baseline in eslint-suppressions.json
-pnpm test          # package tests and the server's vitest suite (needs Postgres: DATABASE_URL, default 127.0.0.1:54330)
+bun install --frozen-lockfile
+bun run typecheck     # builds the packages, then type-checks every project
+bun run lint          # eslint.config.mjs, type-checked; baseline in eslint-suppressions.json
+bun run test          # package tests and the server's vitest suite (needs Postgres: DATABASE_URL, default 127.0.0.1:54330)
 ```
 
 Add a migration: one file `apps/server/src/migrations/YYYYMMDD_HHMMSS_slug.ts`, never edit the generated `index.ts`
-(details in CONTRIBUTING.md). `pnpm lint` and `pnpm typecheck` run before every push; the pre-commit hook lints
-staged TypeScript. Hooks are installed by `pnpm install`.
+(details in CONTRIBUTING.md). `bun run lint` and `bun run typecheck` run before every push; the pre-commit hook lints
+staged TypeScript. Hooks are installed by `bun install`.
 
 ## Where things live
 

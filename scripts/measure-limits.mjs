@@ -11,7 +11,7 @@ const args = ['eslint', '.', '-f', 'json', '--no-warn-ignored']
 for (const [name, value] of Object.entries(rules)) args.push('--rule', `${name}: ${JSON.stringify(value)}`)
 let out
 try {
-  out = execFileSync('pnpm', ['exec', ...args], { maxBuffer: 1 << 28, encoding: 'utf8' })
+  out = execFileSync('bunx', args, { maxBuffer: 1 << 28, encoding: 'utf8' })
 } catch (e) {
   out = e.stdout
 }
