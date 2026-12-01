@@ -3,6 +3,7 @@ import { sql } from '@payloadcms/db-postgres'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { advance } from '../../src/core/engine'
 import { activeHolds, holdOf, readLimits, saveBudget } from '../../src/core/forge/limits'
+import { fetchStub } from '../helpers/fetch-stub'
 import { createWriter } from '../../src/core/forge/writer'
 import { CAPS } from '../../src/core/caps'
 import { appendEvent, createRecord, readEvents, readRecord, type NewEvent } from '../../src/core/record/store'
@@ -108,7 +109,7 @@ describe('the poller when the budget runs low', () => {
     const http = new Http({
       auth: patAuth('t'),
       budgetKey: String(h.ids.connection),
-      fetch: async () => new Response('{}', { status: 200, headers }),
+      fetch: fetchStub(async () => new Response('{}', { status: 200, headers })),
     })
     await http.json('GET', '/x')
     await saveBudget(h.payload(), h.ids.connection)

@@ -1,5 +1,5 @@
 import { createLocalReq, type Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test'
 import { z } from 'zod'
 import { lockedRequests } from '../src/lib/oidc-session'
 import { mintAgentKey, resolveAgentKey, rotateApiKey } from '../src/lib/api-key'
@@ -112,11 +112,10 @@ describe('failed lock read', () => {
     const token = await mintAgentKey(payload, b, 'ci', workspace)
     const key = await rotateApiKey(payload, b)
     const find = payload.findByID.bind(payload)
-    const spy = vi
-      .spyOn(payload, 'findByID')
+    const spy = spyOn(payload, 'findByID')
       .mockImplementation((a) => (a.select?.lockUntil ? Promise.reject(new Error('db down')) : find(a)))
     try {
-      await expect(resolveAgentKey(payload, token)).rejects.toThrow(/locked/)
+      await Promise.resolve(expect(resolveAgentKey(payload, token)).rejects.toThrow(/locked/))
       expect(await authed(new Headers({ authorization: `bauherren API-Key ${key}` }))).toBeNull()
     } finally {
       spy.mockRestore()
@@ -130,8 +129,7 @@ describe('failed lock read', () => {
     const b = await bauherr(`failed-jwt-${_.length}`)
     const token = await signIn(b)
     const find = payload.findByID.bind(payload)
-    const spy = vi
-      .spyOn(payload, 'findByID')
+    const spy = spyOn(payload, 'findByID')
       .mockImplementation((a) => (a.select?.lockUntil ? Promise.reject(new Error('db down')) : find(a)))
     try {
       expect(await authed(new Headers(h(token)))).toBeNull()

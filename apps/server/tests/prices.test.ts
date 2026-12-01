@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
+import { fetchStub } from './helpers/fetch-stub'
 import { z } from 'zod'
 import { createTestDb, type TestDb } from './helpers/test-db'
 
@@ -66,11 +67,13 @@ const source = (n = 400, extra: Record<string, unknown> = {}, generatedAt = '202
   },
 })
 const answer = (body: unknown, init: ResponseInit = {}) =>
-  (async () =>
-    new Response(typeof body === 'string' ? body : JSON.stringify(body), {
-      status: 200,
-      ...init,
-    })) as typeof fetch
+  fetchStub(
+    async () =>
+      new Response(typeof body === 'string' ? body : JSON.stringify(body), {
+        status: 200,
+        ...init,
+      }),
+  )
 
 it(
   'the converter keeps name, text rates and understood tiers, and ' + 'drops what the pinned gateway would refuse',
@@ -184,9 +187,9 @@ it(
     for (const f of [
       answer('<html>', {}),
       answer('{}', { status: 500 }),
-      (async () => {
+      fetchStub(async () => {
         throw new Error('boom')
-      }) as typeof fetch,
+      }),
     ]) {
       expect((await refreshPrices(payload, { force: true, fetcher: f }))?.error).toBeTruthy()
     }
@@ -202,7 +205,7 @@ it('an oversized answer is refused and BAUHERR_PRICES_REFRESH=0 switches the fet
   let calls = 0
   await refreshPrices(payload, {
     force: true,
-    fetcher: (async () => (calls++, new Response('{}'))),
+    fetcher: fetchStub(async () => (calls++, new Response('{}'))),
   })
   expect(calls).toBe(0)
 })

@@ -1,7 +1,7 @@
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it } from 'bun:test'
 import { hasApiKey, revokeApiKey, rotateApiKey } from '../src/lib/api-key'
-import { createTestDb, type TestDb } from './helpers/test-db'
+import { createTestDb, testDbName, type TestDb } from './helpers/test-db'
 
 let payload: Payload
 const o = { overrideAccess: true } as const
@@ -53,6 +53,13 @@ it('rotating changes the stored key, touches only the own record, and revoking d
 })
 
 it('refuses a missing Bauherr', async () => {
-  await expect(rotateApiKey(payload, {} as Parameters<typeof rotateApiKey>[1])).rejects.toThrow('signed-in Bauherr')
-  await expect(revokeApiKey(payload, { id: '' })).rejects.toThrow('signed-in Bauherr')
+  await Promise.resolve(
+    expect(rotateApiKey(payload, {} as Parameters<typeof rotateApiKey>[1])).rejects.toThrow('signed-in Bauherr'),
+  )
+  await Promise.resolve(expect(revokeApiKey(payload, { id: '' })).rejects.toThrow('signed-in Bauherr'))
+})
+
+it('runs in a database of its own', async () => {
+  const { rows } = await payload.db.pool.query<{ name: string }>('SELECT current_database() AS name')
+  expect(rows[0].name).toBe(testDbName('api_key'))
 })

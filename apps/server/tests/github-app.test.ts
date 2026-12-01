@@ -2,6 +2,7 @@ import { generateKeyPairSync } from 'node:crypto'
 import { expect, it } from 'vitest'
 import { backendFor, verifyForge } from '../src/lib/adapters'
 import { forgeConfig, type ConnectionInput } from '../src/lib/connection'
+import { fetchStub } from './helpers/fetch-stub'
 import type { Payload } from 'payload'
 
 const pem = generateKeyPairSync('rsa', { modulusLength: 2048 })
@@ -43,7 +44,7 @@ it('fails verification in plain words when the installation reads no repository'
 })
 
 it('fails verification when the token exchange is refused, without leaking the key', async () => {
-  const fetcher = (async () => new Response('Bad credentials', { status: 401 })) as typeof fetch
+  const fetcher = fetchStub(async () => new Response('Bad credentials', { status: 401 }))
   const error = await verifyForge(app(103), { fetch: fetcher }).catch((e: Error & { status?: number }) => e)
   expect(error).toMatchObject({ status: 401 })
   expect(String(error)).not.toContain('PRIVATE KEY')

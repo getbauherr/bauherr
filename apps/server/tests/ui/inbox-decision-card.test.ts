@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, mock } from 'bun:test'
 import { DecisionCard } from '../../src/app/(app)/components/inbox/DecisionCard'
 import type { Pending, Staged } from '../../src/app/(app)/components/inbox/use-pending-decisions'
 import { decisionOf } from '../../src/app/(app)/lib/inbox-decision'
@@ -11,11 +11,11 @@ import { cardOf, need, criterion, source, sourceOf } from '../helpers/ticket-sou
 
 afterEach(cleanup)
 
-const pendingOf = (staged: Record<string, Staged> = {}): Pending => ({
+const pendingOf = (staged: Record<string, Staged> = {}) => ({
   staged,
-  stage: vi.fn(),
-  undo: vi.fn(),
-  flush: vi.fn(),
+  stage: mock<Pending['stage']>(),
+  undo: mock<Pending['undo']>(),
+  flush: mock<Pending['flush']>(),
 })
 
 const show = (card: StoredCard, pending = pendingOf(), extra: Partial<ThreadSource> = {}) => {
@@ -31,7 +31,7 @@ describe('decision card', () => {
     const { pending } = show(brief)
     expect(screen.getByText('Recommended: Approve Brief')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Approve Brief' }))
-    expect(vi.mocked(pending.stage).mock.calls[0]?.[0]).toMatchObject({
+    expect(pending.stage.mock.calls[0]?.[0]).toMatchObject({
       receipt: 'Brief approved',
       input: { recordId: 126, ask: 'brief', seq: 2, choice: 'approve' },
     })
@@ -45,7 +45,7 @@ describe('decision card', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Drop c3' } })
     fireEvent.click(screen.getByRole('button', { name: 'Request changes' }))
-    expect(vi.mocked(pending.stage).mock.calls[0]?.[0]).toMatchObject({
+    expect(pending.stage.mock.calls[0]?.[0]).toMatchObject({
       input: { choice: 'request-changes', note: 'Drop c3' },
     })
   })
@@ -59,7 +59,7 @@ describe('decision card', () => {
     const { pending } = show(card, pendingOf(), { record })
     fireEvent.click(screen.getByRole('checkbox', { name: /c3/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Drop criterion c2' }))
-    expect(vi.mocked(pending.stage).mock.calls[0]?.[0]).toMatchObject({
+    expect(pending.stage.mock.calls[0]?.[0]).toMatchObject({
       receipt: 'Dropped c2',
       input: { choice: 'drop-criteria', criteria: ['c2'] },
     })
