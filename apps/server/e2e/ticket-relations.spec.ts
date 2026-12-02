@@ -16,6 +16,7 @@ const enter = async (page: Page, title: string) => {
   await page.goto('/')
   await page.getByRole('link', { name: title, exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+  await page.goto(`${new URL(page.url()).pathname}?tab=activity`)
 }
 
 const forge = (page: Page, number: number) =>
