@@ -82,10 +82,10 @@ test('a product owner comments with a picture in three states @fake-forge', asyn
   }
 })
 
-test('a comment on a waiting plan shows on the Brief card above the decision @fake-forge', async ({
+test('a comment on a waiting plan shows in the Brief chat above the decision @fake-forge', async ({
   browser,
 }, testInfo) => {
-  const text = 'PO: please keep the export under one minute'
+  const text = `PO: please keep the export under one minute ${Date.now()}`
   const owner = await asPerson(browser, PO)
   const id = await requestId(owner, PLAN_WAITING)
   await owner.goto(`/requests/${id}`)
@@ -94,10 +94,10 @@ test('a comment on a waiting plan shows on the Brief card above the decision @fa
 
   const bauherr = await asPerson(browser, email)
   await bauherr.goto(`/tickets/${id}`)
-  const shown = bauherr.getByRole('region', { name: 'Conversation so far' })
-  await expect(shown.getByText(text)).toBeVisible()
+  const shown = bauherr.getByText(text)
+  await expect(shown).toBeVisible()
   await expect(shown).toContainText(PO)
-  const decision = bauherr.getByTestId('action-bar')
+  const decision = bauherr.getByRole('button', { name: 'Answer', exact: true })
   const above = (await shown.boundingBox())!.y < (await decision.boundingBox())!.y
   expect(above).toBe(true)
   await bauherr.screenshot({ path: testInfo.outputPath('brief-card-comment-1280.png'), fullPage: true })
@@ -106,19 +106,26 @@ test('a comment on a waiting plan shows on the Brief card above the decision @fa
   await expect(bauherr.getByText(`Comment by ${PO}: ${text}`)).toBeVisible()
 })
 
-test('a Bauherr comment on a card shows in the product owner story with name and time @fake-forge', async ({
+test('a Bauherr comment passed on from the chat shows in the owner story with name and time @fake-forge', async ({
   browser,
 }) => {
-  const text = 'Bauherr: the PDF export is out of scope here'
+  const text = `Bauherr: the PDF export is out of scope here ${Date.now()}`
   const bauherr = await asPerson(browser, email)
   const owner = await asPerson(browser, PO)
   const id = await requestId(owner, PLAN_WAITING)
   await bauherr.goto(`/tickets/${id}`)
-  await comment(bauherr, text, false)
-  await expect(bauherr.getByRole('region', { name: 'Conversation so far' }).getByText(text)).toBeVisible()
+  const composer = bauherr.locator('.aui-composer-input')
+  await composer.fill(text)
+  await composer.press('Enter')
+  await bauherr.getByRole('button', { name: 'Pass to the agent' }).click()
+  const receipt = bauherr.getByRole('status').filter({ hasText: 'Passed to the agent' })
+  await expect(receipt).toBeVisible()
 
-  await owner.goto(`/requests/${id}`)
   const entry = owner.getByRole('region', { name: 'Story' }).locator('[data-event="comment"]', { hasText: text })
+  await expect(async () => {
+    await owner.goto(`/requests/${id}`)
+    await expect(entry).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 30_000 })
   await expect(entry).toContainText(email)
   await expect(entry.locator('span[title]')).toHaveText(/\d\d:\d\d/)
 })

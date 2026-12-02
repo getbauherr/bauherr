@@ -50,6 +50,7 @@ export const POOL_TITLES = {
   briefComment: 'Brief to comment on',
   briefRelations: 'Brief with proposed relations',
   briefChat: 'Brief answered one question at a time',
+  briefOwn: 'Brief to answer in own words',
 } as const
 
 export type TicketNames = Record<keyof typeof TICKET_TITLES, number> &
@@ -271,6 +272,7 @@ export const seedTickets = async (e: Engine): Promise<TicketNames> => {
     briefApprove: await pooled((n) => open(`${POOL_TITLES.briefApprove} ${n}`)),
     briefArchive: await pooled((n) => open(`${POOL_TITLES.briefArchive} ${n}`)),
     briefChat: await pooled((n) => open(`${POOL_TITLES.briefChat} ${n}`, chatFields)),
+    briefOwn: await pooled((n) => open(`${POOL_TITLES.briefOwn} ${n}`)),
     resultReadonly: await result(TICKET_TITLES.resultReadonly, ++pr),
     resultLive: await result(TICKET_TITLES.resultLive, ++pr),
     resultSendBack: await pooled((n) => result(`${POOL_TITLES.resultSendBack} ${n}`, ++pr)),

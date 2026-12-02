@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { Hold } from '../../../../core/views/holds'
 import { duration } from '../../lib/format'
 import { STAGE_NAMES } from '../../lib/factory'
+import { ticketHref } from '../../lib/ticket'
 import { Time } from '../Time'
 import { TicketRef } from '../TicketRef'
 
@@ -51,7 +52,7 @@ function Sentence({ hold }: { hold: Hold }) {
         <>
           <TicketRef recordId={hold.recordId} number={hold.number} /> has waited{' '}
           {duration(hold.waitedMinutes * 60)} for checks that have not started.{' '}
-          <Link href={`/tickets/${hold.recordId}`} className={LINK}>Why</Link>
+          <Link href={ticketHref(hold.recordId, 'activity')} className={LINK}>Why</Link>
         </>
       )
     case 'sync-failed':

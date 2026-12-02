@@ -3,7 +3,6 @@ import { useState } from 'react'
 import type { ScreenPair } from '../../../../core/views/ticket'
 import { ImageGallery } from './ImageGallery'
 import { sourceOf, type ImageRef } from './image-ref'
-import { Section } from './Section'
 import { Button } from '../ui/button'
 
 const FRAME = 'block h-auto w-full max-w-3xl rounded-md border border-border'
@@ -104,10 +103,10 @@ function PairBlock({ pair }: { pair: ScreenPair }) {
 export function BeforeAfter({ pairs }: { pairs: ScreenPair[] }) {
   if (pairs.length === 0) return null
   return (
-    <Section title="Before and after">
+    <div className="grid gap-4">
       {pairs.map((pair) => (
         <PairBlock key={`${pair.screen}-${pair.width}`} pair={pair} />
       ))}
-    </Section>
+    </div>
   )
 }

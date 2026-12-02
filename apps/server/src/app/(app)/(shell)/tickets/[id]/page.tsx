@@ -3,17 +3,16 @@ import { RecordNotFound } from '../../../../../core/record/errors'
 import { ticket } from '../../../../../core/views/ticket'
 import { loadTicketRelations } from '../../../../../core/views/ticket-relations'
 import { AutoRefresh } from '../../../components/AutoRefresh'
-import { TICKET_TABLES } from '../../../lib/change-tables'
 import { EmptyState } from '../../../components/EmptyState'
+import { PageFrame } from '../../../components/PageFrame'
 import { PageTitle } from '../../../components/PageTitle'
-import { ArchiveControl } from '../../../components/ticket/ArchiveControl'
-import { NowPane } from '../../../components/ticket/NowPane'
-import { SideColumn } from '../../../components/ticket/SideColumn'
-import { ActivityTab, BriefTab, ResultTab } from '../../../components/ticket/TabPanels'
+import { ActivityTab } from '../../../components/ticket/ActivityTab'
+import { ChatTabBody } from '../../../components/ticket/ChatTabBody'
 import { TicketHeader } from '../../../components/ticket/TicketHeader'
 import { TicketTabs } from '../../../components/ticket/TicketTabs'
-import { parseTab } from '../../../lib/ticket'
+import { TICKET_TABLES } from '../../../lib/change-tables'
 import { currentWorkspace, payloadClient } from '../../../lib/session'
+import { landingTab, parseTab, waitingTab } from '../../../lib/ticket'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,24 +36,20 @@ export default async function TicketPage({ params, searchParams }: Props) {
   ])
   if (!view) return <EmptyState text="This ticket does not exist." action={GONE} />
   const { tab, proof } = await searchParams
-  const current = parseTab(tab)
+  const current = parseTab(tab) ?? landingTab(view)
+  const waits = waitingTab(view)
   const may = mayDecide({ id: String(user.id), role: user.role, workspaceIds: [workspace.id] }, workspace.id)
   return (
-    <>
+    <PageFrame>
       <PageTitle>{`#${view.number}`}</PageTitle>
-      <TicketHeader view={view} relations={relations} />
-      <TicketTabs recordId={recordId} current={current} />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="grid min-w-0 gap-4">
-          {current === 'now' && <NowPane view={view} proof={proof} may={may} />}
-          {current === 'now' && <ArchiveControl view={view} may={may} relations={relations} />}
-          {current === 'brief' && <BriefTab view={view} />}
-          {current === 'result' && <ResultTab view={view} proof={proof} />}
-          {current === 'activity' && <ActivityTab view={view} />}
-        </div>
-        <SideColumn view={view} relations={relations} may={may} />
-      </div>
+      <TicketHeader view={view} relations={relations} waits={waits !== null} />
+      <TicketTabs recordId={recordId} current={current} waits={waits} />
+      {current === 'activity' ? (
+        <ActivityTab view={view} relations={relations} may={may} />
+      ) : (
+        <ChatTabBody view={view} workspace={workspace.id} tab={current} proof={proof} may={may} />
+      )}
       <AutoRefresh tables={TICKET_TABLES} />
-    </>
+    </PageFrame>
   )
 }

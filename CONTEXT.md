@@ -163,7 +163,7 @@ The checks of a Product's repository: required checks, CI runs, risk areas, `AGE
 The home page: the stages as a board with counts, median time, who works, send-back loops and a hold strip. Dragging reorders within a stage.
 
 **Inbox**:
-The same tickets as a list by who has to act.
+The list of tickets that wait on the Bauherr, each linking to the ticket on the tab that waits. Decisions are made on the ticket page.
 
 **Hold**:
 A cause that stops several tickets, shown above the board: no agent for a role, a Product still observing, a failed sync, checks that never started.
