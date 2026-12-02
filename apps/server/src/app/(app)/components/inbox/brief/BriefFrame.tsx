@@ -52,7 +52,7 @@ function Back({ sheet, onSheet, list }: BackProps) {
           <ChevronLeftIcon /> Back to Inbox
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-80 p-3">
+      <SheetContent side="left" className="w-80 overflow-y-auto p-3">
         <SheetTitle className="sr-only">Inbox</SheetTitle>
         {list}
       </SheetContent>
