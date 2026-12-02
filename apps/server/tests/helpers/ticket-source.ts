@@ -53,6 +53,8 @@ export const sourceOf = (card: StoredCard | null, extra: Partial<ThreadSource> =
   decision: decisionFor(card, extra.record ?? emptyRecord(source, 'change')),
   events: [],
   comments: [],
+  mockups: [],
+  noMockup: false,
   ...extra,
 })
 

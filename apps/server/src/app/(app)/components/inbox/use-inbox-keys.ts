@@ -33,8 +33,9 @@ const newest = (): HTMLElement | null => {
   return last instanceof HTMLElement ? last : null
 }
 
-export function useScrollToNewest(thread: string, count: number) {
+export function useScrollToNewest(thread: string, count: number, enabled = true) {
   useEffect(() => {
+    if (!enabled) return
     const scroll = () => {
       const last = newest()
       if (!last) return
@@ -44,5 +45,5 @@ export function useScrollToNewest(thread: string, count: number) {
     }
     const timers = [120, 500].map((delay) => setTimeout(scroll, delay))
     return () => timers.forEach(clearTimeout)
-  }, [thread, count])
+  }, [thread, count, enabled])
 }

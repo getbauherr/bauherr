@@ -9,13 +9,7 @@ import { MockupRow } from './MockupRow'
 import { ProposedRelations } from './ProposedRelations'
 import { Collapsible, Facts, Section } from './Section'
 import { RefText } from '../RefText'
-
-export const riskSentence = (risk: TicketRecord['risk']): string => {
-  if (risk === null) return 'Not assessed.'
-  const door = risk.door === 'one-way' ? 'Cannot be undone.' : 'Can be undone.'
-  const area = risk.areas.length > 0 ? ` Area: ${risk.areas.join(', ')}.` : ''
-  return `${door}${area} Rollback: ${risk.rollback}`
-}
+import { riskSentence } from '../../lib/risk-sentence'
 
 type Props = {
   record: TicketRecord

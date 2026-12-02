@@ -1,14 +1,13 @@
 'use client'
 import { useState } from 'react'
-import type { AttachmentView } from '../../../../core/views/attachments'
-import { sourceOf } from './image-ref'
+import { sourceOf, type ImageRef } from './image-ref'
 import { Button } from '../ui/button'
 
 const WIDTHS = [1280, 390] as const
 const BUTTON =
   'w-fit rounded-md px-3 py-1 font-normal aria-pressed:border-primary aria-pressed:bg-accent'
 
-export function MockupFrame({ mockup }: { mockup: AttachmentView }) {
+export function MockupFrame({ mockup }: { mockup: ImageRef }) {
   const [width, setWidth] = useState<(typeof WIDTHS)[number]>(1280)
   const src = sourceOf(mockup)
   return (

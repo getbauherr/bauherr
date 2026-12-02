@@ -11,6 +11,7 @@ import { ShimmerLabel } from '../assistant-ui/elements/surfaces'
 import { Thread } from '../assistant-ui/elements/thread.aui'
 import { FlatToolGroup } from '../conversation/tool-ui'
 import { LiveDot } from '../LiveDot'
+import { BriefAskToolUI } from './brief/BriefAskToolUI'
 import { DecisionToolUI } from './DecisionToolUI'
 import { FactoryMessage } from './FactoryMessage'
 import { IntentToolUI } from './IntentToolUI'
@@ -50,6 +51,7 @@ export function InboxThread({ messages, suggestions, sending, placeholder, threa
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <DecisionToolUI />
+      <BriefAskToolUI />
       <IntentToolUI />
       <ProposalToolUI />
       {frame(

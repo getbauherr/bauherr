@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { answersProblem, storeAnswers, type Answers } from './answers'
+import { answersProblem, storeAnswers, type Answers, type OwnAnswers } from './answers'
 import { isBauherr } from '../lib/people'
 import { inLockedRecord, type Conn } from './conn'
 import {
@@ -52,6 +52,7 @@ export type Decision = {
   seq: number
   note?: string
   answers?: Answers
+  ownAnswers?: OwnAnswers
   dropRelations?: number[]
   criteria?: string[]
 }
@@ -73,7 +74,7 @@ const choiceOf = (asked: string, choice: string, state: State): DecisionEntry | 
   return DECISIONS[asked]?.[choice] ?? agentEntry(state.card, choice)
 }
 
-type Settled = { entry: DecisionEntry; answers: Answers | null }
+type Settled = { entry: DecisionEntry; answers: { options: Answers; own: OwnAnswers } | null }
 
 type Chosen = { entry: DecisionEntry; note: string }
 
@@ -102,13 +103,13 @@ const entryOf = (asked: string | null, seq: number, decision: Decision, state: S
   return { entry, note: noteOf(entry, decision) }
 }
 
-const answersOf = (asked: string | null, decision: Decision, record: TicketRecord): Answers | null => {
+const answersOf = (asked: string | null, decision: Decision, record: TicketRecord): Settled['answers'] => {
   if (asked !== 'brief' || decision.choice !== 'approve') {
-    if (decision.answers === undefined) return null
+    if (decision.answers === undefined && decision.ownAnswers === undefined) return null
     throw new InvalidDecision(`Only approving a Brief takes answers: leave answers out of ${decision.choice}.`)
   }
-  const answers = decision.answers ?? {}
-  const problem = answersProblem(record, answers)
+  const answers = { options: decision.answers ?? {}, own: decision.ownAnswers ?? {} }
+  const problem = answersProblem(record, answers.options, answers.own)
   if (problem !== null) throw new InvalidDecision(problem)
   return answers
 }

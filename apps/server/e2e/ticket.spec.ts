@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { email } from './user'
-import { inboxRow, openFromInbox } from './inbox'
+import { inboxRow, openFromInbox, showInboxList } from './inbox'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
 
@@ -112,6 +112,7 @@ test('answering a question from the agent records the chosen option', async ({ p
 test('a parked ticket names its need in the Inbox and offers Resume and Discard', async ({ page }) => {
   await signIn(page)
   await page.goto('/inbox')
+  await showInboxList(page)
   await inboxRow(page, /Build parked on a missing Connection/).getByRole('button').click()
   const main = page.getByRole('main')
   await expect(main.getByText('Parked: AWS Connection')).toBeVisible()
@@ -256,12 +257,14 @@ test('archiving a ticket asks in a dialog and removes it from the Inbox, and Res
   await expect(page.getByText('Archived. The ticket is out of the lists')).toBeVisible()
   expect(dialogs).toEqual([])
   await page.goto('/inbox')
+  await showInboxList(page)
   await expect(page.locator('[data-inbox-row]').filter({ hasText: title })).toHaveCount(0)
   await page.goto(path)
   await page.getByRole('button', { name: 'Restore' }).click()
   await expect(page.getByRole('button', { name: 'Restore' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Archive', exact: true })).toBeVisible()
   await page.goto('/inbox')
+  await showInboxList(page)
   await expect(inboxRow(page, title)).toBeVisible()
 })
 

@@ -15,3 +15,7 @@ They are in the Design canvas format (`.dc.html`). Read the markup for layout, t
 ## Decisions (Inbox)
 
 Approved screenshots of the owner-decisions design are in `decisions/` (`d-*.png`); `built-*.png` are the built Inbox for comparison.
+
+## Brief chat (Inbox)
+
+`brief-chat/` holds the approved screens of a Brief with its questions answered one at a time (1440 light and dark, 390, the whole Brief). `brief-chat/built/` holds the built view for comparison.
