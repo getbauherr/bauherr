@@ -15,13 +15,15 @@ import { useTicketDecisions } from '../inbox/use-ticket-decisions'
 import type { Staged } from '../inbox/use-pending-decisions'
 import { partOf } from '../../../../core/refine/refs'
 import { DecisionsSoFar } from './DecisionsSoFar'
+import { useChatTop } from './use-chat-top'
 import { DroppedRelationsContext } from './dropped-relations'
 import { ResultDocument } from './ResultDocument'
 
 const FRAME = ['grid items-start gap-4 pb-20', 'min-[1100px]:grid-cols-[minmax(0,1fr)_26rem]'].join(' ')
 
 const CHAT = [
-  'min-w-0 flex flex-col gap-2 min-[1100px]:sticky min-[1100px]:top-24 min-[1100px]:min-h-[calc(100dvh-7rem)]',
+  'min-w-0 flex flex-col gap-2',
+  'min-[1100px]:sticky min-[1100px]:top-(--chat-top,6rem) min-[1100px]:min-h-[calc(100dvh-7rem)]',
   '[&_.aui-thread-root]:h-auto [&_.aui-thread-root]:flex-1',
   '[&_[data-slot$=thread-viewport]]:overflow-visible',
   '[&_.aui-thread-viewport-footer]:bottom-4',
@@ -97,6 +99,7 @@ const pillOf = ({ topics, index, total }: AskModel): string =>
 type FrameProps = { document: ReactNode; before: ReactNode; after: ReactNode; open: AskModel | undefined }
 
 function Frame({ document, before, after, open, children }: FrameProps & { children: ReactNode }) {
+  const chatRef = useChatTop<HTMLElement>()
   return (
     <>
       <div className={FRAME}>
@@ -105,7 +108,7 @@ function Frame({ document, before, after, open, children }: FrameProps & { child
           {document}
           {after}
         </div>
-        <aside id="chat" aria-label="Factory chat" className={CHAT}>
+        <aside ref={chatRef} id="chat" aria-label="Factory chat" className={CHAT}>
           {children}
         </aside>
       </div>
