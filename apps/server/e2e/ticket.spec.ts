@@ -55,22 +55,26 @@ const enterOpen = async (page: Page, base: string) => {
   return new URL(page.url()).pathname
 }
 
-test('approving a Brief stores the chosen option and the ticket moves on to Build', async ({ page }) => {
-  const path = await enterOpen(page, 'Brief with a decision to approve')
-  await page.getByRole('radio', { name: /^Disk/ }).click()
-  await answer(page).click()
-  await expect(page.getByText('This Brief has an open decision.')).toBeVisible()
-  await expect(page.getByRole('radio', { name: /^Approve Brief \(Recommended\)/ })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  )
-  await decided(page, 'Brief approved')
-  const stages = page.getByRole('navigation', { name: 'Stage path' })
-  await expect(stages.locator('[aria-current="step"]')).toContainText('Build')
-  await page.goto(`${path}?tab=brief`)
-  await expect(page.getByText('Stream the file to disk or to object storage?')).toBeVisible()
-  await expect(page.getByRole('listitem').filter({ hasText: 'Stream the file' })).toContainText('Disk by you')
-})
+test(
+  'approving a Brief stores the chosen option and the ticket moves on to Build',
+  { tag: '@fake-forge' },
+  async ({ page }) => {
+    const path = await enterOpen(page, 'Brief with a decision to approve')
+    await page.getByRole('radio', { name: /^Disk/ }).click()
+    await answer(page).click()
+    await expect(page.getByText('Nothing open. The Brief stands as drafted.')).toBeVisible()
+    await expect(page.getByRole('radio', { name: /^Approve Brief \(Recommended\)/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    await decided(page, 'Brief approved')
+    const stages = page.getByRole('navigation', { name: 'Stage path' })
+    await expect(stages.locator('[aria-current="step"]')).toContainText('Build')
+    await page.goto(`${path}?tab=brief`)
+    await expect(page.getByText('Stream the file to disk or to object storage?')).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Stream the file' })).toContainText('Disk by you')
+  },
+)
 
 test('a Brief lists the relations the factory proposes, each with a remove cross', async ({ page }) => {
   await enterOpen(page, 'Brief with proposed relations')
@@ -261,22 +265,22 @@ test('an agent question in Build can send the ticket back to Brief with a note',
   await onActivity(page, path, note)
 })
 
-test('archiving a ticket asks in a dialog and removes it from the Inbox, and Restore brings it back', async ({
+test('dropping from the header asks in a dialog and leaves the Inbox, and Restore brings it back', async ({
   page,
 }) => {
   const path = await enterOpen(page, 'Brief to archive')
   const title = await page.getByRole('heading', { level: 1 }).innerText()
-  await page.goto(`${path}?tab=activity`)
   const dialogs: string[] = []
   page.on('dialog', (dialog) => {
     dialogs.push(dialog.type())
     void dialog.dismiss()
   })
-  await page.getByRole('button', { name: 'Archive', exact: true }).click()
+  await page.getByRole('button', { name: 'Drop ticket' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('The issue is closed as not planned')
   await dialog.getByRole('button', { name: 'Archive ticket' }).click()
   await expect(dialog).toHaveCount(0)
+  await page.goto(`${path}?tab=activity`)
   await expect(page.getByText('Archived. The ticket is out of the lists')).toBeVisible()
   expect(dialogs).toEqual([])
   await page.goto('/inbox')
@@ -285,7 +289,7 @@ test('archiving a ticket asks in a dialog and removes it from the Inbox, and Res
   await page.goto(`${path}?tab=activity`)
   await page.getByRole('button', { name: 'Restore' }).click()
   await expect(page.getByRole('button', { name: 'Restore' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Archive', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Drop ticket' })).toBeVisible()
   await page.goto('/inbox')
   await showInboxList(page)
   await expect(inboxRow(page, title)).toBeVisible()

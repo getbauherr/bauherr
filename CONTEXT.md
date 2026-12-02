@@ -72,6 +72,13 @@ The one versioned JSON document per ticket: goal, type, source, criteria, out of
 **Brief**:
 What Build works from: a goal, up to seven criteria a user can observe, risk, decisions and plan steps. A change a user can see carries mockups. Also the name of the first card.
 
+**Refinement**:
+The conversation that follows a Bauherr's answer to a Brief question. Each answer (or a comment on a mockup pin) starts one factory turn that may change the Brief, names what changed, names the open topics and asks the next question, until nothing is open. Every turn is one `brief.refined` event.
+_Avoid_: Grill (in code and UI)
+
+**Drop ticket**:
+The Bauherr ends a ticket before Ship at any time: Archive (restorable) or Discard (the issue is closed as not planned), with an optional reason.
+
 **Card**:
 What the factory asks a Bauherr. There are three: Brief, Result and Question. Each offers options and free comments. The factory acts on the chosen option, never on the text.
 _Avoid_: Checkpoint

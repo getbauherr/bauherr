@@ -1,7 +1,7 @@
 import type { TicketView } from '../../../../core/views/ticket'
 import type { TicketRelations } from '../../../../core/views/ticket-relations'
 import { ActivityList } from './ActivityList'
-import { ArchiveControl } from './ArchiveControl'
+import { RestoreControl } from './RestoreControl'
 import { SideColumn } from './SideColumn'
 import { StatusBlock, WorkingCard } from './StatusBlock'
 
@@ -15,7 +15,7 @@ export function ActivityTab({ view, relations, may }: Props) {
       <div className="grid min-w-0 gap-4">
         {quiet && <Status view={view} />}
         <ActivityList events={view.events} repo={view.record.source.repo} files={view.commentFiles} />
-        <ArchiveControl view={view} may={may} relations={relations} />
+        <RestoreControl view={view} may={may} />
       </div>
       <SideColumn view={view} relations={relations} may={may} />
     </div>

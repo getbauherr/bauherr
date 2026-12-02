@@ -1,21 +1,27 @@
 'use client'
-import type { ThreadMessageLike } from '@assistant-ui/react'
-import { createContext, useCallback, useMemo, useState } from 'react'
-import type { AskModel, BriefPart } from '../../../lib/inbox-brief'
-import { decisionMessage, type ThreadModel } from '../../../lib/inbox-thread'
-import type { Staged } from '../use-pending-decisions'
-
-export const ASK_TOOL = 'brief_question'
+import { useRouter } from 'next/navigation'
+import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { partOf } from '../../../../../core/refine/refs'
+import { answerBriefQuestion, commentOnMockup, retryRefinement } from '../../../(shell)/tickets/refine-actions'
+import type { AskModel } from '../../../lib/inbox-brief'
+import type { ThreadModel } from '../../../lib/inbox-thread'
+import type { Pending, Staged } from '../use-pending-decisions'
 
 export type Reply = { option: string } | { own: string }
-export type Replies = Record<string, Reply>
+
+export type Sending = { id: string; text: string }
 
 export type BriefChat = {
-  replies: Replies
-  flash: BriefPart | null
-  answer: (id: string, reply: Reply) => void
-  jump: (part: BriefPart) => void
-  attach: (staged: Staged) => Staged
+  busy: boolean
+  sending: Sending | null
+  flash: string | null
+  answer: (ask: AskModel, reply: Reply) => void
+  retry: (failedId: number) => void
+  comment: (input: { recordId: number; attachment: number; x: number; y: number; text: string }) => void
+  focus: (ref: string) => void
+  approveAsIs: () => void
+  approval: { staged: Staged; undo: () => void } | null
 }
 
 export const BriefChatContext = createContext<BriefChat | null>(null)
@@ -25,64 +31,83 @@ const FLASH_MS = 2200
 export const replyText = (ask: AskModel, reply: Reply): string =>
   'own' in reply ? reply.own : (ask.options.find((o) => o.id === reply.option)?.label ?? reply.option)
 
-const askMessage = (key: string, ask: AskModel, reply: Reply | undefined): ThreadMessageLike => ({
-  id: `ask-${key}-${ask.id}`,
-  role: 'assistant',
-  status: { type: 'complete', reason: 'stop' },
-  content: [
-    {
-      type: 'tool-call',
-      toolCallId: `call-${key}-${ask.id}`,
-      toolName: ASK_TOOL,
-      args: ask,
-      ...(reply === undefined ? {} : { result: reply }),
-    },
-  ],
-})
-
-export const withBrief = (thread: ThreadModel, replies: Replies): ThreadMessageLike[] => {
-  const { brief, decision } = thread
-  if (brief === null || decision === null) return thread.messages
-  const asked = decisionMessage(decision)
-  const out = thread.messages.filter((message) => message.id !== asked.id)
-  for (const ask of brief.asks) {
-    const reply = replies[ask.id]
-    out.push(askMessage(decision.key, ask, reply))
-    if (reply === undefined) return out
-  }
-  return [...out, asked]
-}
-
-const payloadOf = (replies: Replies) => {
-  const entries = Object.entries(replies)
-  const answers = Object.fromEntries(entries.flatMap(([id, r]) => ('option' in r ? [[id, r.option]] : [])))
-  const ownAnswers = Object.fromEntries(entries.flatMap(([id, r]) => ('own' in r ? [[id, r.own]] : [])))
-  return {
-    ...(Object.keys(answers).length > 0 ? { answers } : {}),
-    ...(Object.keys(ownAnswers).length > 0 ? { ownAnswers } : {}),
-  }
-}
-
-export function useBriefChat(thread: ThreadModel): BriefChat {
-  const key = thread.decision?.key ?? thread.id
-  const [held, setHeld] = useState<{ key: string; replies: Replies }>({ key, replies: {} })
-  const [flash, setFlash] = useState<BriefPart | null>(null)
-  const replies = held.key === key ? held.replies : {}
-  const answer = useCallback(
-    (id: string, reply: Reply) => setHeld({ key, replies: { ...replies, [id]: reply } }),
-    [key, replies],
-  )
-  const jump = useCallback((part: BriefPart) => {
-    document.getElementById(`brief-${part}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    setFlash(part)
-    setTimeout(() => setFlash(null), FLASH_MS)
+function useFlash() {
+  const [flash, setFlash] = useState<string | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const focus = useCallback((ref: string) => {
+    const target = partOf(ref) === 'mockups' ? 'mockups' : ref
+    document.getElementById(`ref-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setFlash(target)
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => setFlash(null), FLASH_MS)
   }, [])
-  const attach = useCallback(
-    (staged: Staged): Staged =>
-      staged.input.ask === 'brief' && staged.input.choice === 'approve'
-        ? { ...staged, input: { ...staged.input, ...payloadOf(replies) } }
-        : staged,
-    [replies],
+  return { flash, focus }
+}
+
+function useRefineCalls(thread: ThreadModel) {
+  const router = useRouter()
+  const [sending, setSending] = useState<Sending | null>(null)
+  useEffect(() => setSending(null), [thread.id, thread.messages.length])
+  const settle = useCallback(
+    (result: { error?: string }) => {
+      if (result.error) {
+        toast.error(result.error)
+        setSending(null)
+      }
+      router.refresh()
+    },
+    [router],
   )
-  return useMemo(() => ({ replies, flash, answer, jump, attach }), [replies, flash, answer, jump, attach])
+  const { recordId } = thread
+  const answer = useCallback(
+    (ask: AskModel, reply: Reply) => {
+      if (recordId === null) return
+      setSending({ id: ask.id, text: replyText(ask, reply) })
+      void answerBriefQuestion({ recordId, decisionId: ask.id, ref: ask.ref, ...reply }).then(settle)
+    },
+    [recordId, settle],
+  )
+  const retry = useCallback(
+    (failedId: number) => {
+      if (recordId === null) return
+      setSending({ id: `retry-${failedId}`, text: 'Trying again' })
+      void retryRefinement({ recordId, failedId }).then(settle)
+    },
+    [recordId, settle],
+  )
+  const comment = useCallback(
+    (input: Parameters<BriefChat['comment']>[0]) => {
+      setSending({ id: `pin-${input.attachment}`, text: input.text })
+      void commentOnMockup(input).then(settle)
+    },
+    [settle],
+  )
+  return { sending, answer, retry, comment }
+}
+
+function useApproval(thread: ThreadModel, pending: Pending) {
+  const approveAsIs = useCallback(() => {
+    const { decision, recordId, number } = thread
+    if (!decision || recordId === null || number === null) return
+    const answers = Object.fromEntries(decision.answers.map(({ id, recommended }) => [id, recommended]))
+    const input = { recordId, ask: decision.ask, seq: decision.seq, choice: 'approve', answers }
+    pending.stage({ key: decision.key, recordId, number, receipt: 'Brief approved as it is', input })
+  }, [thread, pending])
+  const key = thread.decision?.key
+  const staged = key === undefined ? undefined : pending.staged[key]
+  const approval = useMemo(
+    () => (staged === undefined || key === undefined ? null : { staged, undo: () => pending.undo(key) }),
+    [staged, key, pending],
+  )
+  return { approveAsIs, approval }
+}
+
+export function useBriefChat(thread: ThreadModel, pending: Pending): BriefChat {
+  const { flash, focus } = useFlash()
+  const { sending, answer, retry, comment } = useRefineCalls(thread)
+  const { approveAsIs, approval } = useApproval(thread, pending)
+  return useMemo(
+    () => ({ busy: sending !== null, sending, flash, answer, retry, comment, focus, approveAsIs, approval }),
+    [sending, flash, answer, retry, comment, focus, approveAsIs, approval],
+  )
 }

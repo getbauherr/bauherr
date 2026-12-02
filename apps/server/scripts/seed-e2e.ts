@@ -6,6 +6,7 @@ import { readRecord } from '../src/core/record/store'
 import { coreDbOn } from '../tests/core/db'
 import { engineOn } from '../tests/core/harness'
 import { begin, seedScenario, type ScenarioNames } from '../tests/core/scenario'
+import { seedGrillTickets } from '../tests/core/grill-scenario'
 import { seedMockupTicket } from '../tests/core/mockup-scenario'
 import { seedTickets } from '../tests/core/ticket-scenario'
 import { seedBulk } from './seed-bulk'
@@ -197,6 +198,7 @@ if (!ticketsSeeded.docs.length) {
   )
   await seedTickets(ticketsEngine)
   await seedMockupTicket(ticketsEngine)
+  await seedGrillTickets(ticketsEngine)
 }
 await seedRequestList(payload, user)
 await seedConnect(payload)

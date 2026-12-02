@@ -2,7 +2,8 @@ import type { ThreadMessageLike } from '@assistant-ui/react'
 import type { ConversationMessage } from '../../../core/conversations/store'
 import { resolveMention, type TicketRefs } from '../../../core/views/refs'
 import type { TicketView } from '../../../core/views/ticket'
-import { briefOf, type BriefModel } from './inbox-brief'
+import { chipLabels } from '../../../core/refine/view'
+import { briefOf, type AskModel, type BriefModel } from './inbox-brief'
 import { decisionOf, type DecisionModel, type DecisionSource } from './inbox-decision'
 import { ticketPath } from './inbox-entries'
 import { SUGGESTIONS } from './inbox-words'
@@ -12,10 +13,16 @@ import { CLOSED_WORDS, STATUS_WORDS } from './status-words'
 import { TAB_LABELS, waitingTab, type ChatTab } from './ticket'
 
 export const DECISION_TOOL = 'decision'
+export const ASK_TOOL = 'brief_question'
+export const TURN_TOOL = 'refine_turn'
+export const FAILED_TOOL = 'refine_failed'
 export const DECIDED_LIMIT = 8
 
 export type ThreadSource = DecisionSource &
-  Pick<TicketView, 'title' | 'status' | 'closedAs' | 'events' | 'comments' | 'mockups' | 'noMockup' | 'stage'>
+  Pick<
+    TicketView,
+    'title' | 'status' | 'closedAs' | 'events' | 'comments' | 'mockups' | 'noMockup' | 'stage' | 'refinement'
+  >
 
 export type Suggestion = { title: string; prompt: string }
 
@@ -89,8 +96,48 @@ const steerMessages = (steer: ConversationMessage[]): Timed[] =>
     message: (item.role === 'user' ? userText : assistantText)(`steer-${item.id}`, item.text),
   }))
 
-const timeline = (view: ThreadSource, steer: ConversationMessage[]): ThreadMessageLike[] =>
-  [...commentMessages(view), ...steerMessages(steer)]
+export type Chip = { ref: string; label: string }
+
+export type TurnArgs = {
+  id: number
+  compact: boolean
+  owner: { text: string; chip: Chip | null }
+  reply: string
+  refs: Chip[]
+}
+
+export type FailedArgs = { id: number; recordId: number; text: string }
+
+const toolMessage = (id: string, toolName: string, args: TurnArgs | FailedArgs): ThreadMessageLike => ({
+  id,
+  role: 'assistant',
+  status: { type: 'complete', reason: 'stop' },
+  content: [{ type: 'tool-call', toolCallId: `call-${id}`, toolName, args }],
+})
+
+const refineMessages = (view: ThreadSource, tab: ChatTab): Timed[] => {
+  if (tab !== 'brief') return []
+  const { turns, failed } = view.refinement
+  const done = turns.map((turn, index): Timed => {
+    const [chip] = chipLabels(turn.owner.ref === null ? [] : [turn.owner.ref])
+    const args: TurnArgs = {
+      id: turn.id,
+      compact: index < turns.length - 1,
+      owner: { text: turn.owner.text, chip: chip ?? null },
+      reply: turn.reply,
+      refs: chipLabels(turn.refs),
+    }
+    return { at: turn.at, message: toolMessage(`refine-${turn.id}`, TURN_TOOL, args) }
+  })
+  const broken = failed.map((entry): Timed => {
+    const args: FailedArgs = { id: entry.id, recordId: view.recordId, text: entry.from.text }
+    return { at: entry.at, message: toolMessage(`refine-failed-${entry.id}`, FAILED_TOOL, args) }
+  })
+  return [...done, ...broken]
+}
+
+const timeline = (view: ThreadSource, steer: ConversationMessage[], tab: ChatTab): ThreadMessageLike[] =>
+  [...commentMessages(view), ...steerMessages(steer), ...refineMessages(view, tab)]
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
     .map((item) => item.message)
 
@@ -123,13 +170,19 @@ export const decisionMessage = (decision: DecisionModel): ThreadMessageLike => (
   content: [{ type: 'tool-call', toolCallId: `call-${decision.key}`, toolName: DECISION_TOOL, args: decision }],
 })
 
+const askMessage = (key: string, ask: AskModel): ThreadMessageLike => ({
+  id: `ask-${key}-${ask.id}`,
+  role: 'assistant',
+  status: { type: 'complete', reason: 'stop' },
+  content: [{ type: 'tool-call', toolCallId: `call-${key}-${ask.id}`, toolName: ASK_TOOL, args: ask }],
+})
+
 const SEND_BACK = 'Send back'
 
 const SEND_BACK_CHOICES = ['request-changes', 'send-back']
 
 const sendBackLabelled = (decision: DecisionModel): DecisionModel => ({
   ...decision,
-  answers: [],
   options: decision.options.map((o) => (SEND_BACK_CHOICES.includes(o.choice) ? { ...o, label: SEND_BACK } : o)),
 })
 
@@ -148,12 +201,18 @@ const linkedBy =
 const briefModelOf = (view: ThreadSource, tab: ChatTab, briefing: boolean): BriefModel | null => {
   if (tab !== 'brief' || view.record.goal === '') return null
   const brief = briefOf(view)
-  return { ...brief, asks: briefing ? brief.asks : [] }
+  return { ...brief, asks: briefing ? brief.asks : [], pinnable: briefing }
 }
 
 const shownDecision = (view: ThreadSource, waits: ChatTab | null, tab: ChatTab): DecisionModel | null => {
   const shown = waits === tab ? decisionOf(view) : null
   return shown && (shown.ask === 'brief' || shown.ask === 'result') ? sendBackLabelled(shown) : shown
+}
+
+const lastOf = (decision: DecisionModel | null, brief: BriefModel | null): ThreadMessageLike[] => {
+  if (!decision) return []
+  const ask = brief?.asks[0]
+  return [ask ? askMessage(decision.key, ask) : decisionMessage(decision)]
 }
 
 export const threadOf = (
@@ -166,15 +225,16 @@ export const threadOf = (
   const decision = shownDecision(view, waits, tab)
   const briefing = decision?.ask === 'brief'
   const status = decision ? [] : [statusMessage(view, waits)]
-  const body = [...decidedMessage(view), ...factoryMessage(view), ...status, ...timeline(view, steer)]
+  const body = [...decidedMessage(view), ...factoryMessage(view), ...status, ...timeline(view, steer, tab)]
+  const brief = briefModelOf(view, tab, briefing)
   return {
     id: `${view.recordId}:${tab}`,
     recordId: view.recordId,
     number: view.number,
     title: view.title,
-    messages: [...body.map(linkedBy(view.record.source.repo, refs)), ...(decision ? [decisionMessage(decision)] : [])],
+    messages: [...body.map(linkedBy(view.record.source.repo, refs)), ...lastOf(decision, brief)],
     decision,
-    brief: briefModelOf(view, tab, briefing),
+    brief,
     suggestions: decision && !briefing ? SUGGESTIONS : [],
   }
 }

@@ -3,7 +3,6 @@ import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DiffBlock } from '../../src/app/(app)/components/ticket/DiffBlock'
 import { MermaidBlock } from '../../src/app/(app)/components/ticket/MermaidBlock'
-import { MockupFrame } from '../../src/app/(app)/components/ticket/MockupFrame'
 import { diffLines, driftOf } from '../../src/core/record/diff'
 
 vi.mock('mermaid', () => ({
@@ -46,16 +45,5 @@ describe('MermaidBlock', () => {
     render(createElement(MermaidBlock, { source: 'broken ->' }))
     await waitFor(() => expect(screen.getByText(/could not be drawn/)).toBeTruthy())
     expect(screen.getByText('broken ->')).toBeTruthy()
-  })
-})
-
-describe('MockupFrame', () => {
-  it('frames the page with allow-scripts only and offers the full size', () => {
-    const mockup = { id: 4, caption: 'Run page', screen: 'Run page', bytes: 9, html: true }
-    render(createElement(MockupFrame, { mockup }))
-    const frame = screen.getByTitle('Run page')
-    expect(frame.getAttribute('sandbox')).toBe('allow-scripts')
-    expect(frame.getAttribute('src')).toBe('/api/attachments/4')
-    expect(screen.getByRole('link', { name: 'Open full size' }).getAttribute('href')).toBe('/api/attachments/4')
   })
 })

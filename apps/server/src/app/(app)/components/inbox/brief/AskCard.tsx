@@ -1,5 +1,4 @@
 'use client'
-import { ArrowUpRightIcon, CheckIcon } from 'lucide-react'
 import { useContext, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { AskModel } from '../../../lib/inbox-brief'
@@ -7,7 +6,9 @@ import { paper } from '../../assistant-ui/elements/surfaces'
 import { indicatorSlot, OptionText, row } from '../../assistant-ui/elements/option-list-rows'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
-import { BriefChatContext, replyText, type Reply } from './brief-chat'
+import { RefChip } from '../../ticket/RefChip'
+import { Receipt } from '../Receipt'
+import { BriefChatContext } from './brief-chat'
 
 export const ROOT = cn(paper, 'flex w-full min-w-0 flex-col gap-3 rounded-2xl p-3')
 const DOT = 'h-5 w-3.5 min-w-0 p-0 hover:bg-transparent'
@@ -27,38 +28,17 @@ export function Radio({ on }: { on: boolean }) {
   )
 }
 
-export function AskReceipt({ ask, reply }: { ask: AskModel; reply: Reply }) {
-  const lead = 'own' in reply ? 'Your answer: ' : 'You chose: '
-  return (
-    <div className={cn(ROOT, 'gap-1')}>
-      <span className="mono text-muted-foreground px-2">
-        Question {ask.index + 1} of {ask.total} · {ask.question}
-      </span>
-      <p className={cn(row, 'text-foreground/80 m-0 items-center')}>
-        <CheckIcon className="text-ok size-3.5 shrink-0" aria-hidden />
-        <span className="small min-w-0 break-words">
-          {lead}
-          <strong>{replyText(ask, reply)}</strong>
-        </span>
-      </p>
-    </div>
-  )
+const counterOf = ({ topics, index, total }: AskModel): string => {
+  if (topics === null || topics.length === 0) return `Question ${index + 1} of ${total}`
+  return `${topics.length} open ${topics.length === 1 ? 'topic' : 'topics'}: ${topics.join(', ')}`
 }
 
 function Header({ ask }: { ask: AskModel }) {
-  const chat = useContext(BriefChatContext)
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 px-2">
-        <span className="mono text-muted-foreground">
-          Question {ask.index + 1} of {ask.total}
-        </span>
-        <Button variant="ghost" size="sm" className="-mr-2" onClick={() => chat?.jump(ask.part)}>
-          About: {ask.partLabel} <ArrowUpRightIcon />
-        </Button>
-      </div>
-      <div className="bg-secondary mx-2 h-1 overflow-hidden rounded-full" role="presentation">
-        <div className="bg-primary h-full" style={{ width: `${((ask.index + 1) / ask.total) * 100}%` }} />
+        <span className="mono text-muted-foreground">{counterOf(ask)}</span>
+        <RefChip target={{ ref: ask.ref, label: ask.refLabel }} />
       </div>
       <div className="grid gap-1 px-2">
         <h3 className="m-0 text-lg leading-tight font-bold">{ask.question}</h3>
@@ -104,7 +84,11 @@ export function AskCard({ ask }: { ask: AskModel }) {
   const [text, setText] = useState('')
   const own = picked === OWN_ID
   const ready = !own || text.trim() !== ''
-  const send = () => ready && chat?.answer(ask.id, own ? { own: text.trim() } : { option: picked })
+  if (chat?.approval) {
+    const { staged, undo } = chat.approval
+    return <Receipt staged={staged} recordId={staged.recordId} number={staged.number} onUndo={undo} />
+  }
+  const send = () => ready && !chat?.busy && chat?.answer(ask, own ? { own: text.trim() } : { option: picked })
   return (
     <div className={ROOT}>
       <Header ask={ask} />
@@ -139,9 +123,14 @@ export function AskCard({ ask }: { ask: AskModel }) {
           onEnter={send}
         />
       </div>
-      <Button className="self-start" disabled={!ready} onClick={send}>
-        Answer
-      </Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button disabled={!ready || chat?.busy} onClick={send}>
+          Answer
+        </Button>
+        <Button variant="link" size="sm" className="text-muted-foreground" onClick={chat?.approveAsIs}>
+          Approve as it is
+        </Button>
+      </div>
     </div>
   )
 }

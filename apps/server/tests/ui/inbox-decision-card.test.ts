@@ -9,6 +9,12 @@ import type { StoredCard } from '../../src/core/record/store'
 import { emptyRecord } from '../../src/core/record/schema'
 import { cardOf, need, criterion, source, sourceOf } from '../helpers/ticket-source'
 
+vi.mock('../../src/app/(app)/(shell)/tickets/refine-actions', () => ({
+  answerBriefQuestion: vi.fn(),
+  commentOnMockup: vi.fn(),
+  retryRefinement: vi.fn(),
+}))
+
 afterEach(cleanup)
 
 const pendingOf = (staged: Record<string, Staged> = {}): Pending => ({

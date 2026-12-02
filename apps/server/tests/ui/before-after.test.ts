@@ -23,17 +23,15 @@ describe('BeforeAfter', () => {
     expect(container.textContent).toBe('')
   })
 
-  it('flips before and after in the same frame without changing its size', () => {
+  it('shows before, after and plan as thumbnails of equal height side by side', () => {
     render(createElement(BeforeAfter, { pairs: [pair()] }))
-    const flip = screen.getByRole('button', { name: 'Flip before / after' })
-    const frame = () => screen.getAllByRole('img').find((img) => img.className.includes('max-w-3xl'))!
-    const classes = frame().className
-    expect(frame().getAttribute('src')).toBe('/api/attachments/1')
-    fireEvent.click(flip)
-    expect(frame().getAttribute('src')).toBe('/api/attachments/2')
-    expect(frame().className).toBe(classes)
-    fireEvent.click(flip)
-    expect(frame().getAttribute('src')).toBe('/api/attachments/1')
+    const heights = screen.getAllByRole('img').map((img) => /\bh-28\b/.test(img.className))
+    expect(heights).toEqual([true, true, true])
+    expect(screen.getAllByRole('img').map((img) => img.getAttribute('src'))).toEqual([
+      '/api/attachments/1',
+      '/api/attachments/2',
+      '/api/attachments/9',
+    ])
   })
 
   it('opens the viewer on the clicked picture with before, after and plan in order', () => {
@@ -46,31 +44,18 @@ describe('BeforeAfter', () => {
     expect(within(dialog).getByRole('img', { name: 'Plan: List' })).toBeTruthy()
   })
 
-  it('says what is missing and offers no flip', () => {
+  it('says what is missing', () => {
     render(createElement(BeforeAfter, { pairs: [pair({ after: null })] }))
     expect(screen.getByText('Missing: the after picture.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Flip before / after' })).toBeNull()
     expect(missingOf(pair({ before: null, after: null }))).toBe('Missing: a before and an after picture.')
     expect(missingOf(pair({ before: null }))).toBe('Missing: the before picture.')
     expect(missingOf(pair())).toBeNull()
   })
 })
 
-describe('BeforeAfter on a phone', () => {
-  it('switches between the mockup and the after picture', () => {
-    render(createElement(BeforeAfter, { pairs: [pair()] }))
-    const mockupButton = screen.getByRole('button', { name: 'Mockup' })
-    const phone = () => mockupButton.parentElement!.parentElement!.querySelector('img')!
-    expect(phone().getAttribute('src')).toBe('/api/attachments/2')
-    fireEvent.click(mockupButton)
-    expect(phone().getAttribute('src')).toBe('/api/attachments/9')
-    fireEvent.click(screen.getByRole('button', { name: 'After' }))
-    expect(phone().getAttribute('src')).toBe('/api/attachments/2')
-  })
-
-  it('has no plan picture and no mockup button for a live HTML mockup', () => {
+describe('BeforeAfter with a live HTML mockup', () => {
+  it('has no plan picture', () => {
     render(createElement(BeforeAfter, { pairs: [pair({ mockup: { ...mockup, html: true } })] }))
-    expect(screen.queryByRole('button', { name: 'Mockup' })).toBeNull()
     expect(screen.queryByRole('img', { name: 'Plan: List' })).toBeNull()
   })
 })

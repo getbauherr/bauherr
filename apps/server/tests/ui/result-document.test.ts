@@ -1,12 +1,18 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ResultDocument } from '../../src/app/(app)/components/ticket/ResultDocument'
 import { toneOf } from '../../src/app/(app)/components/ticket/Terminal'
 import { askedCriterion, resultModelOf, summaryOf, type ResultModel } from '../../src/app/(app)/lib/ticket-result'
 import type { Criterion } from '../../src/core/record/schema'
 import { emptyRecord } from '../../src/core/record/schema'
 import { criterion, source } from '../helpers/ticket-source'
+
+vi.mock('../../src/app/(app)/(shell)/tickets/refine-actions', () => ({
+  answerBriefQuestion: vi.fn(),
+  commentOnMockup: vi.fn(),
+  retryRefinement: vi.fn(),
+}))
 
 afterEach(cleanup)
 

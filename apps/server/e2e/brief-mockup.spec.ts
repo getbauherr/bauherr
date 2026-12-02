@@ -21,6 +21,13 @@ test('a Brief with a mockup shows the thumbnail, and a click opens the image ful
   await expect(thumbnail).toBeVisible()
   await expect(thumbnail.getByRole('img')).toHaveJSProperty('naturalWidth', 1280)
   await expect(page.getByText('Export page, new: finished state')).toBeVisible()
+  const heights = await page
+    .getByRole('button', { name: /^Export page, / })
+    .evaluateAll((buttons) =>
+      buttons.map((button) => Math.round(button.querySelector('img')?.getBoundingClientRect().height ?? 0)),
+    )
+  expect(heights).toHaveLength(3)
+  expect(new Set(heights).size).toBe(1)
 
   await thumbnail.focus()
   await page.keyboard.press('Enter')
