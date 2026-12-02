@@ -64,6 +64,8 @@ const decision = z
     recommended: z.string().trim().min(1),
     answer: z.string().trim().min(1).optional(),
     text: text(300).optional(),
+    part: z.string().trim().min(1).max(20).optional(),
+    why: text(300).optional(),
     by: z.enum(['owner', 'factory']).optional(),
     at: z.iso.datetime().optional(),
   })

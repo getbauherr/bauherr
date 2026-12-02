@@ -37,15 +37,13 @@ test(
 
     await page.getByRole('radio', { name: /^Disk/ }).click()
     await page.getByRole('button', { name: 'Answer', exact: true }).click()
-    await expect(page.getByText('You chose:')).toBeVisible()
     await expect(page.getByText('Your decisions (1/2)')).toBeVisible()
     await expect(page.getByRole('radio', { name: /^Approve Brief/ })).toHaveCount(0)
 
     await expect(page.getByText('Question 2 of 2', { exact: true })).toBeVisible()
     await page.getByLabel('Your own answer text').fill(OWN)
     await page.getByRole('button', { name: 'Answer', exact: true }).click()
-    await expect(page.getByText('Your answer:')).toBeVisible()
-    await expect(page.getByText('Your decisions (2/2)')).toBeVisible()
+    await expect(page.getByText('Nothing open. The Brief stands as drafted.')).toBeVisible()
 
     const approve = page.getByRole('radio', { name: /^Approve Brief \(Recommended\)/ })
     await expect(approve).toHaveAttribute('aria-checked', 'true')

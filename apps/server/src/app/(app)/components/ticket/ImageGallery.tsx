@@ -1,54 +1,48 @@
 'use client'
 import { useRef, useState } from 'react'
 import { sourceOf, type ImageRef } from './image-ref'
+import { HtmlStage } from './HtmlStage'
 import { ImageViewer } from './ImageViewer'
+import type { Pinning } from './PinnableStage'
 import { Button } from '../ui/button'
 
-const TRIGGER = 'block h-auto rounded-md border border-border p-0 hover:bg-transparent'
-const THUMB = 'block h-24 w-auto max-w-56 rounded-md object-cover'
-const LAYOUTS = {
-  row: { list: 'm-0 flex list-none flex-wrap gap-4 p-0', item: 'grid max-w-56 gap-1', thumb: THUMB },
-  columns: {
-    list: 'm-0 grid list-none gap-4 p-0 sm:grid-cols-3',
-    item: 'grid content-start gap-1',
-    thumb: 'block h-auto w-full rounded-md',
-  },
-  large: {
-    list: 'm-0 flex list-none flex-wrap gap-4 p-0',
-    item: 'grid min-w-0 gap-1',
-    thumb: 'block h-auto w-full max-w-3xl rounded-md',
-  },
-  cropped: {
-    list: 'm-0 grid list-none gap-4 p-0',
-    item: 'grid min-w-0 gap-1',
-    thumb: 'block max-h-72 w-full rounded-md object-cover object-top',
-  },
-} as const
+const TRIGGER = 'block h-auto w-fit rounded-md border border-border p-0 hover:bg-transparent'
+const THUMB = 'block h-28 w-auto max-w-64 rounded-md object-cover object-top'
+const HTML_THUMB = 'relative h-28 w-[199px] overflow-hidden rounded-md bg-white'
 
+type Props = { images: ImageRef[]; captions?: boolean; pinning?: Pinning | undefined }
 
-type Props = { images: ImageRef[]; captions?: boolean; columns?: boolean; large?: boolean; cropped?: boolean }
+function Thumb({ image }: { image: ImageRef }) {
+  if (image.html) return <HtmlStage image={image} className={HTML_THUMB} />
+  return <img src={sourceOf(image)} alt={image.caption} className={THUMB} />
+}
 
-export function ImageGallery({ images, captions = false, columns = false, large = false, cropped = false }: Props) {
+export function ImageGallery({ images, captions = false, pinning }: Props) {
   const [shown, setShown] = useState<number | null>(null)
   const opener = useRef<HTMLButtonElement | null>(null)
   if (images.length === 0) return null
-  const layout = LAYOUTS[cropped ? 'cropped' : columns ? 'columns' : large ? 'large' : 'row']
   return (
     <>
-      <ul className={layout.list}>
+      <ul className="m-0 flex list-none flex-wrap items-start gap-3 p-0">
         {images.map((image, index) => (
-          <li key={image.id} className={layout.item}>
-            <Button type="button" variant="ghost" className={TRIGGER} onClick={(event) => {
+          <li key={image.id} className="grid max-w-64 gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label={image.caption}
+              className={TRIGGER}
+              onClick={(event) => {
                 opener.current = event.currentTarget
                 setShown(index)
-              }}>
-              <img src={sourceOf(image)} alt={image.caption} className={layout.thumb} />
+              }}
+            >
+              <Thumb image={image} />
             </Button>
             {captions && <span className="small text-muted-foreground">{image.caption}</span>}
           </li>
         ))}
       </ul>
-      <ImageViewer images={images} shown={shown} onShow={setShown} opener={opener} />
+      <ImageViewer images={images} shown={shown} onShow={setShown} opener={opener} pinning={pinning} />
     </>
   )
 }

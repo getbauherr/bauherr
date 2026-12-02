@@ -206,8 +206,8 @@ const closedAsDone = (asked: string | null, choice: string, state: State): Effec
   ]
 }
 
-export const notPlanned = (verb: 'Archived' | 'Discarded', person: Person): Effect[] => [
-  { kind: 'question', body: `${verb} by ${person.name ?? 'the owner'}.` },
+export const notPlanned = (verb: 'Archived' | 'Discarded', person: Person, note?: string): Effect[] => [
+  { kind: 'question', body: `${verb} by ${person.name ?? 'the owner'}${note === undefined ? '' : `: ${note}`}.` },
   { kind: 'close', reason: 'not_planned' },
 ]
 

@@ -12,6 +12,7 @@ import { Thread } from '../assistant-ui/elements/thread.aui'
 import { FlatToolGroup } from '../conversation/tool-ui'
 import { LiveDot } from '../LiveDot'
 import { BriefAskToolUI } from './brief/BriefAskToolUI'
+import { RefineFailedToolUI, RefineTurnToolUI } from './brief/RefineToolUI'
 import { DecisionToolUI } from './DecisionToolUI'
 import { FactoryMessage } from './FactoryMessage'
 import { IntentToolUI } from './IntentToolUI'
@@ -52,6 +53,8 @@ export function InboxThread({ messages, suggestions, sending, placeholder, threa
     <AssistantRuntimeProvider runtime={runtime}>
       <DecisionToolUI />
       <BriefAskToolUI />
+      <RefineTurnToolUI />
+      <RefineFailedToolUI />
       <IntentToolUI />
       <ProposalToolUI />
       {frame(

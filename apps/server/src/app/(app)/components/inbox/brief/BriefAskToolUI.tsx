@@ -1,11 +1,10 @@
 'use client'
 import { makeAssistantToolUI } from '@assistant-ui/react'
 import type { AskModel } from '../../../lib/inbox-brief'
-import { AskCard, AskReceipt } from './AskCard'
-import { ASK_TOOL, type Reply } from './brief-chat'
+import { ASK_TOOL } from '../../../lib/inbox-thread'
+import { AskCard } from './AskCard'
 
-export const BriefAskToolUI = makeAssistantToolUI<AskModel, Reply>({
+export const BriefAskToolUI = makeAssistantToolUI<AskModel, string>({
   toolName: ASK_TOOL,
-  render: ({ args, result }) =>
-    result === undefined ? <AskCard ask={args} /> : <AskReceipt ask={args} reply={result} />,
+  render: ({ args }) => <AskCard ask={args} />,
 })

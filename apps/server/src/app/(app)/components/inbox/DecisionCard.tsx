@@ -5,6 +5,7 @@ import type { DecisionModel } from '../../lib/inbox-decision'
 import { canConfirm, initialForm, inputOf, receiptOf, type FormState } from '../../lib/inbox-input'
 import { CHOICE_DETAIL } from '../../lib/inbox-words'
 import { OptionText } from '../assistant-ui/elements/option-list-rows'
+import { RefChip } from '../ticket/RefChip'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { OWN_ID, OwnRow, ROOT, Radio, rowClass } from './brief/AskCard'
@@ -107,10 +108,22 @@ export function DecisionCard(props: Props) {
   const { form, setForm } = state
   return (
     <div className={ROOT}>
+      {model.ref && (
+        <div className="flex px-2">
+          <RefChip target={model.ref} />
+        </div>
+      )}
       <div className="grid gap-1 px-2">
         <h3 className="m-0 text-lg leading-tight font-bold">{model.headline}</h3>
         <p className="small text-muted-foreground m-0">{model.reason}</p>
       </div>
+      {model.items.length > 0 && (
+        <ul className="small m-0 grid list-disc gap-1 pl-7">
+          {model.items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      )}
       <OpenAnswers
         answers={model.answers}
         chosen={form.answers}

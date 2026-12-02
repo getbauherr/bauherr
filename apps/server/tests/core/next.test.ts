@@ -152,10 +152,16 @@ const CASES: Case[] = [
     expected: briefCard('open-decision'),
   },
   {
-    name: 'an answered decision passes the gate',
+    name: 'a decision the factory answered passes the gate',
+    events: briefWritten,
+    record: briefed({ decisions: [decision(1, { ...answered, by: 'factory' })] }),
+    expected: approvedByRule,
+  },
+  {
+    name: 'a decision the owner answered still waits for the owner to approve',
     events: briefWritten,
     record: briefed({ decisions: [decision(1, answered)] }),
-    expected: approvedByRule,
+    expected: briefCard('open-decision'),
   },
   {
     name: 'a one-way door becomes a card',

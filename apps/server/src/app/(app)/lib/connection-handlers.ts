@@ -10,6 +10,7 @@ const connectionData = async (c: Ctx, fd: FormData) => {
   if (kind === 'llm-provider') {
     data.provider = s(fd, 'provider')
     for (const k of PRESET_FIELDS) if (fd.has(k)) data[k] = s(fd, k)
+    if (fd.has('writesMockups')) data.config = { writesMockups: s(fd, 'writesMockups') === '0' ? '0' : '1' }
   }
   if (kind !== 'llm-provider') data.config = await forgeConfig(c.payload, id(fd), kind, (k) => s(fd, k))
   if (s(fd, 'secret')) data.secret = s(fd, 'secret')

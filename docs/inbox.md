@@ -18,17 +18,24 @@ A ticket opens on the tab that waits on you, tagged "Waits on you". The chat on 
 
 ## A Brief with questions
 
-The Brief tab shows the Brief as a document on the left and the factory chat on the right. The Brief reads Goal, Mockups, Flow, Criteria, Plan, Risk, Out of scope and, folded, Shape.
+The Brief tab shows the Brief as a document on the left and the factory chat on the right. The Brief reads Goal, Mockups, Flow, Criteria, Plan, Risk, Out of scope and, folded, Shape. The header stays in view.
 
-- **One question at a time**: each question names the Brief part it is About. The link scrolls there and the part is tagged Asked in the chat.
-- **Options**: the recommended one is preselected, and the last row is Your own answer.
-- **Answer**: sends the chosen option or your own text. Nothing is written yet; an answered question folds to a one-line receipt and counts under Your decisions.
-- **After the last answer** the chat offers Approve Brief (recommended), Send back and Your own answer. Approving writes all answers with the approval, with the same six seconds of Undo.
+- **One question at a time**: each question names the Brief part it is About as a chip and says why it matters. The counter names the open topics. The chip scrolls the document to that part and highlights it; so does a new question when it arrives.
+- **Options**: the recommended one is preselected, and the last row is Your own answer. The quiet link Approve as it is approves the Brief with the recommended answers.
+- **Answer**: stores your answer at once and the factory reacts to it. A reply line says what changed, the Brief on the left is updated, and the next question follows. The document marks what the latest answer changed or added, and strikes through what it removed, for that turn only.
+- **A failed turn** keeps your answer. The chat says the factory could not refine the Brief and offers Retry; the other questions go on meanwhile.
+- **A big change**: when an answer changes the ticket fundamentally, the factory writes the Brief again.
+- **When nothing is open** the chat says "Nothing open. Since the first draft: ..." and lists the changes. It offers Approve Brief (recommended), Send back and Your own answer. Approving has the same six seconds of Undo.
+- **Mockups** are thumbnails of equal height, side by side. A click opens the picture in a modal with previous and next; Esc closes it. An HTML mockup runs in a frame without scripts and without network access. Click a part of it in the modal and write a comment: it goes to the factory as your message, marked "Mockup, pin N", and the factory may answer with a new version of the mockup. A Connection's setting "Writes visual mockups" (default Yes) switches that off.
 - On a phone the chat sits below the Brief and a bar jumps to the open question.
+
+## Dropping a ticket
+
+Drop ticket sits in the header of every tab while the ticket is open and before Ship. It offers Archive, which is recommended and can be restored on the Activity tab, or Discard, which closes the issue as not planned. An optional reason is kept on the ticket. You do not have to answer the Brief's questions first.
 
 ## A Result
 
-The Result tab shows the Result as a document on the left and the factory chat on the right: the summary, each criterion on one line, before and after pictures, what was not verified. A criterion opens to its proof; Not met criteria and the criterion a question is about start open. Output proof is a terminal panel cut to its last eight lines with Show all.
+The Result tab shows the Result as a document on the left and the factory chat on the right: the summary, each criterion on one line, before and after pictures as thumbnails of equal height (a click opens them in the same modal), what was not verified. A question or reply names the criterion it is about as a chip that scrolls to it and opens it. A criterion opens to its proof; Not met criteria and the criterion a question is about start open. Output proof is a terminal panel cut to its last eight lines with Show all.
 
 Questions of the verifier come one at a time in the chat. The final card offers Accept (recommended), Send back and Your own answer.
 

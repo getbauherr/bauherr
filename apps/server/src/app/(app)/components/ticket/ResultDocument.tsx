@@ -1,7 +1,8 @@
 'use client'
 import { ChevronRightIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { BriefChatContext } from '../inbox/brief/brief-chat'
 import { Part } from '../inbox/brief/BriefDocument'
 import { CRITERION_WORDS, PROOF_WORDS, VERIFY_WORDS } from '../../lib/ticket'
 import { isMet, type ResultCriterion, type ResultModel } from '../../lib/ticket-result'
@@ -22,7 +23,7 @@ function Proof({ proof }: { proof: ResultCriterion['proofs'][number] }) {
     <li className="grid gap-1">
       <span className="small text-muted-foreground">{PROOF_WORDS[proof.kind] ?? proof.kind}</span>
       {proof.body !== null && <Terminal text={proof.body} />}
-      {proof.attachment !== null && <ImageGallery images={[proof.attachment]} captions large />}
+      {proof.attachment !== null && <ImageGallery images={[proof.attachment]} captions />}
       {proof.url !== null && <ForgeLink href={proof.url} label={proof.url} />}
     </li>
   )
@@ -32,7 +33,7 @@ type RowProps = { item: ResultCriterion; open: boolean; onToggle: () => void }
 
 function Criterion({ item, open, onToggle }: RowProps) {
   return (
-    <li id={`criterion-${item.id}`} className="scroll-mt-4 border-b border-border last:border-b-0">
+    <li id={`ref-${item.id}`} className="scroll-mt-40 border-b border-border last:border-b-0">
       <Button
         variant="ghost"
         aria-expanded={open}
@@ -65,6 +66,11 @@ function Criterion({ item, open, onToggle }: RowProps) {
 
 function Criteria({ model }: { model: ResultModel }) {
   const [open, setOpen] = useState(model.open)
+  const flash = useContext(BriefChatContext)?.flash
+  useEffect(() => {
+    if (!flash || !model.criteria.some((item) => item.id === flash)) return
+    setOpen((now) => (now.includes(flash) ? now : [...now, flash]))
+  }, [flash, model.criteria])
   const toggle = (id: string) =>
     setOpen((now) => (now.includes(id) ? now.filter((other) => other !== id) : [...now, id]))
   return (

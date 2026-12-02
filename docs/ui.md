@@ -33,7 +33,7 @@ A Product owner gets a smaller shell: Requests only.
 | `/inbox` | See what waits for you, one row per ticket, each linking to the tab that waits. Keys: `j`/`k` move, `Enter` opens. |
 | `/requests` | Follow the requests of one Product, chosen with the switcher by the title. See [Requests](requests.md). |
 | `/requests/<id>` | Read one request: whose turn it is, then its story. |
-| `/tickets/<id>` | Decide one ticket. Tabs Brief, Result and Activity; it opens on the one that waits on you. |
+| `/tickets/<id>` | Decide one ticket. Tabs Brief, Result and Activity; it opens on the one that waits on you. Drop it from the header. |
 | `/memory` | Edit the factory, workspace or product document. `/memory/retro` starts a Retro. |
 | `/releases` | See what is live and ready to release, write the release notes, and release the next version with one button. A release covers everything merged since the last real release; its notes are written when you press the button. Before the repository was read, the page shows the last readiness check, its error and, for an Admin, Check now. |
 | `/insights` | Read time per stage and cost. Choose 7, 30 or 90 days. |
@@ -60,24 +60,24 @@ A list of what waits on you: ticket number, title, what waits (Brief, Result, Qu
 
 ## Ticket page
 
-The header shows the title, the stage path with the current stage marked and, top right on every tab, the links to the issue and the pull request. A state chip stands next to the title only while nothing waits on you. The tabs are Brief, Result and Activity; the one that waits on you carries "Waits on you" and the ticket opens on it.
+The header stays in view. It shows the title and the stage path with the current stage marked. Top right on every tab are the links to the issue and the pull request, and Drop ticket while the ticket is open and before Ship. A state chip stands next to the title only while nothing waits. The tabs are Brief, Result and Activity; the one that waits on you carries "Waits on you" and the ticket opens on it.
 
-- **Brief** and **Result**: the document on the left and the factory chat on the right. The chat holds the card that waits for you and a composer.
-- **Activity**: what the factory is doing now, the source issue, Product, relations, time and cost, the verdict, review findings, similar tickets, the events and Archive.
+- **Brief** and **Result**: the document on the left and the factory chat on the right. The chat holds the card that waits for you and a composer. Chips in the chat scroll to the part they name. Mockups and screenshots are thumbnails that open in a modal.
+- **Activity**: what the factory is doing now, the source issue, Product, relations, time and cost, the verdict, review findings, similar tickets, the events and, for an archived ticket, Restore.
 
 ### The three cards
 
 Each card has the ask in one sentence, the reason you are asked, options and a free comment. The factory acts on the option you choose, not on the comment text.
 
-- **Brief**: Approve Brief, Send back or Discard. It shows the goal, open decisions with a recommended option, the criteria, the risk and, for a visible change, mockups.
-- **Result**: Accept or Send back with a note. It shows before and after per mockup screen, criteria with proof and what was not verified.
+- **Brief**: the factory asks one question at a time and refines the Brief after each answer. Then you approve or send it back.
+- **Result**: Accept or Send back with a note. It shows before and after, criteria with proof and what was not verified.
 - **Question**: what the factory cannot settle, for example failed runs, used-up verify rounds, a silent reporter or a deploy that did not finish. The options are in the card.
 
 ### Other actions
 
 - **Back to Brief** returns a ticket in Build or Verify to Brief with a note.
 - A ticket that others are **part of** is an epic. Its Result card waits until every part is Done or closed.
-- **Archive** hides a ticket before Ship, releases its run and closes the issue as not planned. **Restore** reverses it.
+- **Drop ticket** ends a ticket before Ship: Archive (**Restore** reverses it) or Discard. Both close the issue as not planned.
 - A note you give with a decision is kept as a memory.
 
 ## Connect a project

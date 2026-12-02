@@ -1,5 +1,6 @@
 import { ArrowUpRightIcon } from 'lucide-react'
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { STAGES, type Stage } from '../../../../core/events'
 import type { TicketRelations } from '../../../../core/views/ticket-relations'
 import type { TicketView } from '../../../../core/views/ticket'
@@ -57,11 +58,11 @@ function ForgeLinks({ view }: { view: TicketView }) {
   )
 }
 
-type Props = { view: TicketView; relations: TicketRelations | null; waits: boolean }
+type Props = { view: TicketView; relations: TicketRelations | null; waits: boolean; drop?: ReactNode }
 
-export function TicketHeader({ view, relations, waits }: Props) {
+export function TicketHeader({ view, relations, waits, drop }: Props) {
   return (
-    <>
+    <div className="bg-background sticky top-0 z-20 grid gap-3 pb-2">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <Link href="/" className="text-primary hover:underline">Factory</Link>
@@ -71,9 +72,12 @@ export function TicketHeader({ view, relations, waits }: Props) {
           {relations && <BlockedChip blockers={relations.groups['blocked-by']} />}
           {view.adopted && <span className="small text-muted-foreground">{adoptedLine(view.adopted)}</span>}
         </div>
-        <ForgeLinks view={view} />
+        <div className="flex flex-wrap items-center gap-4">
+          <ForgeLinks view={view} />
+          {drop}
+        </div>
       </div>
       <StagePath stage={view.stage} steps={view.adopted ? ADOPTED_PATH : PATH} />
-    </>
+    </div>
   )
 }
