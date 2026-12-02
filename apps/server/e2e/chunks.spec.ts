@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { showInboxList } from './inbox'
 import { pickUp, stepUp } from './sort'
 import { email } from './user'
 
@@ -20,6 +21,7 @@ const keysIn = (rows: Locator) => rows.evaluateAll((nodes) => nodes.map((n) => n
 
 test('Inbox: Waiting on you is complete, Decided loads 5 rows and Show more adds the next 50', async ({ page }) => {
   await enter(page, '/inbox')
+  await showInboxList(page)
   const waiting = page.locator('[data-inbox-row]').filter({ has: page.locator('.bg-warn') })
   await expect(waiting.first()).toBeVisible()
   const heading = page.getByRole('heading', { level: 2, name: /Waiting on you/ })

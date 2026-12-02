@@ -59,10 +59,13 @@ export function AnsweredDecisions({ decisions, repo }: { decisions: Decision[]; 
       <ul className="m-0 grid gap-2 pl-5">
         {decisions.map((decision) => {
           const chosen = decision.options.find((option) => option.id === decision.answer)
+          const own = decision.text
           return (
             <li key={decision.id}>
               <RefText text={decision.question} repo={repo} />{' '}
-              <span className="font-medium">{chosen ? <RefText text={chosen.label} repo={repo} /> : 'Open'}</span>
+              <span className="font-medium">
+                {own ?? (chosen ? <RefText text={chosen.label} repo={repo} /> : 'Open')}
+              </span>
               {decision.by && <span className="small text-muted-foreground"> {BY[decision.by]}</span>}
             </li>
           )

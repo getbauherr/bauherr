@@ -18,16 +18,21 @@ const LAYOUTS = {
     item: 'grid min-w-0 gap-1',
     thumb: 'block h-auto w-full max-w-3xl rounded-md',
   },
+  cropped: {
+    list: 'm-0 grid list-none gap-4 p-0',
+    item: 'grid min-w-0 gap-1',
+    thumb: 'block max-h-72 w-full rounded-md object-cover object-top',
+  },
 } as const
 
 
-type Props = { images: ImageRef[]; captions?: boolean; columns?: boolean; large?: boolean }
+type Props = { images: ImageRef[]; captions?: boolean; columns?: boolean; large?: boolean; cropped?: boolean }
 
-export function ImageGallery({ images, captions = false, columns = false, large = false }: Props) {
+export function ImageGallery({ images, captions = false, columns = false, large = false, cropped = false }: Props) {
   const [shown, setShown] = useState<number | null>(null)
   const opener = useRef<HTMLButtonElement | null>(null)
   if (images.length === 0) return null
-  const layout = LAYOUTS[columns ? 'columns' : large ? 'large' : 'row']
+  const layout = LAYOUTS[cropped ? 'cropped' : columns ? 'columns' : large ? 'large' : 'row']
   return (
     <>
       <ul className={layout.list}>

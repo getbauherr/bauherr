@@ -2,6 +2,7 @@ import type { ThreadMessageLike } from '@assistant-ui/react'
 import type { ConversationMessage } from '../../../core/conversations/store'
 import { resolveMention, type TicketRefs } from '../../../core/views/refs'
 import type { TicketView } from '../../../core/views/ticket'
+import { briefOf, type BriefModel } from './inbox-brief'
 import { decisionOf, type DecisionModel, type DecisionSource } from './inbox-decision'
 import { ticketPath, type InboxEntry } from './inbox-entries'
 import { SUGGESTIONS } from './inbox-words'
@@ -13,7 +14,7 @@ export const DECISION_TOOL = 'decision'
 export const DECIDED_LIMIT = 8
 
 export type ThreadSource = DecisionSource &
-  Pick<TicketView, 'title' | 'status' | 'closedAs' | 'events' | 'comments'>
+  Pick<TicketView, 'title' | 'status' | 'closedAs' | 'events' | 'comments' | 'mockups' | 'noMockup'>
 
 export type Suggestion = { title: string; prompt: string }
 
@@ -26,6 +27,7 @@ export type ThreadModel = {
   view: Pick<TicketView, 'status' | 'closedAs'> | null
   messages: ThreadMessageLike[]
   decision: DecisionModel | null
+  brief: BriefModel | null
   suggestions: Suggestion[]
 }
 
@@ -119,8 +121,18 @@ export const decisionMessage = (decision: DecisionModel): ThreadMessageLike => (
   content: [{ type: 'tool-call', toolCallId: `call-${decision.key}`, toolName: DECISION_TOOL, args: decision }],
 })
 
+const SEND_BACK = 'Send back'
+
+const briefDecision = (decision: DecisionModel): DecisionModel => ({
+  ...decision,
+  answers: [],
+  options: decision.options.map((o) => (o.choice === 'request-changes' ? { ...o, label: SEND_BACK } : o)),
+})
+
 export const threadOf = (view: ThreadSource, refs: TicketRefs, steer: ConversationMessage[] = []): ThreadModel => {
-  const decision = decisionOf(view)
+  const shown = decisionOf(view)
+  const briefing = shown !== null && shown.ask === 'brief'
+  const decision = shown && briefing ? briefDecision(shown) : shown
   const { repo } = view.record.source
   const linked = (message: ThreadMessageLike): ThreadMessageLike =>
     message.role === 'assistant' && typeof message.content !== 'string'
@@ -142,7 +154,8 @@ export const threadOf = (view: ThreadSource, refs: TicketRefs, steer: Conversati
     view: { status: view.status, closedAs: view.closedAs },
     messages: [...body.map(linked), ...(decision ? [decisionMessage(decision)] : [])],
     decision,
-    suggestions: decision ? SUGGESTIONS : [],
+    brief: briefing ? briefOf(view) : null,
+    suggestions: decision && !briefing ? SUGGESTIONS : [],
   }
 }
 
@@ -164,6 +177,7 @@ export const sessionThread = (entry: InboxEntry): ThreadModel => {
     view: null,
     messages: [assistantText(`note-${entry.id}`, linked)],
     decision: null,
+    brief: null,
     suggestions: [],
   }
 }
@@ -177,6 +191,7 @@ export const emptyThread = (): ThreadModel => ({
   view: null,
   messages: [assistantText('note-none', 'Nothing needs you. The factory asks again when it does.')],
   decision: null,
+  brief: null,
   suggestions: [],
 })
 

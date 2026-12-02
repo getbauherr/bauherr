@@ -49,6 +49,7 @@ export const POOL_TITLES = {
   questionSteer: 'Question to steer from the composer',
   briefComment: 'Brief to comment on',
   briefRelations: 'Brief with proposed relations',
+  briefChat: 'Brief answered one question at a time',
 } as const
 
 export type TicketNames = Record<keyof typeof TICKET_TITLES, number> &
@@ -76,6 +77,24 @@ const STORAGE: Decision = {
     { id: 'object-storage', label: 'Object storage' },
   ],
   recommended: 'object-storage',
+}
+
+const CHAT_STORAGE: Decision = {
+  ...STORAGE,
+  options: [
+    { id: 'disk', label: 'Disk', preview: 'Write the file to local disk first: simple, but the disk can fill up.' },
+    { id: 'object-storage', label: 'Object storage', preview: 'Stream it to a bucket: it scales, needs a Connection.' },
+  ],
+}
+
+const CHAT_NAMING: Decision = {
+  id: 'd2',
+  question: 'Name the export file after the date or after the report?',
+  options: [
+    { id: 'date', label: 'The date', preview: 'Sorts well in a folder, but says nothing about the content.' },
+    { id: 'report', label: 'The report', preview: 'Tells the owner what is inside the file.' },
+  ],
+  recommended: 'report',
 }
 
 const FINDINGS: Finding[] = [
@@ -238,6 +257,7 @@ export const seedTickets = async (e: Engine): Promise<TicketNames> => {
     titled.push([id, title])
     return id
   }
+  const chatFields = briefFields([CHAT_STORAGE, CHAT_NAMING])
   const asking = async (title: string, text?: string) => {
     const id = await toBrief(e, false)
     await questionTicket(e, id, text).then(() => titled.push([id, title]))
@@ -250,6 +270,7 @@ export const seedTickets = async (e: Engine): Promise<TicketNames> => {
     briefAnswers: await open(TICKET_TITLES.briefAnswers),
     briefApprove: await pooled((n) => open(`${POOL_TITLES.briefApprove} ${n}`)),
     briefArchive: await pooled((n) => open(`${POOL_TITLES.briefArchive} ${n}`)),
+    briefChat: await pooled((n) => open(`${POOL_TITLES.briefChat} ${n}`, chatFields)),
     resultReadonly: await result(TICKET_TITLES.resultReadonly, ++pr),
     resultLive: await result(TICKET_TITLES.resultLive, ++pr),
     resultSendBack: await pooled((n) => result(`${POOL_TITLES.resultSendBack} ${n}`, ++pr)),

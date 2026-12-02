@@ -16,6 +16,16 @@ The conversation shows the ticket's thread, what you decided before and the pend
 - **Undo, not confirmation**: pressing an action shows a receipt and a toast with Undo for six seconds. The decision is written when the toast runs out or when you leave the ticket. Undo writes nothing.
 - **Next**: the next waiting ticket opens after the decision.
 
+## A Brief with questions
+
+A Brief that waits on you opens as a document on the left with the factory chat on the right. The Inbox list is hidden; Back to Inbox brings it back. The Brief reads Goal, Mockups, Flow, Criteria, Plan, Risk, Out of scope and, folded, Shape.
+
+- **One question at a time**: each question names the Brief part it is About. The link scrolls there and the part is tagged Asked in the chat.
+- **Options**: the recommended one is preselected, and the last row is Your own answer.
+- **Answer**: sends the chosen option or your own text. Nothing is written yet; an answered question folds to a one-line receipt and counts under Your decisions.
+- **After the last answer** the thread offers Approve Brief and Send back. Approving writes all answers with the approval, with the same six seconds of Undo.
+- On a phone the chat sits below the Brief and a bar jumps to the open question.
+
 ## Ending a criteria loop
 
 A ticket can bounce between Build and Verify on a criterion that cannot be met. These actions end the loop without a new Brief.

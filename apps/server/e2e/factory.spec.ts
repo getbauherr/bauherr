@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { showInboxList } from './inbox'
 import { email } from './user'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
@@ -67,6 +68,7 @@ test('a filter marks the URL and dims the cards that do not match', async ({ pag
 
 test('the Inbox lists the tickets waiting on the owner first and opens the first one', async ({ page }) => {
   await enter(page, '/inbox')
+  await showInboxList(page)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(GROUPS.map((group) => new RegExp(`^${group}`)))
   const rows = page.locator('[data-inbox-row]')
   for (const title of ['Export fails for large files', 'Add target-year check']) {
