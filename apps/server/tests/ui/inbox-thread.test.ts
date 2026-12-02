@@ -33,7 +33,12 @@ describe('thread of a ticket', () => {
     expect(textOf(thread.messages[0])).toContain('What you decided before')
     expect(textOf(thread.messages[0])).toContain('You approved the Brief')
     expect(thread.messages.at(-1)?.id).toBe(`ask-${thread.decision?.key}`)
-    expect(thread.suggestions.length).toBeGreaterThan(0)
+  })
+
+  it('suggests a question for a card and none beside a Brief, whose chat asks its own', () => {
+    expect(threadOf(sourceOf(brief), refsOf()).suggestions).toEqual([])
+    const result = threadOf(sourceOf(cardOf('result', 'ready', ['accept', 'send-back'])), refsOf())
+    expect(result.suggestions.length).toBeGreaterThan(0)
   })
 
   it('lists a Result the factory accepted apart from what the owner decided', () => {
