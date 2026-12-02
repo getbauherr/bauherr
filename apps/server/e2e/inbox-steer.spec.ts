@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { inboxHref } from './inbox'
+import { ticketHref } from './inbox'
 import { email } from './user'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
@@ -26,8 +26,8 @@ test(
   { tag: '@fake-forge' },
   async ({ page }) => {
     await signIn(page)
-    const href = await inboxHref(page, /Question to steer from the composer 1/)
-    await page.goto(href.replace('/tickets/', '/inbox?t='))
+    const href = await ticketHref(page, /Question to steer from the composer 1/)
+    await page.goto(href)
     const composer = page.locator('.aui-composer-input')
     await expect(composer).toHaveAttribute('placeholder', /Tell the factory what to do with #\d+/)
     const stamp = Date.now()

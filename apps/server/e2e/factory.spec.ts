@@ -17,7 +17,6 @@ const enter = async (page: Page, path: string, workspace = 'factory') => {
 }
 
 const STAGES = ['Intake', 'Brief', 'Build', 'Verify', 'Ship', 'Done']
-const GROUPS = ['Waiting on you', 'Failed', 'Working', 'Waiting on others', 'Decided']
 const TICKET = /^\/tickets\/\d+$/
 const filters = (page: Page) => page.getByRole('navigation', { name: 'Filter tickets' })
 
@@ -66,18 +65,22 @@ test('a filter marks the URL and dims the cards that do not match', async ({ pag
   await expect(card(page, 'Import skips empty rows')).not.toHaveClass(/opacity-20/)
 })
 
-test('the Inbox lists the tickets waiting on the owner first and opens the first one', async ({ page }) => {
+test('the Inbox lists the tickets waiting on the owner and nothing else', async ({ page }) => {
   await enter(page, '/inbox')
   await showInboxList(page)
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(GROUPS.map((group) => new RegExp(`^${group}`)))
   const rows = page.locator('[data-inbox-row]')
   for (const title of ['Export fails for large files', 'Add target-year check']) {
-    const link = rows.filter({ hasText: title }).locator('a[href^="/tickets/"]').first()
+    const link = rows.filter({ hasText: title }).getByRole('link')
     await expect(link).toHaveAttribute('href', TICKET)
   }
-  await expect(rows.filter({ hasText: 'Import skips empty rows' })).toBeVisible()
-  await expect(rows.filter({ hasText: 'Rename report columns' })).toBeVisible()
-  await expect(rows.first().getByRole('button')).toHaveAttribute('aria-current', 'true')
+  await expect(rows.filter({ hasText: 'Export fails for large files' }).locator('[data-slot="badge"]')).toHaveText(
+    'Brief',
+  )
+  await expect(rows.filter({ hasText: 'Add target-year check' }).locator('[data-slot="badge"]')).toHaveText('Result')
+  await expect(rows.filter({ hasText: 'Import skips empty rows' }).locator('[data-slot="badge"]')).toHaveText('Failed')
+  await expect(rows.filter({ hasText: 'Rename report columns' })).toHaveCount(0)
+  await expect(rows.filter({ hasText: 'Fix date format' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0)
 })
 
 test('the Factory view counts Someday ideas per Product and links to the forge issue list', async ({ page }) => {

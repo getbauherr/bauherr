@@ -9,14 +9,14 @@ import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { BriefChatContext, replyText, type Reply } from './brief-chat'
 
-const ROOT = cn(paper, 'flex w-full min-w-0 flex-col gap-3 rounded-2xl p-3')
+export const ROOT = cn(paper, 'flex w-full min-w-0 flex-col gap-3 rounded-2xl p-3')
 const DOT = 'h-5 w-3.5 min-w-0 p-0 hover:bg-transparent'
-const OWN_ID = 'own'
+export const OWN_ID = 'own'
 const ROW = 'h-auto justify-start whitespace-normal font-normal'
 
-const rowClass = (on: boolean) => cn(row, ROW, on ? 'bg-accent' : 'hover:bg-foreground/[0.035]')
+export const rowClass = (on: boolean) => cn(row, ROW, on ? 'bg-accent' : 'hover:bg-foreground/[0.035]')
 
-function Radio({ on }: { on: boolean }) {
+export function Radio({ on }: { on: boolean }) {
   const ring = on ? 'border-primary' : 'border-foreground/25'
   return (
     <span aria-hidden className={indicatorSlot}>
@@ -70,7 +70,7 @@ function Header({ ask }: { ask: AskModel }) {
 
 type OwnProps = { on: boolean; text: string; onPick: () => void; onText: (value: string) => void; onEnter: () => void }
 
-function OwnRow({ on, text, onPick, onText, onEnter }: OwnProps) {
+export function OwnRow({ on, text, onPick, onText, onEnter }: OwnProps) {
   return (
     <div className={cn(rowClass(on), 'cursor-default')}>
       <Button

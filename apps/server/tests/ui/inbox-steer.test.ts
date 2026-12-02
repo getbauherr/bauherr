@@ -95,7 +95,7 @@ describe('the thread after a reload', () => {
       { id: 1, role: 'user', text: 'Why twice?', createdAt: '2026-11-27T09:00:00.000Z', files: [] },
       { id: 2, role: 'assistant', text: 'A draft.', createdAt: '2026-11-27T09:00:01.000Z', files: [] },
     ]
-    const thread = threadOf(sourceOf(cardOf('brief', 'one-way-door', [], 2), { comments }), refsOf(), steer)
+    const thread = threadOf(sourceOf(cardOf('brief', 'one-way-door', [], 2), { comments }), refsOf(), steer, 'brief')
     expect(thread.messages.map((m) => m.id)).toEqual(['steer-1', 'steer-2', 'comment-5', `ask-${thread.decision?.key}`])
   })
 })

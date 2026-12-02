@@ -19,23 +19,16 @@ const enter = async (page: Page, path: string) => {
 
 const keysIn = (rows: Locator) => rows.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-inbox-row')))
 
-test('Inbox: Waiting on you is complete, Decided loads 5 rows and Show more adds the next 50', async ({ page }) => {
+test('Inbox: Waiting on you loads 50 rows and Show more adds the next 50 without a row twice', async ({ page }) => {
   await enter(page, '/inbox')
   await showInboxList(page)
-  const waiting = page.locator('[data-inbox-row]').filter({ has: page.locator('.bg-warn') })
-  await expect(waiting.first()).toBeVisible()
-  const heading = page.getByRole('heading', { level: 2, name: /Waiting on you/ })
-  const youTotal = Number(await heading.locator('[data-slot="badge"]').innerText())
-  expect(youTotal).toBeGreaterThan(50)
-  await expect(waiting).toHaveCount(youTotal)
-
-  const rows = page.locator('[data-inbox-row]').filter({ has: page.locator('svg.lucide-check') })
-  const more = page.getByRole('button', { name: 'Show more' }).last()
-  await expect(rows).toHaveCount(5)
+  const rows = page.locator('[data-inbox-row]')
+  const total = Number(/(\d+) wait on you/.exec(await page.getByText(/\d+ wait on you/).innerText())?.[1])
+  expect(total).toBeGreaterThan(50)
+  await expect(rows).toHaveCount(50)
+  const more = page.getByRole('button', { name: 'Show more' })
   await more.scrollIntoViewIfNeeded()
-  await expect(rows).toHaveCount(5)
-  await more.click()
-  await expect(rows).toHaveCount(55)
+  await expect(rows).toHaveCount(Math.min(total, 100))
   const keys = await keysIn(rows)
   expect(new Set(keys).size, 'no row appears twice').toBe(keys.length)
 })

@@ -1,20 +1,33 @@
 import type { Criterion, Finding, TicketRecord } from '../../../core/record/schema'
+import type { TicketView } from '../../../core/views/ticket'
 import type { StatusWord } from './status-words'
 
-export const TABS = ['now', 'brief', 'result', 'activity'] as const
+export const TABS = ['brief', 'result', 'activity'] as const
 export type Tab = (typeof TABS)[number]
+export type ChatTab = Exclude<Tab, 'activity'>
 
-export const TAB_LABELS: Record<Tab, string> = { now: 'Now', brief: 'Brief', result: 'Result', activity: 'Activity' }
+export const TAB_LABELS: Record<Tab, string> = { brief: 'Brief', result: 'Result', activity: 'Activity' }
 
-export const parseTab = (raw: string | undefined): Tab => TABS.find((tab) => tab === raw) ?? 'now'
+export const parseTab = (raw: string | undefined): Tab | null => TABS.find((tab) => tab === raw) ?? null
 
-export const ticketHref = (recordId: number, tab: Tab, proof?: string): string => {
-  const query = new URLSearchParams()
-  if (tab !== 'now') query.set('tab', tab)
-  if (proof !== undefined) query.set('proof', proof)
-  const text = query.toString()
-  return text ? `/tickets/${recordId}?${text}` : `/tickets/${recordId}`
+type Placed = Pick<TicketView, 'card' | 'stage' | 'record'>
+
+const LATE: TicketView['stage'][] = ['verify', 'ship', 'done']
+
+export const waitingTab = ({ card, stage, record }: Placed): ChatTab | null => {
+  if (card === null) return null
+  if (card.card !== 'question') return card.card
+  return LATE.includes(stage) && record.result !== null ? 'result' : 'brief'
 }
+
+export const landingTab = (view: Placed): Tab => {
+  const waits = waitingTab(view)
+  if (waits !== null) return waits
+  return view.stage === 'intake' || view.stage === 'brief' || view.record.result === null ? 'brief' : 'result'
+}
+
+export const ticketHref = (recordId: number, tab: Tab | null = null): string =>
+  tab === null ? `/tickets/${recordId}` : `/tickets/${recordId}?tab=${tab}`
 
 export const VERIFY_WORDS: Record<Criterion['verify']['kind'], string> = {
   test: 'Test',

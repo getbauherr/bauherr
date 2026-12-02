@@ -7,9 +7,15 @@ import { MermaidBlock } from '../../ticket/MermaidBlock'
 import { MockupFrame } from '../../ticket/MockupFrame'
 import { Badge } from '../../ui/badge'
 
-type PartProps = { id: BriefPart; title: string; flash: BriefPart | null; asked: BriefPart | null; children: ReactNode }
+export type PartProps = {
+  id: BriefPart
+  title: string
+  flash: BriefPart | null
+  asked: BriefPart | null
+  children: ReactNode
+}
 
-function Part({ id, title, flash, asked, children }: PartProps) {
+export function Part({ id, title, flash, asked, children }: PartProps) {
   return (
     <section
       id={`brief-${id}`}

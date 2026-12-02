@@ -19,3 +19,7 @@ Approved screenshots of the owner-decisions design are in `decisions/` (`d-*.png
 ## Brief chat (Inbox)
 
 `brief-chat/` holds the approved screens of a Brief with its questions answered one at a time (1440 light and dark, 390, the whole Brief). `brief-chat/built/` holds the built view for comparison.
+
+## Ticket tabs
+
+`ticket-tabs/` holds the approved screens of the ticket page with the tabs Brief, Result and Activity (Brief with its chat in light and dark, the final cards, the Result with a collapsed criteria list, a working ticket, 390) and of the Inbox as a plain list. `ticket-tabs/built/` holds the built screens for comparison.

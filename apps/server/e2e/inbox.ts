@@ -4,24 +4,26 @@ export const inboxRow = (page: Page, title: string | RegExp) =>
   page.locator('[data-inbox-row]').filter({ hasText: title }).first()
 
 export const showInboxList = async (page: Page): Promise<void> => {
-  const rows = page.locator('[data-inbox-row]')
-  const back = page.getByRole('button', { name: 'Back to Inbox' })
-  await expect(rows.first().or(back)).toBeVisible()
-  await expect(async () => {
-    if (await rows.first().isVisible()) return
-    await back.click({ timeout: 2_000 })
-    await expect(rows.first()).toBeVisible({ timeout: 2_000 })
-  }).toPass()
+  await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible()
+  await expect(page.locator('[data-inbox-row]').first()).toBeVisible()
 }
 
-export const inboxHref = async (page: Page, title: string | RegExp): Promise<string> => {
+const pathOf = (href: string | null, title: string | RegExp): string => {
+  if (href === null) throw new Error(`No ticket titled ${String(title)}`)
+  return new URL(href, 'http://localhost').pathname
+}
+
+export const ticketHref = async (page: Page, title: string | RegExp): Promise<string> => {
   await page.goto('/inbox')
-  await showInboxList(page)
-  const href = await inboxRow(page, title).locator('a[href^="/tickets/"]').first().getAttribute('href')
-  if (href === null) throw new Error(`No Inbox row titled ${String(title)}`)
-  return href
+  await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible()
+  const row = inboxRow(page, title)
+  if ((await row.count()) > 0) return pathOf(await row.getByRole('link').getAttribute('href'), title)
+  await page.goto('/')
+  const link = page.getByRole('link', { name: title }).first()
+  await expect(link).toBeVisible()
+  return pathOf(await link.getAttribute('href'), title)
 }
 
-export const openFromInbox = async (page: Page, title: string | RegExp): Promise<void> => {
-  await page.goto(await inboxHref(page, title))
+export const openTicket = async (page: Page, title: string | RegExp): Promise<void> => {
+  await page.goto(await ticketHref(page, title))
 }

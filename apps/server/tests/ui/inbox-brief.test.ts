@@ -48,7 +48,7 @@ const recordOf = (): TicketRecord => ({
 
 const brief = () => cardOf('brief', 'open-decision', ['approve', 'request-changes', 'discard'], 3)
 const view = () => sourceOf(brief(), { record: recordOf() })
-const thread = () => threadOf(view(), refsOf())
+const thread = () => threadOf(view(), refsOf(), [], 'brief')
 
 const chatOf = (answer = vi.fn()): BriefChat => ({
   replies: {},
@@ -82,7 +82,8 @@ describe('brief chat model', () => {
   })
 
   it('leaves other decisions without a Brief view', () => {
-    const result = threadOf(sourceOf(cardOf('result', 'ready', ['accept', 'send-back'])), refsOf())
+    const card = cardOf('result', 'ready', ['accept', 'send-back'])
+    const result = threadOf(sourceOf(card, { stage: 'verify' }), refsOf(), [], 'result')
     expect(result.brief).toBeNull()
   })
 })

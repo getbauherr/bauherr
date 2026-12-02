@@ -1,7 +1,6 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 import { z } from 'zod'
-import { STAGES } from '../events'
 import { toCard, type BoardCard } from './board'
 import { loadRows, type RowFilter } from './rows'
 import { ago, LIVE_RUN_SQL, LIVE_SQL, scope, STUCK_SQL, TERMINAL_LIST } from './sql'
@@ -9,7 +8,6 @@ import { ago, LIVE_RUN_SQL, LIVE_SQL, scope, STUCK_SQL, TERMINAL_LIST } from './
 export const INBOX_GROUPS = ['you', 'working', 'others', 'done'] as const
 export type InboxGroupId = (typeof INBOX_GROUPS)[number]
 
-export type PagedInboxGroup = Exclude<InboxGroupId, 'you'>
 export type InboxCursor = { updatedAt: string; id: number }
 export type InboxChunk = { cards: BoardCard[]; total: number; cursor: InboxCursor | null }
 
@@ -44,12 +42,6 @@ const cardsOf = async (payload: Payload, filter: RowFilter, ids: number[]): Prom
   return new Map(rows.map((row) => [row.recordId, toCard(row)]))
 }
 
-const inRankOrder = (a: BoardCard, b: BoardCard): number =>
-  a.rank - b.rank || a.enteredAt.localeCompare(b.enteredAt) || a.recordId - b.recordId
-
-const byStage = (cards: BoardCard[]): BoardCard[] =>
-  STAGES.flatMap((stage) => cards.filter((card) => card.stage === stage))
-
 const chunkOf = (keys: z.infer<typeof keyRow>[], cards: Map<number, BoardCard>, total: number): InboxChunk => {
   const last = keys.at(-1)
   return {
@@ -62,14 +54,15 @@ const chunkOf = (keys: z.infer<typeof keyRow>[], cards: Map<number, BoardCard>, 
 export const loadInbox = async (
   payload: Payload,
   filter: RowFilter,
-  firstSizes: Record<PagedInboxGroup, number>,
+  firstSizes: Record<InboxGroupId, number>,
 ): Promise<Record<InboxGroupId, InboxChunk>> => {
   const result = await payload.db.drizzle.execute(sql`
     SELECT w.* FROM (
       SELECT k.*, row_number() OVER (PARTITION BY grp ORDER BY at DESC, id DESC) AS rn,
         count(*) OVER (PARTITION BY grp) AS n
       FROM (${keys(filter)}) k) w
-    WHERE w.grp = 'you' OR w.rn <= CASE w.grp
+    WHERE w.rn <= CASE w.grp
+      WHEN 'you' THEN ${firstSizes.you}::int
       WHEN 'working' THEN ${firstSizes.working}::int
       WHEN 'others' THEN ${firstSizes.others}::int
       ELSE ${firstSizes.done}::int END
@@ -81,7 +74,6 @@ export const loadInbox = async (
     const mine = found.filter((row) => row.grp === group)
     chunks[group] = chunkOf(mine, cards, mine[0]?.n ?? 0)
   }
-  chunks.you.cards = byStage(chunks.you.cards.sort(inRankOrder))
   return chunks
 }
 
