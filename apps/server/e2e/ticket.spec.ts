@@ -55,22 +55,26 @@ const enterOpen = async (page: Page, base: string) => {
   return new URL(page.url()).pathname
 }
 
-test('approving a Brief stores the chosen option and the ticket moves on to Build', async ({ page }) => {
-  const path = await enterOpen(page, 'Brief with a decision to approve')
-  await page.getByRole('radio', { name: /^Disk/ }).click()
-  await answer(page).click()
-  await expect(page.getByText('Nothing open. The Brief stands as drafted.')).toBeVisible()
-  await expect(page.getByRole('radio', { name: /^Approve Brief \(Recommended\)/ })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  )
-  await decided(page, 'Brief approved')
-  const stages = page.getByRole('navigation', { name: 'Stage path' })
-  await expect(stages.locator('[aria-current="step"]')).toContainText('Build')
-  await page.goto(`${path}?tab=brief`)
-  await expect(page.getByText('Stream the file to disk or to object storage?')).toBeVisible()
-  await expect(page.getByRole('listitem').filter({ hasText: 'Stream the file' })).toContainText('Disk by you')
-})
+test(
+  'approving a Brief stores the chosen option and the ticket moves on to Build',
+  { tag: '@fake-forge' },
+  async ({ page }) => {
+    const path = await enterOpen(page, 'Brief with a decision to approve')
+    await page.getByRole('radio', { name: /^Disk/ }).click()
+    await answer(page).click()
+    await expect(page.getByText('Nothing open. The Brief stands as drafted.')).toBeVisible()
+    await expect(page.getByRole('radio', { name: /^Approve Brief \(Recommended\)/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    await decided(page, 'Brief approved')
+    const stages = page.getByRole('navigation', { name: 'Stage path' })
+    await expect(stages.locator('[aria-current="step"]')).toContainText('Build')
+    await page.goto(`${path}?tab=brief`)
+    await expect(page.getByText('Stream the file to disk or to object storage?')).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Stream the file' })).toContainText('Disk by you')
+  },
+)
 
 test('a Brief lists the relations the factory proposes, each with a remove cross', async ({ page }) => {
   await enterOpen(page, 'Brief with proposed relations')
