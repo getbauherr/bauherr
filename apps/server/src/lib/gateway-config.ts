@@ -125,13 +125,13 @@ const archivedIds = async (req: PayloadRequest): Promise<(number | string)[]> =>
 
 type ConnectionDoc = { id: number | string; workspace: number; slug?: string | null; config: unknown; secret?: string }
 
-const renderEntry = (c: ConnectionDoc, slugs: Map<number | string, string>) => {
+export const renderEntry = (c: ConnectionDoc, slugs: Map<number | string, string>) => {
   const slug = slugs.get(c.workspace)
   const conn = c.slug
   const cfg = c.config as Record<string, string> | null
   const def = PRESETS[presetOf(cfg)]
   const secret = def.auth === 'inline' && c.secret ? decrypt(c.secret) : undefined
-  if (!slug || !conn || (def.auth === 'inline' && !secret)) return []
+  if (!slug || !conn || (def.auth !== 'ambient' && !c.secret)) return []
   return [
     {
       key: `${slug}/${conn}`,
