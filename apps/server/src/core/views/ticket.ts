@@ -31,6 +31,7 @@ import { costOf, type TicketCost } from './cost-view'
 import { closedAsOf, endedOf, type ClosedAs, type NoSession } from './rows'
 import { noSessionSql, STAGE_ENTRY, TERMINAL_EVENTS } from './sql'
 import { statusOf, type TicketStatus } from './status'
+import { steeringOf, type SteerView } from './steering'
 import { loadTickets } from './time-load'
 import type { TicketTime } from './time-split'
 import {
@@ -92,6 +93,7 @@ export type TicketView = {
   refinement: RefinementView
   commentFiles: CommentFile[]
   comments: RequestComment[]
+  steering: SteerView[]
   noMockup: boolean
   pairs: ScreenPair[]
   pullRequest: PullView | null
@@ -280,6 +282,7 @@ export const ticket = async (payload: Payload, filter: TicketFilter): Promise<Ti
   const folded = fold(events)
   const pulls = await pullsOf(payload, stored, events)
   const mockups = await loadMockups(payload, stored.id)
+  const comments = await commentsOf(payload, stored.id, events)
   return {
     recordId: stored.id,
     number,
@@ -305,7 +308,8 @@ export const ticket = async (payload: Payload, filter: TicketFilter): Promise<Ti
     mockups,
     refinement: refinementOf(events),
     commentFiles: await commentFilesOf(payload, stored.id),
-    comments: await commentsOf(payload, stored.id, events),
+    comments,
+    steering: steeringOf(comments, events),
     noMockup: lacksMockup(stored.record, mockups),
     pairs: await pairsFor(payload, stored.record, stored.id, mockups),
     ...pulls,

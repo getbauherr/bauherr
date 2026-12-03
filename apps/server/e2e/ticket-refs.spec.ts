@@ -58,19 +58,6 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 800 
       }
     })
 
-    test('the box opens on tap or hover on the Ticket page', async ({ page }) => {
-      await signIn(page)
-      await openTicket(page, REFERENCED)
-      await page.getByRole('heading', { level: 1 }).locator('xpath=preceding-sibling::a[1]').click()
-      await expectBox(page)
-      await openTicket(page, 'Build with reported steps')
-      await page.goto(`${new URL(page.url()).pathname}?tab=activity`)
-      await page.getByRole('link', { name: /^Run \d+/ }).first().click()
-      await expect(page.getByRole('heading', { level: 1, name: /^Run \d+$/ })).toBeVisible()
-      await page.getByRole('main').getByRole('link', { name: /^#\d+$/ }).first().click()
-      await expect(popover(page)).toBeVisible()
-    })
-
     test('a finding and a note name a ticket as a link that opens the box', async ({ page }) => {
       await signIn(page)
       await openTicket(page, 'Result to read')

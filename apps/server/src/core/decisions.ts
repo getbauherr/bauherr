@@ -45,6 +45,7 @@ export const verifyRoundsOptions = (repeated: boolean): string[] =>
 export const BACK_TO_BRIEF = 'back-to-brief'
 export const WORKING_ASK = 'working'
 export const AGENT_ASK = 'question:agent'
+export const STOPPED_ASK = 'question:stopped'
 export const OWN_ANSWER = 'own-answer'
 
 const backToBrief = (open: boolean): DecisionEntry => ({
@@ -113,6 +114,11 @@ export const DECISIONS: Record<string, Record<string, DecisionEntry>> = {
     resume: answer('resume'),
     discard: answer('discard', discarded),
   },
+  [STOPPED_ASK]: {
+    retry: answer('retry'),
+    [BACK_TO_BRIEF]: backToBrief(true),
+    discard: answer('discard', discarded),
+  },
   'question:reporter-silent': {
     close: answer('close', closed('not-planned')),
     'ask-again': answer('ask-again'),
@@ -156,6 +162,7 @@ export const QUESTION_REASONS = [
   'deploy-stalled',
   'agent',
   'parked',
+  'stopped',
 ] as const
 
 export type QuestionReason = (typeof QUESTION_REASONS)[number]

@@ -28,8 +28,8 @@ const approved = async (page: Page, path: string) => {
   await expect(receipt).toHaveCount(0, { timeout: 20_000 })
   await expect(async () => {
     await page.goto(path)
-    const stages = page.getByRole('navigation', { name: 'Stage path' })
-    await expect(stages.locator('[aria-current="step"]')).toContainText('Build', { timeout: 2_000 })
+    const stages = page.getByRole('navigation', { name: 'Ticket stages' })
+    await expect(stages.locator('[data-current]')).toContainText('Build', { timeout: 2_000 })
   }).toPass({ timeout: 40_000 })
 }
 
@@ -50,8 +50,10 @@ test.describe('with the fake model', { tag: '@fake-forge' }, () => {
     await expect(page.locator('#ref-c4')).toContainText('A failed export tells the owner why.')
     await expect(page.locator('#ref-c4').getByText('added by your answer')).toBeVisible()
     await expect(chat.getByText('2 open topics: scope, rollout')).toBeVisible()
-    await chat.getByRole('button', { name: 'C3' }).click()
-    await expect(page.locator('#ref-c3')).toHaveAttribute('data-focused', 'true')
+    await expect(async () => {
+      await chat.getByRole('button', { name: 'C3' }).click()
+      await expect(page.locator('#ref-c3')).toHaveAttribute('data-focused', 'true', { timeout: 1_000 })
+    }).toPass({ timeout: 15_000 })
 
     await expect(chat.getByRole('heading', { name: 'Ship to everyone at once, or behind a setting?' })).toBeVisible()
     await answer(page).click()
@@ -151,6 +153,7 @@ test('Drop ticket discards a Brief without answering its questions', async ({ pa
   await dialog.getByRole('button', { name: 'Discard ticket' }).click()
   await expect(dialog).toHaveCount(0)
   await page.goto(`${path}?tab=activity`)
+  await page.getByText(/^Ticket history/).click()
   await expect(page.getByText('The owner discarded the ticket: Not for us')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Drop ticket' })).toHaveCount(0)
   await page.goto('/inbox')

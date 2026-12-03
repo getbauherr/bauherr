@@ -22,6 +22,7 @@ import { seedRetro } from './seed-retro'
 import { seedRequests } from './seed-requests'
 import { seedRequestsSwitch } from './seed-requests-switch'
 import { seedHandover } from './seed-handover'
+import { seedStages } from './seed-stages'
 import { seedTicketRelations } from './seed-ticket-relations'
 
 const env = (k: string): string => {
@@ -214,6 +215,7 @@ await seedReleasesCheck(payload)
 await seedRequests(payload)
 await seedRequestsSwitch(payload)
 await seedHandover(payload, user)
+await seedStages(payload)
 await seedInsights(payload)
 await seedTicketRelations(payload)
 await seedRetro(payload, (address, tenant) => user(address, 'bauherr', { tenants: [{ tenant }] }))

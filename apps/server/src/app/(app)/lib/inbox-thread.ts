@@ -175,7 +175,7 @@ const timeline = (view: ThreadSource, steer: ConversationMessage[], tab: ChatTab
 
 const statusMessage = (view: ThreadSource, other: ChatTab | null): ThreadMessageLike => {
   if (other !== null) {
-    return assistantText(`status-${view.recordId}`, `Your decision is on the ${TAB_LABELS[other]} tab.`)
+    return assistantText(`status-${view.recordId}`, `Your decision is in the ${TAB_LABELS[other]} step.`)
   }
   if (view.noSession) {
     return assistantText(`status-${view.recordId}`, noSessionSentence(view.number, view.noSession))
