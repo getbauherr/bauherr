@@ -103,7 +103,7 @@ const eventSchema = z.discriminatedUnion('type', [
       mockup: z.number().int().positive().optional(),
     }),
   ),
-  event('brief.refine-failed', z.object({ from: refineFrom, reason: id })),
+  event('brief.refine-failed', z.object({ from: refineFrom, reason: id, unreachable: z.boolean().optional() })),
   event('build.submitted', z.object({ runId: id, patchId: id, headSha: id, pr: z.number().int().positive() })),
   event('build.already-done', z.object({ runId: id, by: id, evidence: id })),
   event('ticket.done-elsewhere', none),

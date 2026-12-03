@@ -73,7 +73,7 @@ The one versioned JSON document per ticket: goal, type, source, criteria, out of
 What Build works from: a goal, up to seven criteria a user can observe, risk, decisions and plan steps. A change a user can see carries mockups. Also the name of the first card.
 
 **Refinement**:
-The conversation that follows a Bauherr's answer to a Brief question. Each answer (or a comment on a mockup pin) starts one factory turn that may change the Brief, names what changed, names the open topics and asks the next question, until nothing is open. Every turn is one `brief.refined` event.
+The conversation that follows a Bauherr's answer to a Brief question. Each answer (or a comment on a mockup pin) starts one factory turn that may change the Brief, names what changed, names the open topics and asks the next question, until nothing is open. Every turn is one `brief.refined` event. A turn that could not run is a `brief.refine-failed` event, and while one is unretried the Brief does not reflect that answer, so Approve is not recommended.
 _Avoid_: Grill (in code and UI)
 
 **Drop ticket**:

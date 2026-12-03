@@ -27,7 +27,7 @@ function DecideForm({ proposal, model, option, onConfirm }: FormProps) {
       {model.criteria && option.criteria && (
         <CriteriaPicker criteria={model.criteria} ticked={ticked} onChange={setTicked} />
       )}
-      {option.note && <NoteField spec={option.note} value={note} onChange={setNote} />}
+      {option.note && <NoteField focus spec={option.note} value={note} onChange={setNote} />}
       <div>
         <Button disabled={!canConfirm(option, form)} onClick={() => onConfirm(edited)}>
           {option.criteria ? 'Drop criteria' : option.label}

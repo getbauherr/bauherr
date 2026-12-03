@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { OWN_ANSWER } from '../../../../core/decisions'
 import type { DecisionModel } from '../../lib/inbox-decision'
 import { canConfirm, initialForm, inputOf, receiptOf, type FormState } from '../../lib/inbox-input'
@@ -9,6 +9,7 @@ import { RefChip } from '../ticket/RefChip'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { OWN_ID, OwnRow, ROOT, Radio, rowClass } from './brief/AskCard'
+import { BriefChatContext } from './brief/brief-chat'
 import { CriteriaPicker, NoteField, OpenAnswers } from './DecisionParts'
 import { Receipt } from './Receipt'
 import type { Pending } from './use-pending-decisions'
@@ -79,7 +80,7 @@ function Options({ model, state }: { model: DecisionModel; state: State }) {
 }
 
 function Extras({ model, state }: { model: DecisionModel; state: State }) {
-  const { option, form, setForm } = state
+  const { option, form, setForm, picked, primary } = state
   return (
     <>
       {option?.criteria && model.criteria && (
@@ -90,9 +91,23 @@ function Extras({ model, state }: { model: DecisionModel; state: State }) {
         />
       )}
       {option?.note && (
-        <NoteField spec={option.note} value={form.note} onChange={(note) => setForm({ ...form, note })} />
+        <NoteField
+          spec={option.note}
+          value={form.note}
+          focus={picked !== primary}
+          onChange={(note) => setForm({ ...form, note })}
+        />
       )}
     </>
+  )
+}
+
+function RetryMissing({ retryIds }: { retryIds: number[] }) {
+  const chat = useContext(BriefChatContext)
+  return (
+    <Button variant="outline" disabled={chat?.busy} onClick={() => chat?.retry(retryIds)}>
+      Retry
+    </Button>
   )
 }
 
@@ -146,6 +161,7 @@ export function DecisionCard(props: Props) {
         <Button disabled={!state.ready} onClick={state.send}>
           Answer
         </Button>
+        {model.missing && <RetryMissing retryIds={model.missing.retryIds} />}
         {state.picked === state.primary && <Badge variant="accent">Recommended</Badge>}
       </div>
     </div>

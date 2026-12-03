@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import type { Hold } from '../../../../core/views/holds'
 import { duration } from '../../lib/format'
-import { STAGE_NAMES } from '../../lib/factory'
 import { ticketHref } from '../../lib/ticket'
 import { Time } from '../Time'
 import { TicketRef } from '../TicketRef'
@@ -38,13 +37,7 @@ function Sentence({ hold }: { hold: Hold }) {
         </>
       )
     case 'no-agent-connected':
-      return (
-        <>
-          No {hold.role} session is connected: {plural(hold.queued, 'run waits', 'runs wait')} (
-          {hold.byStage.map((row) => `${STAGE_NAMES[row.stage]} ${row.queued}`).join(', ')}).{' '}
-          <Link href="/settings/api-key" className={LINK}>Connect a session</Link>
-        </>
-      )
+      return null
     case 'runner-idle':
       return <>The Runner has not picked up a run for 10 minutes: {plural(hold.queued, 'run waits', 'runs wait')}.</>
     case 'checks-not-started':
@@ -65,7 +58,8 @@ function Sentence({ hold }: { hold: Hold }) {
   }
 }
 
-export function HoldStrip({ holds }: { holds: Hold[] }) {
+export function HoldStrip({ holds: all }: { holds: Hold[] }) {
+  const holds = all.filter((hold) => hold.kind !== 'no-agent-connected')
   if (!holds.length) return null
   return (
     <section aria-labelledby="holding" className={STRIP}>

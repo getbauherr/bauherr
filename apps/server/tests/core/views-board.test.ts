@@ -5,6 +5,7 @@ import { appendEvent, readRecord, setProjection } from '../../src/core/record/st
 import { board } from '../../src/core/views/board'
 import { waitingOnOwner } from '../../src/core/views/owner'
 import { stageStats } from '../../src/core/views/stats'
+import { claimReview, connectSessions } from './scenario'
 import { openViews, seed, type Seeded } from './views-harness'
 
 let s: Seeded
@@ -12,6 +13,8 @@ const now = () => new Date()
 
 beforeAll(async () => {
   s = await seed(await openViews('core_views_board'))
+  await claimReview(s.e)
+  await connectSessions(s.e, { workspaces: [s.e.db.workspace, s.e.db.otherWorkspace] })
 }, 240_000)
 afterAll(async () => {
   await s?.e.drop()

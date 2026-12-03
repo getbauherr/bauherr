@@ -4,7 +4,7 @@ import type { RefineFrom } from '../events'
 import { InvalidPatch, VersionConflict } from '../record/errors'
 import type { Decision, RecordField, TicketRecord } from '../record/schema'
 import { appendEvent, patchRecord, readEvents, readRecord, type StoredRecord } from '../record/store'
-import type { RetroModel } from '../retro/model'
+import { ModelNotConnected, type RetroModel } from '../retro/model'
 import { MAX_DECISIONS, messageOf, systemOf } from './context'
 import { addMockupVersion, latestHtmlMockup, type HtmlMockup } from './mockup'
 import { parseRefine, type NextQuestion, type RefineOutput } from './output'
@@ -52,9 +52,14 @@ const settle = (decisions: Decision[], out: RefineOutput): Settled => {
   return { status: 'ask', decisions: [...decisions, question], asked: question.id }
 }
 
-const failed = async (payload: Payload, input: RefineInput, reason: string): Promise<RefineOutcome> => {
+const failed = async (
+  payload: Payload,
+  input: RefineInput,
+  reason: string,
+  unreachable = false,
+): Promise<RefineOutcome> => {
   const text = reason.trim() === '' ? 'unknown error' : reason.slice(0, 300)
-  const data = { from: input.from, reason: text }
+  const data = { from: input.from, reason: text, ...(unreachable ? { unreachable } : {}) }
   await appendEvent(payload, input.recordId, { type: 'brief.refine-failed', data, actor: 'factory' })
   return { kind: 'failed', reason: text }
 }
@@ -125,7 +130,8 @@ export const refineTurn = async (payload: Payload, deps: RefineDeps, input: Refi
     const raw = await deps.model(input.workspace, prepared.system, [{ role: 'user', content: messageOf(input.from) }])
     out = parseRefine(raw)
   } catch (error) {
-    return failed(payload, input, error instanceof Error ? error.message : 'The model did not answer.')
+    const reason = error instanceof Error ? error.message : 'The model did not answer.'
+    return failed(payload, input, reason, error instanceof ModelNotConnected)
   }
   try {
     const status = await persist(payload, input, prepared, out)

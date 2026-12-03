@@ -47,6 +47,7 @@ export const sourceOf = (card: StoredCard | null, extra: Partial<ThreadSource> =
   number: 928,
   title: 'Show where a version is live',
   status: card ? 'brief-needs-approval' : 'building',
+  noSession: null,
   closedAs: null,
   stage: 'brief',
   card,

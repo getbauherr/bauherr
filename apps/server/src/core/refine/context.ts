@@ -1,6 +1,6 @@
 import type { Decision, TicketRecord } from '../record/schema'
 import type { RefineFrom } from '../events'
-import type { RefineTurnView } from './view'
+import { isQuestion, type RefineTurnView } from './view'
 
 export const MAX_TURNS = 6
 export const MAX_DECISIONS = 12
@@ -16,7 +16,10 @@ export const SYSTEM = [
   'Reply with one JSON object and nothing else:',
   '{"reply": string, "status": "ask"|"done"|"rewrite", "topics": string[], "refs": string[],',
   '"patch": object, "next"?: object}.',
-  'reply: one line naming what changed because of the message. Never repeat the message back.',
+  'reply: one to three sentences. Name what changed because of the message. When the message is a',
+  'question instead of an answer, "reply" answers that question directly first; the question it came',
+  'with is not settled, so ask it again in "next", reworded in light of your answer.',
+  'Never repeat the message back.',
   'status "ask": a question is still open and "next" is required.',
   'status "done": every topic is settled and nothing is open.',
   'status "rewrite": the message changes the ticket fundamentally; the Brief is written again from',
@@ -78,7 +81,11 @@ export const systemOf = (context: RefineContext): string => {
   return [SYSTEM, context.canMockup ? MOCKUP_ON : MOCKUPS_OFF, '', facts].join('\n')
 }
 
-export const messageOf = ({ kind, pin, text, decisionId }: RefineFrom): string => {
-  if (kind !== 'pin') return `My answer to question ${decisionId ?? ''}: ${text}`
-  return `Comment on mockup pin ${pin?.n ?? 0} (at ${pin?.x ?? 0} % across, ${pin?.y ?? 0} % down): ${text}`
+const pinMessage = ({ pin, text }: RefineFrom): string =>
+  `Comment on mockup pin ${pin?.n ?? 0} (at ${pin?.x ?? 0} % across, ${pin?.y ?? 0} % down): ${text}`
+
+export const messageOf = (from: RefineFrom): string => {
+  if (from.kind === 'pin') return pinMessage(from)
+  const lead = isQuestion(from) ? 'My question, not an answer, at' : 'My answer to'
+  return `${lead} question ${from.decisionId ?? ''}: ${from.text}`
 }

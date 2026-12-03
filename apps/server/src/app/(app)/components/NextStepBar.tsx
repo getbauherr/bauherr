@@ -137,7 +137,7 @@ export function NextStepBar({
     <div
       ref={(el) => trackBarHeight(el)}
       className={
-        'sticky top-0 z-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ' +
+        'sticky top-(--hold-bar,0px) z-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ' +
         'rounded-md border border-border bg-card px-4 py-3 text-card-foreground ' +
         'max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:flex-col ' +
         'max-sm:items-stretch max-sm:rounded-none max-sm:border-0 max-sm:border-t ' +

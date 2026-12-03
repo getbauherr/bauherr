@@ -1,4 +1,4 @@
-import { AGENT_SILENCE_MS } from './holds'
+import { AGENT_SILENCE_MS } from './sql'
 
 export type HealthWord = 'Working' | 'Waiting for a session' | 'Stuck' | 'Failed' | 'Finished'
 export type HealthAction = 'connect' | 'ticket' | null
