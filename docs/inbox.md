@@ -4,7 +4,13 @@ The Inbox at `/inbox` lists what waits for you. Decisions are made on the ticket
 
 ## The list
 
-One row per ticket that waits on you: number, title, what waits (Brief, Result, Question or Failed), Product and age. Nothing else is listed: no working tickets, no decided ones. A row opens the ticket on the tab that waits.
+One row per ticket that waits on you: number, title, what waits (Brief, Result, Question, Failed or Session), Product and age. Nothing else is listed: no working tickets, no decided ones. A row opens the ticket on the tab that waits.
+
+A Session row is a ticket whose run is queued while no session of that role is connected. The Product's executor must be Session. The Runner executor never shows it.
+
+The row says why. For example: "No reviewer session is connected." It names the work that has not started and how long it waited. The call to action sits in a bar above the whole app, on every page except Requests, one line per missing role. Its button "Copy prompt for reviewer" copies the prompt that tells a Claude Code session to connect as that role and work the queue. A quiet link "First time? Set up the connection" opens Settings, Agent key.
+
+The ticket's status chip reads "No reviewer connected". Session rows come after the decisions. A row leaves the Inbox when a session of the role connects.
 
 `j` and `k` move, `Enter` opens, `/` writes to the factory on a ticket page. The badge on the sidebar counts the rows. Long lists load fifty rows at a time.
 

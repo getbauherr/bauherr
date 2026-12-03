@@ -66,7 +66,7 @@ export async function TicketCard({ card }: { card: BoardCard }) {
       <Link href={`/tickets/${card.recordId}`} data-card-link className={LINK}>
         {card.title}
       </Link>
-      <StatusChip status={card.status} closedAs={card.closedAs} />
+      <StatusChip status={card.status} closedAs={card.closedAs} noSession={card.noSession} />
       {relations && <RelationBadges recordId={card.recordId} relations={relations} />}
       <RelationTag recordId={card.recordId} number={card.number} related={relations !== null} />
       {caption && <span className="small text-muted-foreground">{caption}</span>}

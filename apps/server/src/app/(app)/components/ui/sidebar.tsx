@@ -113,7 +113,7 @@ export function Sidebar({ className, children, ...props }: ComponentProps<'div'>
         aria-label="Sidebar"
         data-slot="sidebar-container"
         className={cn(
-          'fixed inset-y-0 left-0 z-10 flex h-svh w-(--sidebar-width) border-r ' +
+          'fixed top-(--hold-bar,0px) bottom-0 left-0 z-10 flex w-(--sidebar-width) border-r ' +
             'border-sidebar-border transition-[width] duration-(--duration-panel) ' +
             'ease-(--ease-out) group-data-[collapsible=icon]:w-(--sidebar-width-icon)',
           className,

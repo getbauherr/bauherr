@@ -48,6 +48,7 @@ const openStatus = (row: Input, mine: boolean): RequestStatus => {
     hasRun: row.run !== null,
     reviewer: row.run?.role === 'reviewer',
     claimed: row.run?.leasedBy != null,
+    noSession: false,
   })
   if (status === 'queued' && row.stage === 'intake') return open('Received', 'neutral', '·')
   if (status === 'reporter-asked') return open(mine ? 'Waiting for you' : 'Waiting for the requester', 'warn', '!')

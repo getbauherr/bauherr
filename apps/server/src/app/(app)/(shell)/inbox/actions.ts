@@ -8,7 +8,7 @@ import { currentWorkspace, payloadClient } from '../../lib/session'
 
 const input = z.object({
   limit: z.number().int().min(1).max(MAX_WINDOW),
-  cursor: z.object({ updatedAt: z.iso.datetime(), id: z.number().int().positive() }),
+  cursor: z.object({ updatedAt: z.iso.datetime(), id: z.number().int().positive(), blocked: z.boolean() }),
 })
 
 export async function moreInbox(

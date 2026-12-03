@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import type { ReactNode } from 'react'
 import { isProductOwner } from '../../../lib/people'
+import { noAgentConnected } from '../../../core/views/holds'
 import { waitingOnOwner } from '../../../core/views/owner'
 import { AppShell } from '../components/AppShell'
 import { SIDEBAR_COOKIE } from '../components/ui/sidebar-cookie'
@@ -11,7 +12,10 @@ import { appVersion } from '../lib/version'
 export default async function Layout({ children }: { children: ReactNode }) {
   const { user, workspaces, workspace } = await currentPersonWorkspace()
   const counted = workspace && !isProductOwner(user)
-  const waitingOnYou = counted ? await waitingOnOwner(await payloadClient(), workspace.id) : 0
+  const payload = counted ? await payloadClient() : null
+  const waitingOnYou = counted && payload ? await waitingOnOwner(payload, workspace.id) : 0
+  const holds =
+    counted && payload ? await noAgentConnected(payload, { workspace: workspace.id, now: new Date() }) : null
   return (
     <AppShell
       defaultOpen={(await cookies()).get(SIDEBAR_COOKIE)?.value !== 'false'}
@@ -22,6 +26,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
       workspaces={isProductOwner(user) ? [] : workspaces.map(({ slug, name }) => ({ slug, name }))}
       current={workspace?.slug}
       version={appVersion()}
+      holds={holds}
       logout={logout}
       selectWorkspace={selectWorkspace}
     >
