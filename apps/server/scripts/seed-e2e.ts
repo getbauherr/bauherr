@@ -1,3 +1,4 @@
+import { sql } from '@payloadcms/db-postgres'
 import { readFileSync } from 'node:fs'
 import { getPayload } from 'payload'
 import config from '../src/payload.config'
@@ -201,7 +202,10 @@ if (!ticketsSeeded.docs.length) {
   await seedTickets(ticketsEngine)
   await seedMockupTicket(ticketsEngine)
   await seedGrillTickets(ticketsEngine)
-  await connectSessions(ticketsEngine)
+  await connectSessions(ticketsEngine, { roles: ['reviewer', 'verifier'] })
+  await payload.db.drizzle.execute(sql`
+    UPDATE "records" SET "updated_at" = now() - interval '30 days' WHERE "workspace_id" = ${ticketsWs}
+      AND "id" IN (SELECT "record_id" FROM "stage_runs" WHERE "role" = 'builder' AND "status" = 'queued')`)
 }
 await seedRequestList(payload, user)
 await seedConnect(payload)
