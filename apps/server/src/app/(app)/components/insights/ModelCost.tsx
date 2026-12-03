@@ -23,7 +23,7 @@ export function ModelKpis({ models, days }: { models: ModelCostView; days: numbe
   const { top } = models
   return (
     <dl aria-label="Model cost" className="m-0 grid grid-cols-2 gap-3 md:grid-cols-4">
-      <Kpi value={usd(models.total)} label="Total cost" note={`last ${days} days`} />
+      <Kpi value={models.rows.length === 0 ? '—' : usd(models.total)} label="Total cost" note={`last ${days} days`} />
       <Kpi
         value={usd(models.perAccepted)}
         label="Cost per accepted ticket"
@@ -98,8 +98,8 @@ function ModelRow({ row }: { row: ModelCostRow }) {
       </td>
       <td className={NUM}><CostCell row={row} /></td>
       <td className={NUM}>{usd(row.perAccepted)}</td>
-      <td><Sparkline values={row.series} label={`Daily cost of ${row.model}`} /></td>
-      <td><ShareBar share={row.share} /></td>
+      <td className="pl-6"><Sparkline values={row.series} label={`Daily cost of ${row.model}`} /></td>
+      <td className="pl-6"><ShareBar share={row.share} /></td>
     </tr>
   )
 }
@@ -107,7 +107,7 @@ function ModelRow({ row }: { row: ModelCostRow }) {
 function ModelRows({ models }: { models: ModelCostView }) {
   return (
     <>
-      <Table aria-label="Cost by model">
+      <Table aria-label="Cost by model" className="[&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
         <thead>
           <tr>
             <th scope="col">Model</th>
@@ -117,8 +117,8 @@ function ModelRows({ models }: { models: ModelCostView }) {
             <th scope="col" className="text-right!">Failed</th>
             <th scope="col" className="text-right!">Cost</th>
             <th scope="col" className="text-right!">Per accepted ticket</th>
-            <th scope="col">Daily cost</th>
-            <th scope="col">Share of cost</th>
+            <th scope="col" className="pl-6!">Daily cost</th>
+            <th scope="col" className="pl-6!">Share of cost</th>
           </tr>
         </thead>
         <tbody>{models.rows.map((row) => <ModelRow key={row.key} row={row} />)}</tbody>
