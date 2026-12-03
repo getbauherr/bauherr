@@ -52,19 +52,21 @@ function Failed({ args }: { args: FailedArgs }) {
   return (
     <div role="status" className="border-border grid gap-2 rounded-2xl border border-dashed p-3">
       <p className="small m-0">
-        The factory could not refine the Brief with your answer &quot;{args.text}&quot;. Your answer is kept and the
-        other questions continue.
+        The factory could not refine the Brief with your answer &quot;{args.text}&quot;.{' '}
+        {args.closed ? 'The ticket is closed.' : 'Your answer is kept and the other questions continue.'}
       </p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="w-fit"
-        disabled={chat?.busy}
-        onClick={() => chat?.retry(args.id)}
-      >
-        Retry
-      </Button>
+      {!args.closed && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          disabled={chat?.busy}
+          onClick={() => chat?.retry(args.id)}
+        >
+          Retry
+        </Button>
+      )}
     </div>
   )
 }
