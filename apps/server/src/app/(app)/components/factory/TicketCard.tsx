@@ -1,75 +1,59 @@
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import type { BoardCard } from '../../../../core/views/board'
-import { workerOf } from '../../lib/factory'
-import { adoptedLine } from '../../lib/ticket'
-import { StatusChip } from '../StatusChip'
+import { CardBadge } from './CardBadge'
 import { Time } from '../Time'
 import { TicketRef } from '../TicketRef'
+import { captionOf, sinceOf } from './card-caption'
 import { CardGrip } from './card-controls'
 import { CardMenu } from './CardMenu'
-import { RelationBadges } from './RelationBadges'
+import { CardProgress } from './CardProgress'
 import { RelationTag } from './RelationScope'
+import { RestartButton } from './RestartButton'
 
-const CARD = 'relative grid min-w-0 justify-items-start gap-1.5 rounded-md border bg-card px-3 py-2.5'
+const CARD = cn(
+  'relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 rounded-lg border border-border',
+  'bg-card px-3 py-2.5 shadow-xs',
+)
+const FOCUS = 'has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-primary'
 const SELECTION = cn(
   'has-[[data-rel=dim]]:opacity-20 has-[[data-rel=related]]:outline-2 has-[[data-rel=related]]:outline-dashed',
   'has-[[data-rel=related]]:outline-primary has-[[data-rel=selected]]:outline-2',
   'has-[[data-rel=selected]]:outline-solid has-[[data-rel=selected]]:outline-primary',
 )
-const LINK = "font-medium leading-5 after:absolute after:inset-0 after:content-['']"
-
-const frameOf = (card: BoardCard): string => {
-  if (card.state === 'stuck') return 'border-destructive'
-  if (card.state === 'owner') return 'border-warn'
-  return card.state === 'agents' && card.run?.leasedBy != null ? 'border-dashed border-primary' : 'border-border'
-}
-
-const edgeOf = (card: BoardCard): string =>
-  cn(
-    (card.relations?.blocks.length ?? 0) > 0 && 'border-l-4 border-l-destructive',
-    (card.relations?.blockedBy.length ?? 0) > 0 && 'bg-secondary',
-  )
-
-const sessionOf = (run: BoardCard['run']): string | null => {
-  if (run === null) return null
-  return run.leasedBy === null ? `Queued for ${run.role}` : workerOf(run.leasedBy).name
-}
-
-const criteriaOf = (card: BoardCard): string | null =>
-  card.criteria && (card.stage === 'verify' || card.stage === 'ship')
-    ? `Criteria met: ${card.criteria.met} of ${card.criteria.total}`
-    : null
-
-export const captionOf = (card: BoardCard): string | null => {
-  const adopted = card.adopted ? adoptedLine(card.adopted) : null
-  const parts = [adopted, card.parkedReason, card.detail, criteriaOf(card), sessionOf(card.run)].filter(
-    (part) => part !== null,
-  )
-  return parts.length ? parts.join(' · ') : null
-}
+const LINK = "line-clamp-2 min-h-6 font-medium leading-5 after:absolute after:inset-0 after:content-['']"
 
 export async function TicketCard({ card }: { card: BoardCard }) {
   const caption = captionOf(card)
   const { relations } = card
+  const stale = card.silentMinutes !== null
   return (
     <div
-      className={cn(CARD, frameOf(card), edgeOf(card), SELECTION)}
+      className={cn(CARD, FOCUS, SELECTION, stale && 'border-dashed')}
       data-blocked={(relations?.blockedBy.length ?? 0) > 0 || undefined}
     >
-      <div className="flex w-full items-center gap-2">
-        <CardGrip />
-        <TicketRef recordId={card.recordId} number={card.number} />
-        <Time iso={card.enteredAt} className="mono ml-auto whitespace-nowrap text-muted-foreground" />
+      <div className="flex w-full items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <CardGrip />
+          <TicketRef
+            recordId={card.recordId}
+            number={card.number}
+            className="inline-flex h-6 items-center text-muted-foreground no-underline"
+          />
+          <CardBadge card={card} />
+          <RelationTag recordId={card.recordId} number={card.number} relations={relations} />
+        </div>
         <CardMenu />
       </div>
       <Link href={`/tickets/${card.recordId}`} data-card-link className={LINK}>
         {card.title}
       </Link>
-      <StatusChip status={card.status} closedAs={card.closedAs} noSession={card.noSession} />
-      {relations && <RelationBadges recordId={card.recordId} relations={relations} />}
-      <RelationTag recordId={card.recordId} number={card.number} related={relations !== null} />
-      {caption && <span className="small text-muted-foreground">{caption}</span>}
+      {card.progress && <CardProgress progress={card.progress} />}
+      <p className="small m-0 truncate text-muted-foreground" title={caption ?? undefined}>
+        {caption && <>{caption} · </>}
+        <Time iso={sinceOf(card)} />
+      </p>
+      {stale && <RestartButton recordId={card.recordId} />}
     </div>
   )
 }

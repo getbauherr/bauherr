@@ -40,7 +40,7 @@ test('Factory lane: 30 cards, Show more adds 30, a loaded card can be moved', as
   await expect(cards).toHaveCount(30)
   await lane.getByRole('button', { name: 'Show 30 more' }).click()
   await expect(cards).toHaveCount(60)
-  const total = Number(await lane.locator('#stage-intake + .title').innerText())
+  const total = Number(await lane.locator('#stage-intake .mono').innerText())
   expect(total).toBeGreaterThan(60)
   const ids = (await cards.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-card')))).slice(0, 60)
   expect(new Set(ids).size, 'no card appears twice').toBe(ids.length)

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { decide, NotAllowedToDecide } from '../../src/core/decide'
 import { postComment, requestConversation } from '../../src/core/requests/comments'
 import { readEvents, readRecord } from '../../src/core/record/store'
-import { NothingToStop, stopRun } from '../../src/core/stop'
+import { NothingToStop, restartRun, stopRun } from '../../src/core/stop'
 import { ticket } from '../../src/core/views/ticket'
 import { openMcp, type Mcp } from './mcp-harness'
 
@@ -36,6 +36,22 @@ describe('stopping a run', () => {
     expect(stored.card).toMatchObject({ card: 'question', reason: 'stopped', options: ['retry', 'discard'] })
     await decide(record, owner(), { ask: 'question:stopped', choice: 'retry', seq: stored.card?.seq ?? 0 }, m.e.deps())
     expect(await statuses(record)).toEqual(['released', 'queued'])
+    await m.e.drain()
+  })
+
+  it('restarts a run with one event and queues it again without asking anything', async () => {
+    await m.e.drain()
+    const record = await m.begin()
+    await m.claimed(m.alpha)
+    await restartRun(record, owner(), m.e.deps())
+    expect(await statuses(record)).toEqual(['released', 'queued'])
+    const types = (await readEvents(m.e.db.payload, record)).map((event) => event.type)
+    expect(types.filter((type) => type === 'run.released')).toHaveLength(1)
+    expect(types).not.toContain('question.asked')
+    expect((await readRecord(m.e.db.payload, record)).card).toBeNull()
+    await expect(restartRun(record, { ...owner(), role: 'product-owner' }, m.e.deps())).rejects.toThrow(
+      NotAllowedToDecide,
+    )
     await m.e.drain()
   })
 

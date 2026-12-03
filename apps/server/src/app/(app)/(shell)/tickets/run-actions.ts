@@ -8,7 +8,7 @@ import { CommentRefused, requestConversation } from '../../../../core/requests/c
 import { commentOnRequest } from '../../../../core/requests/issue-comment'
 import { RecordNotFound } from '../../../../core/record/errors'
 import { readRecord } from '../../../../core/record/store'
-import { NothingToStop, stopRun } from '../../../../core/stop'
+import { NothingToStop, restartRun, stopRun } from '../../../../core/stop'
 import { engineDeps } from '../../../../jobs/engine-deps'
 import { personOf } from '../../../../lib/person'
 import { publicUrl } from '../../../../lib/oidc'
@@ -69,6 +69,21 @@ export async function stopTicketRun(raw: unknown): Promise<RunActionResult> {
     if (error instanceof NothingToStop || error instanceof DecisionError) return { error: error.message }
     throw error
   }
+  revalidatePath(`/tickets/${id.data}`)
+  return {}
+}
+
+export async function restartTicketRun(raw: unknown): Promise<RunActionResult> {
+  const id = recordId.safeParse(raw)
+  if (!id.success) return notFound()
+  const { payload, person } = await allowed(id.data)
+  try {
+    await restartRun(id.data, person, engineDeps(payload))
+  } catch (error) {
+    if (error instanceof NothingToStop || error instanceof DecisionError) return { error: error.message }
+    throw error
+  }
+  revalidatePath('/')
   revalidatePath(`/tickets/${id.data}`)
   return {}
 }

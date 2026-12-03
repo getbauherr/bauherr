@@ -62,8 +62,7 @@ test('a build opens on Build, the stepper moves between stages and old tab links
 test('a finished ticket opens on Ship', async ({ page }) => {
   await signIn(page)
   await page.goto('/')
-  await page.getByRole('region', { name: 'Factory board' }).getByRole('button', { name: /^Done/ }).click()
-  await page.getByRole('link', { name: DONE }).first().click()
+    await page.getByRole('link', { name: DONE }).first().click()
   await expect(page.getByRole('heading', { level: 1, name: DONE })).toBeVisible()
   await expect(stepper(page).getByRole('link', { name: /\bShip\b/ })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('heading', { name: 'Merge and deploy' })).toBeVisible()

@@ -55,3 +55,13 @@ export const noSessionSql = (now: Date) => {
     AND NOT EXISTS (SELECT 1 FROM "agent_sessions" a WHERE a."workspace_id" = s."workspace_id"
       AND a."role" = s."role" AND a."disconnected_at" IS NULL AND a."last_seen_at" >= ${since}::timestamptz), false)`
 }
+
+export const planStepSql = sql`(SELECT (x."e" ->> 'planStep')::integer
+  FROM jsonb_array_elements(s."steps") WITH ORDINALITY AS x("e", "n")
+  WHERE x."e" -> 'planStep' IS NOT NULL ORDER BY x."n" DESC LIMIT 1)`
+
+export const silentSql = (now: Date) => {
+  const at = now.toISOString()
+  return sql`CASE WHEN s."status" = 'claimed'
+    THEN (extract(epoch FROM ${at}::timestamptz - s."updated_at") * 1000)::bigint END`
+}

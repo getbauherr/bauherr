@@ -166,6 +166,53 @@ describe('relations on the cards', () => {
   })
 })
 
+describe('live facts of a card', () => {
+  const card = async (id: number) => Object.values((await view()).stages).flat().find((c) => c.recordId === id)
+  const run = (id: number, set: ReturnType<typeof sql>) =>
+    s.e.db.payload.db.drizzle.execute(
+      sql`UPDATE "stage_runs" SET ${set} WHERE "record_id" = ${id} AND "status" = 'claimed'`,
+    )
+
+  it('reads the step of the Brief plan the run reported last', async () => {
+    const id = s.names.intakeWorking
+    const steps = JSON.stringify([
+      { at: now().toISOString(), text: 'Reading', planStep: 1 },
+      { at: now().toISOString(), text: 'Editing', kind: 'edit', planStep: 3 },
+      { at: now().toISOString(), text: 'Thinking' },
+    ])
+    await run(id, sql`"steps" = ${steps}::jsonb`)
+    expect((await card(id))?.progress).toBeNull()
+    await s.e.db.payload.db.drizzle.execute(
+      sql`UPDATE "records" SET "data" = jsonb_set("data", '{plan,steps}', '["a","b","c","d"]') WHERE "id" = ${id}`,
+    )
+    expect((await card(id))?.progress).toEqual({ step: 3, of: 4 })
+  })
+
+  it('marks a claimed run that stayed silent as stale', async () => {
+    const id = s.names.intakeWorking
+    expect((await card(id))?.silentMinutes).toBeNull()
+    await run(id, sql`"updated_at" = now() - interval '12 minutes'`)
+    expect((await card(id))?.silentMinutes).toBe(12)
+    expect((await card(s.names.intakeQueued))?.silentMinutes).toBeNull()
+  })
+
+  it('says which stage a ticket came back from', async () => {
+    const id = await s.e.db.fresh()
+    const { payload } = s.e.db
+    const forward = [
+      { type: 'intake.accepted', data: {} },
+      { type: 'brief.approved', data: { by: 'owner' } },
+      { type: 'build.submitted', data: { runId: 'r1', patchId: 'p1', headSha: 'abc', pr: 4 } },
+    ] as const
+    for (const event of forward) await appendEvent(payload, id, { ...event, actor: 'agent' })
+    await setProjection(payload, id, { stage: 'verify', waitingOn: 'agents' })
+    expect((await card(id))?.backFrom).toBeNull()
+    await appendEvent(payload, id, { type: 'verify.changes', data: { runId: 'r2', patchId: 'p1' }, actor: 'agent' })
+    await setProjection(payload, id, { stage: 'build', waitingOn: 'agents' })
+    expect((await card(id))?.backFrom).toMatchObject({ stage: 'verify' })
+  })
+})
+
 describe('query counts with 200 more open tickets', () => {
   beforeAll(crowd, 120_000)
 

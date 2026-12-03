@@ -1,19 +1,17 @@
-import { cn } from '@/lib/utils'
 import type { StageStat, Stats } from '../../../../core/views/stats'
 import type { Board, BoardCard } from '../../../../core/views/board'
 import { laneCursor } from '../../../../core/views/board'
 import { blockingFirst, rolesOf, type BoardView } from '../../lib/board-relations'
-import { LANE_PAGE, workersOf, type Show } from '../../lib/factory'
-import { DoneLane } from './DoneLane'
-import { LoopArrows } from './LoopArrows'
+import { LANE_PAGE, STAGE_NAMES, type Show } from '../../lib/factory'
+import { BoardDndProvider } from './board-dnd'
+import { EmptyChips } from './EmptyChips'
+import { EmptyLane } from './EmptyLane'
+import { countLabel, countOf } from './lane-count'
 import { ParentBands } from './ParentBands'
 import { RelationScope } from './RelationScope'
 import { StageColumn } from './StageColumn'
 
-const LANE = cn(
-  'relative grid grid-cols-1 items-start gap-4 md:grid-cols-[repeat(5,minmax(0,1fr))_3rem]',
-  'md:[--col:calc((100%-112px)/5)] @[1360px]:grid-cols-6 @[1360px]:[--col:calc((100%-80px)/6)]',
-)
+const LANES = 'flex flex-col items-stretch gap-3 md:flex-row md:items-start'
 
 const moreOf = (cards: BoardCard[], stat: StageStat, lanes: Board, view: BoardView, show: Show, product?: number) => {
   const last = cards.at(-1)
@@ -41,8 +39,55 @@ type Props = {
 
 const cardsOf = (board: Board): BoardCard[] => [...Object.values(board.stages).flat(), ...board.parked]
 
+type Flat = Pick<Props, 'lanes' | 'stats' | 'show' | 'view' | 'product'>
+
+function FlatLanes({ lanes, stats, show, view, product }: Flat) {
+  const entries = stats.stages.map((stat) => {
+    const cards = blockingFirst(lanes.stages[stat.stage])
+    const held = stat.stage === 'intake' ? lanes.held : []
+    const parked = stat.stage === 'brief' ? lanes.parked : []
+    const total = lanes.totals?.[stat.stage] ?? stat.total
+    const count = countOf({ stat, cards, held, parked, total })
+    return { stat, cards, held, parked, total, count }
+  })
+  const empty = entries
+    .filter((entry) => entry.count === 0)
+    .map(({ stat, count }) => ({
+      stage: stat.stage,
+      name: STAGE_NAMES[stat.stage],
+      count: countLabel(stat.stage, count),
+    }))
+  return (
+    <BoardDndProvider>
+      <EmptyChips chips={empty} />
+      <div className={LANES}>
+        {entries.map(({ stat, cards, held, parked, total, count }) =>
+          count === 0 ? (
+            <EmptyLane
+              key={stat.stage}
+              stage={stat.stage}
+              name={STAGE_NAMES[stat.stage]}
+              count={countLabel(stat.stage, count)}
+            />
+          ) : (
+            <StageColumn
+              key={stat.stage}
+              stat={stat}
+              cards={cards}
+              show={show}
+              count={total}
+              more={moreOf(lanes.stages[stat.stage], stat, lanes, view, show, product)}
+              held={held}
+              parked={parked}
+            />
+          ),
+        )}
+      </div>
+    </BoardDndProvider>
+  )
+}
+
 export function FactoryBoard({ lanes, parents, stats, show, view, product }: Props) {
-  const { totals } = stats
   const everyCard = parents ? [...cardsOf(parents), ...cardsOf(lanes)] : cardsOf(lanes)
   return (
     <RelationScope roles={rolesOf(everyCard)}>
@@ -56,32 +101,7 @@ export function FactoryBoard({ lanes, parents, stats, show, view, product }: Pro
             product={product}
           />
         ) : (
-          <div className={LANE}>
-            <LoopArrows verify={totals.sentBackFromVerifyLast7Days} ship={totals.sentBackFromShipLast7Days} />
-            {stats.stages.map((stat) => {
-              const column = (
-                <StageColumn
-                  key={stat.stage}
-                  stat={stat}
-                  cards={blockingFirst(lanes.stages[stat.stage])}
-                  show={show}
-                  workers={workersOf(stat)}
-                  shipMedian={totals.medianSecondsToAccept}
-                  doneTotal={lanes.totals?.done ?? stat.total}
-                  more={moreOf(lanes.stages[stat.stage], stat, lanes, view, show, product)}
-                  held={stat.stage === 'intake' ? lanes.held : []}
-                  parked={stat.stage === 'brief' ? lanes.parked : []}
-                />
-              )
-              return stat.stage === 'done' ? (
-                <DoneLane key={stat.stage} count={lanes.totals?.done ?? stat.total}>
-                  {column}
-                </DoneLane>
-              ) : (
-                column
-              )
-            })}
-          </div>
+          <FlatLanes lanes={lanes} stats={stats} show={show} view={view} product={product} />
         )}
       </div>
     </RelationScope>
