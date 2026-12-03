@@ -16,9 +16,10 @@ export type ModelCostRow = {
   failedShare: number | null
   cost: number | null
   unpriced: boolean
+  unpricedRequests: number
   perAccepted: number | null
   series: number[]
-  share: number
+  share: number | null
 }
 
 export type ModelCostView = {
@@ -27,6 +28,8 @@ export type ModelCostView = {
   accepted: number
   perAccepted: number | null
   requests: number
+  unpricedRequests: number
+  hasUnpriced: boolean
   failedShare: number | null
   top: { model: string; cost: number; share: number } | null
 }
@@ -44,6 +47,7 @@ const totalRow = z.object({
   failed: num,
   cost: num.nullable(),
   unpriced: z.boolean(),
+  unpriced_requests: num,
   accepted_tickets: num,
   accepted_all: num,
 })
@@ -65,6 +69,7 @@ const queryTotals = async (payload: Payload, filter: ModelCostFilter): Promise<T
     SELECT m."model", m."connection", min(c."name") AS connection_name, min(c."provider") AS provider,
       count(DISTINCT m."run_id") AS runs, sum(m."requests") AS requests, sum(m."failed") AS failed,
       sum(m."cost") AS cost, bool_or(m."cost" IS NULL) AS unpriced,
+      coalesce(sum(m."requests") FILTER (WHERE m."cost" IS NULL), 0) AS unpriced_requests,
       count(DISTINCT r."id") FILTER (WHERE EXISTS (
         SELECT 1 FROM "events" e WHERE e."record_id" = r."id" AND e."type" IN (${list(ACCEPTING)})
           AND e."created_at" >= ${since}::timestamptz)) AS accepted_tickets,
@@ -113,9 +118,10 @@ const rowOf = (row: Totals, total: number, keys: string[], byDay: Map<string, nu
   failedShare: row.requests === 0 ? null : row.failed / row.requests,
   cost: row.cost,
   unpriced: row.unpriced,
+  unpricedRequests: Math.round(row.unpriced_requests),
   perAccepted: row.cost === null || row.accepted_tickets === 0 ? null : row.cost / row.accepted_tickets,
   series: keys.map((day) => byDay?.get(day) ?? 0),
-  share: total === 0 ? 0 : (row.cost ?? 0) / total,
+  share: row.cost === null ? null : total === 0 ? 0 : row.cost / total,
 })
 
 export const modelCostView = async (payload: Payload, filter: ModelCostFilter): Promise<ModelCostView> => {
@@ -125,6 +131,7 @@ export const modelCostView = async (payload: Payload, filter: ModelCostFilter): 
   const total = totals.reduce((sum, row) => sum + (row.cost ?? 0), 0)
   const requests = totals.reduce((sum, row) => sum + row.requests, 0)
   const failed = totals.reduce((sum, row) => sum + row.failed, 0)
+  const unpricedRequests = Math.round(totals.reduce((sum, row) => sum + row.unpriced_requests, 0))
   const keys = dayKeys(filter.now, filter.days)
   const rows = totals
     .map((row) => rowOf(row, total, keys, series.get(keyOf(row.model, row.connection))))
@@ -136,7 +143,9 @@ export const modelCostView = async (payload: Payload, filter: ModelCostFilter): 
     accepted,
     perAccepted: accepted === 0 || total === 0 ? null : total / accepted,
     requests: Math.round(requests),
+    unpricedRequests,
+    hasUnpriced: unpricedRequests > 0,
     failedShare: requests === 0 ? null : failed / requests,
-    top: first?.cost ? { model: first.model, cost: first.cost, share: first.share } : null,
+    top: first?.cost ? { model: first.model, cost: first.cost, share: first.share ?? 0 } : null,
   }
 }

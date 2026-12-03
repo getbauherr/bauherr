@@ -21,13 +21,24 @@ function Kpi({ value, label, note }: { value: string; label: string; note: strin
 
 export function ModelKpis({ models, days }: { models: ModelCostView; days: number }) {
   const { top } = models
+  const unpricedNote = `excludes ${models.unpricedRequests} unpriced requests`
+  const priced = (cost: number | null): string =>
+    !models.hasUnpriced || cost === null ? usd(cost) : cost === 0 ? 'unpriced' : `${usd(cost)} + unpriced`
   return (
     <dl aria-label="Model cost" className="m-0 grid grid-cols-2 gap-3 md:grid-cols-4">
-      <Kpi value={models.rows.length === 0 ? '—' : usd(models.total)} label="Total cost" note={`last ${days} days`} />
       <Kpi
-        value={usd(models.perAccepted)}
+        value={models.rows.length === 0 ? '—' : priced(models.total)}
+        label="Total cost"
+        note={models.hasUnpriced ? `last ${days} days, ${unpricedNote}` : `last ${days} days`}
+      />
+      <Kpi
+        value={priced(models.perAccepted)}
         label="Cost per accepted ticket"
-        note={models.accepted === 0 ? 'no accepted ticket yet' : `${models.accepted} accepted, all models together`}
+        note={
+          models.accepted === 0
+            ? 'no accepted ticket yet'
+            : `${models.accepted} accepted, all models together${models.hasUnpriced ? `, ${unpricedNote}` : ''}`
+        }
       />
       <Kpi
         value={models.failedShare === null ? '—' : `${(models.failedShare * 100).toFixed(1)}%`}
@@ -37,7 +48,9 @@ export function ModelKpis({ models, days }: { models: ModelCostView; days: numbe
       <Kpi
         value={top ? top.model : '—'}
         label="Most expensive model"
-        note={top ? `${usd(top.cost)} (${percent(top.share)} of cost)` : 'none yet'}
+        note={
+          top ? `${usd(top.cost)} (${percent(top.share)} of priced cost)` : 'none yet'
+        }
       />
     </dl>
   )
@@ -61,7 +74,8 @@ export function Sparkline({ values, label }: { values: number[]; label: string }
   )
 }
 
-function ShareBar({ share }: { share: number }) {
+function ShareBar({ share }: { share: number | null }) {
+  if (share === null) return <span className="text-muted-foreground">unpriced</span>
   return (
     <span className="inline-flex items-center gap-2">
       <span className="inline-block h-2 w-24 overflow-hidden rounded-full bg-muted" aria-hidden="true">
@@ -125,6 +139,7 @@ function ModelRows({ models }: { models: ModelCostView }) {
       </Table>
       <p className="small text-muted-foreground">
         Failed requests are counted and priced, not dropped. An unpriced request is never shown as $0.
+        Shares are of priced cost only.
       </p>
     </>
   )

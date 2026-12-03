@@ -13,6 +13,8 @@ const empty: ModelCostView = {
   accepted: 0,
   perAccepted: null,
   requests: 0,
+  unpricedRequests: 0,
+  hasUnpriced: false,
   failedShare: null,
   top: null,
 }
@@ -29,6 +31,7 @@ const filled: ModelCostView = {
       failedShare: 0.1,
       cost: 4,
       unpriced: false,
+      unpricedRequests: 0,
       perAccepted: 2,
       series: [0, 1, 2],
       share: 4 / 7,
@@ -44,15 +47,18 @@ const filled: ModelCostView = {
       failedShare: 0,
       cost: null,
       unpriced: true,
+      unpricedRequests: 2,
       perAccepted: null,
       series: [0, 0, 0],
-      share: 0,
+      share: null,
     },
   ],
   total: 4,
   accepted: 2,
   perAccepted: 2,
   requests: 42,
+  unpricedRequests: 2,
+  hasUnpriced: true,
   failedShare: 4 / 42,
   top: { model: 'claude-opus-5-5', cost: 4, share: 4 / 7 },
 }
@@ -82,6 +88,9 @@ describe('the model cost table', () => {
     expect(rows[0]?.textContent).toContain('10.0%')
     expect(rows[1]?.textContent).toContain('unpriced')
     expect(rows[1]?.textContent).not.toContain('$0')
+    const shareCell = rows[1]?.querySelectorAll('td')[8]
+    expect(shareCell?.textContent).toBe('unpriced')
+    expect(shareCell?.textContent).not.toContain('0%')
   })
 
   it('shows an empty state', () => {
@@ -97,5 +106,17 @@ describe('the model cost table', () => {
     cleanup()
     render(createElement(ModelKpis, { models: empty, days: 30 }))
     expect(screen.getByText('no accepted ticket yet')).toBeTruthy()
+  })
+
+  it('marks the total and the cost per accepted ticket when some spend is unpriced', () => {
+    render(createElement(ModelKpis, { models: filled, days: 30 }))
+    expect(screen.getAllByText('$4.00 + unpriced')).toHaveLength(1)
+    expect(screen.getByText('$2.00 + unpriced')).toBeTruthy()
+    expect(screen.getByText('last 30 days, excludes 2 unpriced requests')).toBeTruthy()
+    expect(screen.getByText(/2 accepted, all models together, excludes 2 unpriced requests/)).toBeTruthy()
+    expect(screen.getByText(/of priced cost/)).toBeTruthy()
+    cleanup()
+    render(createElement(ModelKpis, { models: { ...filled, hasUnpriced: false, unpricedRequests: 0 }, days: 30 }))
+    expect(screen.queryByText(/unpriced/)).toBeNull()
   })
 })

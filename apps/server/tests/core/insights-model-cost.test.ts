@@ -105,6 +105,33 @@ describe('the model cost of a Workspace', () => {
     expect(opus?.series.at(-21)).toBe(2)
     expect(opus?.series.reduce((sum, v) => sum + v, 0)).toBe(4)
     expect(month.rows.map((r) => r.share)).toEqual([4 / 7, 3 / 7])
+    expect(month.unpricedRequests).toBe(4)
+    expect(month.hasUnpriced).toBe(true)
+    expect(opus?.unpricedRequests).toBe(0)
+    expect(month.rows.find((r) => r.model === 'qwen3-coder')?.unpricedRequests).toBe(4)
+  })
+
+  it('tracks an unpriced-only model explicitly without a share', async () => {
+    const other = await db.fresh(db.workspace)
+    const run = (
+      await exec(sql`
+        INSERT INTO "stage_runs" ("workspace_id", "record_id", "stage", "role", "status", "fingerprint",
+          "attempt", "steps", "created_at", "updated_at")
+        VALUES (${db.workspace}, ${other}, 'build', 'builder', 'submitted', ${`fp-${other}`}, 0, '[]'::jsonb,
+          now(), now())
+        RETURNING "id"`)
+    ).rows[0]?.id
+    await exec(sql`
+      INSERT INTO "run_model_cost" ("workspace_id", "run_id", "model", "connection", "day", "requests",
+        "failed", "cost")
+      VALUES (${db.workspace}, ${Number(run)}, 'unpriced-only', null, ${dayOf(1)}, 50, 0, null)`)
+    const month = await view(30, db.product)
+    const row = month.rows.find((r) => r.model === 'unpriced-only')
+    expect(row).toMatchObject({ cost: null, unpriced: true, unpricedRequests: 50, share: null })
+    expect(month.unpricedRequests).toBe(54)
+    expect(month.total).toBe(7)
+    expect(month.top?.model).toBe('claude-opus-5-5')
+    await exec(sql`DELETE FROM "run_model_cost" WHERE "run_id" = ${Number(run)}`)
   })
 
   it('leaves out other Workspaces and rows older than the range, and filters by Product', async () => {
@@ -115,7 +142,16 @@ describe('the model cost of a Workspace', () => {
 
   it('shows an empty view without rows', async () => {
     const empty = await modelCostView(db.payload, { workspace: db.otherWorkspace + 1000, days: 30, now: NOW })
-    expect(empty).toMatchObject({ rows: [], total: 0, accepted: 0, perAccepted: null, failedShare: null, top: null })
+    expect(empty).toMatchObject({
+      rows: [],
+      total: 0,
+      accepted: 0,
+      perAccepted: null,
+      unpricedRequests: 0,
+      hasUnpriced: false,
+      failedShare: null,
+      top: null,
+    })
   })
 })
 
