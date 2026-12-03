@@ -57,6 +57,7 @@ describe('inbox rows', () => {
       product: 'App',
       waits: 'Result',
       sentence: null,
+      role: null,
       since: '2026-11-27T10:00:00.000Z',
       href: '/tickets/7',
     })
@@ -79,7 +80,7 @@ describe('inbox rows', () => {
 })
 
 describe('inbox paging', () => {
-  const cursor = { updatedAt: '2026-11-27T10:00:00.000Z', id: 1 }
+  const cursor = { updatedAt: '2026-11-27T10:00:00.000Z', id: 1, blocked: false }
   const chunk = (count: number): InboxChunk => ({
     cards: Array.from({ length: count }, (_, i) => card(i + 1)),
     total: count + 10,

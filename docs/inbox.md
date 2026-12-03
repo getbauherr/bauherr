@@ -6,7 +6,11 @@ The Inbox at `/inbox` lists what waits for you. Decisions are made on the ticket
 
 One row per ticket that waits on you: number, title, what waits (Brief, Result, Question, Failed or Session), Product and age. Nothing else is listed: no working tickets, no decided ones. A row opens the ticket on the tab that waits.
 
-A Session row is a ticket whose run is queued while no session of that role is connected and the Product's executor is Session. The row says why, for example "No reviewer session is connected, so the review of #1011 has not started (queued 5 h). Connect one: Settings, Agent key." The ticket's status chip reads "No reviewer connected" and its chat says the same sentence with a link to Settings, Agent key. The row leaves the Inbox when a session of the role connects. A Product with the Runner executor never shows it.
+A Session row is a ticket whose run is queued while no session of that role is connected. The Product's executor must be Session. The Runner executor never shows it.
+
+The row says why. For example: "No reviewer session is connected." It names the work that has not started and how long it waited. The row, the ticket's chat and the Factory's Holding up work strip each offer the button "Copy prompt for reviewer". It copies the prompt that tells a Claude Code session to connect as that role and work the queue. A quiet link "First time? Set up the connection" opens Settings, Agent key.
+
+The ticket's status chip reads "No reviewer connected". Session rows come after the decisions. A row leaves the Inbox when a session of the role connects.
 
 `j` and `k` move, `Enter` opens, `/` writes to the factory on a ticket page. The badge on the sidebar counts the rows. Long lists load fifty rows at a time.
 

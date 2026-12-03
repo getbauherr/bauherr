@@ -42,17 +42,23 @@ describe('a queued run while no session of its role is connected', () => {
     expect(working.cards.some((c) => c.recordId === s.names.reviewing)).toBe(false)
     const row = rowOf(card as NonNullable<typeof card>)
     expect(row.waits).toBe('Session')
+    expect(you.cards.at(-1)?.noSession).not.toBeNull()
+    const waiting = you.cards.findIndex((c) => c.noSession !== null)
+    expect(you.cards.slice(waiting).every((c) => c.noSession !== null)).toBe(true)
     expect(row.sentence).toMatch(/^No reviewer session is connected, so the review of #\d+ has not started/)
+    expect(row.role).toBe('reviewer')
   })
 
   it('tells the owner on the ticket page and in the chat', async () => {
     const view = await ticket(s.e.db.payload, { workspace: s.e.db.workspace, recordId: s.names.reviewing })
     expect(view).toMatchObject({ status: 'waiting-for-session', noSession: { role: 'reviewer' } })
     const thread = threadOf({ ...view, decision: null }, refsOf(), [], 'result')
-    const text = JSON.stringify(thread.messages[0])
-    expect(text).toContain('No reviewer session is connected')
-    expect(text).toContain('[Settings, Agent key](/settings/api-key)')
-    expect(text).not.toContain('Nothing needs you')
+    const [message] = thread.messages
+    const content = message?.content
+    const part = typeof content === 'string' || content === undefined ? null : content[0]
+    expect(part).toMatchObject({ type: 'tool-call', toolName: 'no_session', args: { role: 'reviewer' } })
+    expect(JSON.stringify(part)).toContain('No reviewer session is connected')
+    expect(JSON.stringify(message)).not.toContain('Nothing needs you')
   })
 
   it('goes back to queued once a session of the role is connected, and stays queued for a Runner Product', async () => {
@@ -74,11 +80,10 @@ describe('the sentence', () => {
   const since = new Date(now - 5 * 3_600_000).toISOString()
 
   it('names the role, the work and how long it has waited', () => {
-    expect(noSessionSentence(1011, { role: 'reviewer', since }, true, now)).toBe(
-      'No reviewer session is connected, so the review of #1011 has not started (queued 5 h). ' +
-        'Connect one: [Settings, Agent key](/settings/api-key).',
+    expect(noSessionSentence(1011, { role: 'reviewer', since }, now)).toBe(
+      'No reviewer session is connected, so the review of #1011 has not started (queued 5 h).',
     )
-    expect(noSessionSentence(7, { role: 'builder', since }, false, now)).toContain('the build of #7')
-    expect(noSessionSentence(7, { role: 'verifier', since }, false, now)).toMatch(/Connect one: Settings, Agent key\.$/)
+    expect(noSessionSentence(7, { role: 'builder', since }, now)).toContain('the build of #7')
+    expect(noSessionSentence(7, { role: 'verifier', since }, now)).toContain('the check of #7')
   })
 })

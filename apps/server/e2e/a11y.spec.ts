@@ -86,7 +86,7 @@ const withHoldStrip = (url: string) => async (page: Page) => {
   await page.goto(url)
   const strip = page.getByRole('region', { name: 'Holding up work' })
   await expect(strip).toContainText('session is connected')
-  await expect(strip.getByRole('link', { name: 'Connect a session' }).first()).toBeVisible()
+  await expect(strip.getByRole('link', { name: 'First time? Set up the connection' }).first()).toBeVisible()
   return url
 }
 

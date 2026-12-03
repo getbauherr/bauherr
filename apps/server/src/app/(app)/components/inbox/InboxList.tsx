@@ -6,6 +6,7 @@ import { mergeRows, neighbour, type InboxRow, type Paging, type Waits } from '..
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { Time } from '../Time'
+import { ConnectHelp } from '../connect/ConnectHelp'
 import { useInboxKeys } from './use-inbox-keys'
 import { usePagedRows, type More } from './use-paged-rows'
 
@@ -40,6 +41,11 @@ function RowLink({ row, active }: { row: InboxRow; active: boolean }) {
         </span>
         <Time iso={row.since} className="mono text-muted-foreground whitespace-nowrap max-[899px]:hidden" />
       </Link>
+      {row.role && (
+        <div className="px-3 pb-3 min-[900px]:pl-[5rem]">
+          <ConnectHelp role={row.role} />
+        </div>
+      )}
     </li>
   )
 }

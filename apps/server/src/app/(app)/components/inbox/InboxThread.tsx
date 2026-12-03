@@ -13,6 +13,7 @@ import { FlatToolGroup } from '../conversation/tool-ui'
 import { LiveDot } from '../LiveDot'
 import { BriefAskToolUI } from './brief/BriefAskToolUI'
 import { RefineFailedToolUI, RefineTurnToolUI } from './brief/RefineToolUI'
+import { NoSessionToolUI } from './NoSessionToolUI'
 import { DecisionToolUI } from './DecisionToolUI'
 import { FactoryMessage } from './FactoryMessage'
 import { IntentToolUI } from './IntentToolUI'
@@ -55,6 +56,7 @@ export function InboxThread({ messages, suggestions, sending, placeholder, threa
       <BriefAskToolUI />
       <RefineTurnToolUI />
       <RefineFailedToolUI />
+      <NoSessionToolUI />
       <IntentToolUI />
       <ProposalToolUI />
       {frame(

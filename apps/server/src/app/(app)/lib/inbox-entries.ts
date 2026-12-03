@@ -14,6 +14,7 @@ export type InboxRow = {
   product: string
   waits: Waits
   sentence: string | null
+  role: string | null
   since: string
   href: string
 }
@@ -33,7 +34,8 @@ export const rowOf = (card: BoardCard): InboxRow => ({
   title: card.title,
   product: card.product.name,
   waits: waitsOf(card),
-  sentence: card.noSession ? noSessionSentence(card.number, card.noSession, false) : null,
+  sentence: card.noSession ? noSessionSentence(card.number, card.noSession) : null,
+  role: card.noSession?.role ?? null,
   since: card.enteredAt,
   href: ticketPath(card.recordId),
 })

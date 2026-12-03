@@ -27,7 +27,8 @@ describe('HoldStrip', () => {
       }),
     )
     expect(html).toContain('No builder session is connected: 2 runs wait (Build 2).')
-    expect(html).toMatch(/<a [^>]*href="\/settings\/api-key"[^>]*>Connect a session<\/a>/)
+    expect(html).toContain('Copy prompt for builder')
+    expect(html).toMatch(/<a [^>]*href="\/settings\/api-key"[^>]*>First time\? Set up the connection<\/a>/)
   })
 
   it('names the idle Runner in text', () => {

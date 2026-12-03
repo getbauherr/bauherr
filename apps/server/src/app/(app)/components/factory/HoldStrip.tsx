@@ -5,6 +5,7 @@ import { STAGE_NAMES } from '../../lib/factory'
 import { ticketHref } from '../../lib/ticket'
 import { Time } from '../Time'
 import { TicketRef } from '../TicketRef'
+import { ConnectHelp } from '../connect/ConnectHelp'
 
 const LINK = 'text-primary underline underline-offset-2'
 const STRIP = 'flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-md border border-warn bg-card px-4 py-2.5'
@@ -42,7 +43,7 @@ function Sentence({ hold }: { hold: Hold }) {
         <>
           No {hold.role} session is connected: {plural(hold.queued, 'run waits', 'runs wait')} (
           {hold.byStage.map((row) => `${STAGE_NAMES[row.stage]} ${row.queued}`).join(', ')}).{' '}
-          <Link href="/settings/api-key" className={LINK}>Connect a session</Link>
+          <ConnectHelp role={hold.role} />
         </>
       )
     case 'runner-idle':
