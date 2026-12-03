@@ -82,7 +82,7 @@ test.describe('with the fake model', { tag: '@fake-forge' }, () => {
     await page.reload()
     await expect(chat.getByText(/The factory could not refine the Brief with your answer/)).toBeVisible()
 
-    await chat.getByRole('button', { name: 'Retry' }).click()
+    await chat.getByRole('button', { name: 'Retry' }).first().click()
     await expect(chat.getByText(`Noted: ${words}. Adjusted the Brief to match.`)).toBeVisible()
     await expect(chat.getByText(/The factory could not refine/)).toHaveCount(0)
     await chat.getByRole('button', { name: 'Approve as it is' }).click()
