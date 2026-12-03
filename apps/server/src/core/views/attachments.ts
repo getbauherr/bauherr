@@ -24,12 +24,14 @@ const viewOf = (row: unknown): AttachmentView => {
 
 export const loadMockups = async (payload: Conn, recordId: number): Promise<AttachmentView[]> => {
   const found = await payload.db.drizzle.execute(sql`
-    SELECT a."id", a."caption", a."byte_size", a."content_type" FROM "attachments" a
-    WHERE a."kind" = 'mockup' AND a."content" IS NOT NULL AND a."run_id" = (
-      SELECT s."id" FROM "stage_runs" s
-      WHERE s."record_id" = ${recordId} AND s."stage" = 'brief' AND s."status" = 'submitted'
-      ORDER BY s."id" DESC LIMIT 1)
-    ORDER BY a."id"`)
+    SELECT * FROM (
+      SELECT DISTINCT ON (a."caption") a."id", a."caption", a."byte_size", a."content_type" FROM "attachments" a
+      WHERE a."kind" = 'mockup' AND a."content" IS NOT NULL AND a."run_id" = (
+        SELECT s."id" FROM "stage_runs" s
+        WHERE s."record_id" = ${recordId} AND s."stage" = 'brief' AND s."status" = 'submitted'
+        ORDER BY s."id" DESC LIMIT 1)
+      ORDER BY a."caption", a."id" DESC) latest
+    ORDER BY "id"`)
   return found.rows.map(viewOf)
 }
 

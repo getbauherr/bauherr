@@ -155,8 +155,13 @@ describe('answers to open decisions', () => {
     await e.work(id, 'builder', { goal: 'Fix it', open: true })
     return id
   }
-  const approve = (id: number, answers?: Record<string, string>) =>
-    answer(id, { ask: 'brief', choice: 'approve', ...(answers === undefined ? {} : { answers }) })
+  const approve = (id: number, answers?: Record<string, string>, ownAnswers?: Record<string, string>) =>
+    answer(id, {
+      ask: 'brief',
+      choice: 'approve',
+      ...(answers === undefined ? {} : { answers }),
+      ...(ownAnswers === undefined ? {} : { ownAnswers }),
+    })
 
   it('refuses an approval that leaves an open decision unanswered or picks a foreign option', async () => {
     const id = await atOpenBrief()
@@ -178,9 +183,30 @@ describe('answers to open decisions', () => {
     expect(await e.view(id)).toMatchObject({ stage: 'build', waitingOn: 'agents' })
   })
 
+  it('stores an own answer with its text and moves on to Build', async () => {
+    const id = await atOpenBrief()
+    await approve(id, {}, { d1: '  Keep it in memory  ' })
+    const stored = await readRecord(e.db.payload, id)
+    expect(stored.record.decisions[0]).toMatchObject({ answer: 'own-answer', text: 'Keep it in memory', by: 'owner' })
+    expect(await e.view(id)).toMatchObject({ stage: 'build', waitingOn: 'agents' })
+  })
+
+  it('refuses an own answer that is empty, too long, or given next to an option', async () => {
+    const id = await atOpenBrief()
+    const before = await eventCount(id)
+    await expect(approve(id, {}, { d1: '   ' })).rejects.toThrow(InvalidDecision)
+    await expect(approve(id, {}, { d1: 'x'.repeat(301) })).rejects.toThrow(InvalidDecision)
+    await expect(approve(id, { d1: 'a' }, { d1: 'text' })).rejects.toThrow(InvalidDecision)
+    await expect(approve(id, {}, { d9: 'text' })).rejects.toThrow(InvalidDecision)
+    expect(await eventCount(id)).toBe(before)
+  })
+
   it('refuses answers on any other decision', async () => {
     const id = await atResultCard()
     await expect(answer(id, { ask: 'result', choice: 'accept', answers: { d1: 'a' } })).rejects.toThrow(
+      InvalidDecision,
+    )
+    await expect(answer(id, { ask: 'result', choice: 'accept', ownAnswers: { d1: 'a' } })).rejects.toThrow(
       InvalidDecision,
     )
   })

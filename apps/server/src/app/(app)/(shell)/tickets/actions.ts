@@ -16,6 +16,7 @@ const input = z.object({
   seq: z.number().int().min(0),
   note: z.string().optional(),
   answers: z.record(z.string(), z.string()).optional(),
+  ownAnswers: z.record(z.string(), z.string()).optional(),
   dropRelations: z.array(z.number().int().min(0)).optional(),
   criteria: z.array(z.string().min(1)).optional(),
 })
@@ -28,6 +29,7 @@ const decisionOf = (given: z.infer<typeof input>): Decision => ({
   seq: given.seq,
   ...(given.note === undefined ? {} : { note: given.note }),
   ...(given.answers === undefined ? {} : { answers: given.answers }),
+  ...(given.ownAnswers === undefined ? {} : { ownAnswers: given.ownAnswers }),
   ...(given.dropRelations === undefined ? {} : { dropRelations: given.dropRelations }),
   ...(given.criteria === undefined ? {} : { criteria: given.criteria }),
 })

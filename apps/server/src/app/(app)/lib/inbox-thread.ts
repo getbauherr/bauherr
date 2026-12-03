@@ -2,18 +2,27 @@ import type { ThreadMessageLike } from '@assistant-ui/react'
 import type { ConversationMessage } from '../../../core/conversations/store'
 import { resolveMention, type TicketRefs } from '../../../core/views/refs'
 import type { TicketView } from '../../../core/views/ticket'
+import { chipLabels } from '../../../core/refine/view'
+import { briefOf, type AskModel, type BriefModel } from './inbox-brief'
 import { decisionOf, type DecisionModel, type DecisionSource } from './inbox-decision'
-import { ticketPath, type InboxEntry } from './inbox-entries'
+import { ticketPath } from './inbox-entries'
 import { SUGGESTIONS } from './inbox-words'
 import { ago } from './format'
 import { INTENT_TOOL, PROPOSAL_TOOL, type Proposal } from './inbox-steer'
 import { CLOSED_WORDS, STATUS_WORDS } from './status-words'
+import { TAB_LABELS, waitingTab, type ChatTab } from './ticket'
 
 export const DECISION_TOOL = 'decision'
+export const ASK_TOOL = 'brief_question'
+export const TURN_TOOL = 'refine_turn'
+export const FAILED_TOOL = 'refine_failed'
 export const DECIDED_LIMIT = 8
 
 export type ThreadSource = DecisionSource &
-  Pick<TicketView, 'title' | 'status' | 'closedAs' | 'events' | 'comments'>
+  Pick<
+    TicketView,
+    'title' | 'status' | 'closedAs' | 'events' | 'comments' | 'mockups' | 'noMockup' | 'stage' | 'refinement'
+  >
 
 export type Suggestion = { title: string; prompt: string }
 
@@ -22,10 +31,9 @@ export type ThreadModel = {
   recordId: number | null
   number: number | null
   title: string
-  href: string | null
-  view: Pick<TicketView, 'status' | 'closedAs'> | null
   messages: ThreadMessageLike[]
   decision: DecisionModel | null
+  brief: BriefModel | null
   suggestions: Suggestion[]
 }
 
@@ -88,12 +96,56 @@ const steerMessages = (steer: ConversationMessage[]): Timed[] =>
     message: (item.role === 'user' ? userText : assistantText)(`steer-${item.id}`, item.text),
   }))
 
-const timeline = (view: ThreadSource, steer: ConversationMessage[]): ThreadMessageLike[] =>
-  [...commentMessages(view), ...steerMessages(steer)]
+export type Chip = { ref: string; label: string }
+
+export type TurnArgs = {
+  id: number
+  compact: boolean
+  owner: { text: string; chip: Chip | null }
+  reply: string
+  refs: Chip[]
+}
+
+export type FailedArgs = { id: number; recordId: number; text: string; closed: boolean }
+
+const toolMessage = (id: string, toolName: string, args: TurnArgs | FailedArgs): ThreadMessageLike => ({
+  id,
+  role: 'assistant',
+  status: { type: 'complete', reason: 'stop' },
+  content: [{ type: 'tool-call', toolCallId: `call-${id}`, toolName, args }],
+})
+
+const refineMessages = (view: ThreadSource, tab: ChatTab): Timed[] => {
+  if (tab !== 'brief') return []
+  const { turns, failed } = view.refinement
+  const done = turns.map((turn, index): Timed => {
+    const [chip] = chipLabels(turn.owner.ref === null ? [] : [turn.owner.ref])
+    const args: TurnArgs = {
+      id: turn.id,
+      compact: index < turns.length - 1,
+      owner: { text: turn.owner.text, chip: chip ?? null },
+      reply: turn.reply,
+      refs: chipLabels(turn.refs),
+    }
+    return { at: turn.at, message: toolMessage(`refine-${turn.id}`, TURN_TOOL, args) }
+  })
+  const closed = view.closedAs !== null
+  const broken = failed.map((entry): Timed => {
+    const args: FailedArgs = { id: entry.id, recordId: view.recordId, text: entry.from.text, closed }
+    return { at: entry.at, message: toolMessage(`refine-failed-${entry.id}`, FAILED_TOOL, args) }
+  })
+  return [...done, ...broken]
+}
+
+const timeline = (view: ThreadSource, steer: ConversationMessage[], tab: ChatTab): ThreadMessageLike[] =>
+  [...commentMessages(view), ...steerMessages(steer), ...refineMessages(view, tab)]
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
     .map((item) => item.message)
 
-const statusMessage = (view: ThreadSource): ThreadMessageLike => {
+const statusMessage = (view: ThreadSource, other: ChatTab | null): ThreadMessageLike => {
+  if (other !== null) {
+    return assistantText(`status-${view.recordId}`, `Your decision is on the ${TAB_LABELS[other]} tab.`)
+  }
   const word = view.closedAs ? CLOSED_WORDS[view.closedAs] : STATUS_WORDS[view.status].word
   return assistantText(`status-${view.recordId}`, `${word}. Nothing needs you right now.`)
 }
@@ -119,10 +171,25 @@ export const decisionMessage = (decision: DecisionModel): ThreadMessageLike => (
   content: [{ type: 'tool-call', toolCallId: `call-${decision.key}`, toolName: DECISION_TOOL, args: decision }],
 })
 
-export const threadOf = (view: ThreadSource, refs: TicketRefs, steer: ConversationMessage[] = []): ThreadModel => {
-  const decision = decisionOf(view)
-  const { repo } = view.record.source
-  const linked = (message: ThreadMessageLike): ThreadMessageLike =>
+const askMessage = (key: string, ask: AskModel): ThreadMessageLike => ({
+  id: `ask-${key}-${ask.id}`,
+  role: 'assistant',
+  status: { type: 'complete', reason: 'stop' },
+  content: [{ type: 'tool-call', toolCallId: `call-${key}-${ask.id}`, toolName: ASK_TOOL, args: ask }],
+})
+
+const SEND_BACK = 'Send back'
+
+const SEND_BACK_CHOICES = ['request-changes', 'send-back']
+
+const sendBackLabelled = (decision: DecisionModel): DecisionModel => ({
+  ...decision,
+  options: decision.options.map((o) => (SEND_BACK_CHOICES.includes(o.choice) ? { ...o, label: SEND_BACK } : o)),
+})
+
+const linkedBy =
+  (repo: string, refs: TicketRefs) =>
+  (message: ThreadMessageLike): ThreadMessageLike =>
     message.role === 'assistant' && typeof message.content !== 'string'
       ? {
           ...message,
@@ -131,61 +198,44 @@ export const threadOf = (view: ThreadSource, refs: TicketRefs, steer: Conversati
           ),
         }
       : message
-  const status = decision ? [] : [statusMessage(view)]
-  const body = [...decidedMessage(view), ...factoryMessage(view), ...status, ...timeline(view, steer)]
+
+const briefModelOf = (view: ThreadSource, tab: ChatTab, briefing: boolean): BriefModel | null => {
+  if (tab !== 'brief' || view.record.goal === '') return null
+  const brief = briefOf(view)
+  return { ...brief, asks: briefing ? brief.asks : [], pinnable: briefing }
+}
+
+const shownDecision = (view: ThreadSource, waits: ChatTab | null, tab: ChatTab): DecisionModel | null => {
+  const shown = waits === tab ? decisionOf(view) : null
+  return shown && (shown.ask === 'brief' || shown.ask === 'result') ? sendBackLabelled(shown) : shown
+}
+
+const lastOf = (decision: DecisionModel | null, brief: BriefModel | null): ThreadMessageLike[] => {
+  if (!decision) return []
+  const ask = brief?.asks[0]
+  return [ask ? askMessage(decision.key, ask) : decisionMessage(decision)]
+}
+
+export const threadOf = (
+  view: ThreadSource,
+  refs: TicketRefs,
+  steer: ConversationMessage[],
+  tab: ChatTab,
+): ThreadModel => {
+  const waits = waitingTab(view)
+  const decision = shownDecision(view, waits, tab)
+  const briefing = decision?.ask === 'brief'
+  const status = decision ? [] : [statusMessage(view, waits)]
+  const body = [...decidedMessage(view), ...factoryMessage(view), ...timeline(view, steer, tab), ...status]
+  const brief = briefModelOf(view, tab, briefing)
   return {
-    id: String(view.recordId),
+    id: `${view.recordId}:${tab}`,
     recordId: view.recordId,
     number: view.number,
     title: view.title,
-    href: ticketPath(view.recordId),
-    view: { status: view.status, closedAs: view.closedAs },
-    messages: [...body.map(linked), ...(decision ? [decisionMessage(decision)] : [])],
+    messages: [...body.map(linkedBy(view.record.source.repo, refs)), ...lastOf(decision, brief)],
     decision,
-    suggestions: decision ? SUGGESTIONS : [],
+    brief,
+    suggestions: decision && !briefing ? SUGGESTIONS : [],
   }
 }
-
-const SESSION_NOTE = '{who} is connected{work}. You can steer the ticket it works on from here.'
-
-export const sessionThread = (entry: InboxEntry): ThreadModel => {
-  const work = entry.tickets.length === 0 ? '' : ` and works on ${entry.tickets.map((t) => `#${t.number}`).join(', ')}`
-  const text = SESSION_NOTE.replace('{who}', entry.title).replace('{work}', work)
-  const linked = entry.tickets.reduce(
-    (acc, t) => acc.replace(`#${t.number}`, `[\`#${t.number}\`](${ticketPath(t.recordId)})`),
-    text,
-  )
-  return {
-    id: entry.id,
-    recordId: null,
-    number: null,
-    title: entry.title,
-    href: null,
-    view: null,
-    messages: [assistantText(`note-${entry.id}`, linked)],
-    decision: null,
-    suggestions: [],
-  }
-}
-
-export const emptyThread = (): ThreadModel => ({
-  id: 'none',
-  recordId: null,
-  number: null,
-  title: 'Inbox',
-  href: null,
-  view: null,
-  messages: [assistantText('note-none', 'Nothing needs you. The factory asks again when it does.')],
-  decision: null,
-  suggestions: [],
-})
-
-export const unreadableThread = (entry: InboxEntry | undefined): ThreadModel => ({
-  ...emptyThread(),
-  id: entry?.id ?? 'none',
-  title: entry?.title ?? 'Inbox',
-  href: entry?.href ?? null,
-  number: entry?.number ?? null,
-  recordId: null,
-  messages: [assistantText('note-unreadable', 'This ticket could not be read. Open it to see what is wrong.')],
-})

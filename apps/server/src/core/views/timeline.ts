@@ -37,6 +37,8 @@ const MARKS: Marks = {
   'brief.approved': (e) => (e.data.by === 'owner' ? mark('owner', 'Approved', 'ok') : mark('factory', 'By rule', 'ok')),
   'brief.changes-requested': owner('Changes asked', 'warn'),
   'brief.discarded': owner('Discarded'),
+  'brief.refined': factory('Refined the Brief'),
+  'brief.refine-failed': factory('Could not refine', 'warn'),
   'build.submitted': run('Submitted', 'ok'),
   'build.already-done': run('Already done', 'ok'),
   'ticket.done-elsewhere': owner('Closed'),

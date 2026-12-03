@@ -1,3 +1,4 @@
+import { NO_REFINEMENT } from '../../src/core/refine/view'
 import { emptyRecord, type Criterion, type TicketRecord } from '../../src/core/record/schema'
 import type { StoredCard } from '../../src/core/record/store'
 import type { ThreadSource } from '../../src/app/(app)/lib/inbox-thread'
@@ -47,12 +48,16 @@ export const sourceOf = (card: StoredCard | null, extra: Partial<ThreadSource> =
   title: 'Show where a version is live',
   status: card ? 'brief-needs-approval' : 'building',
   closedAs: null,
+  stage: 'brief',
   card,
   record: emptyRecord(source, 'change'),
   acceptedUnmet: [],
   decision: decisionFor(card, extra.record ?? emptyRecord(source, 'change')),
   events: [],
   comments: [],
+  mockups: [],
+  noMockup: false,
+  refinement: NO_REFINEMENT,
   ...extra,
 })
 

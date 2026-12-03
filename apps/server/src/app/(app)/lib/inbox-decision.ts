@@ -1,11 +1,17 @@
 import { DROP_CRITERIA } from '../../../core/decisions'
 import type { StoredCard } from '../../../core/record/store'
+import { refLabel } from '../../../core/refine/refs'
+import { changeSentence } from '../../../core/refine/view'
+import { askedCriterion } from './ticket-result'
 import type { DecisionView } from '../../../core/views/decision'
 import type { TicketView } from '../../../core/views/ticket'
 import { GHOST_CHOICES, HEADLINES, OPTIONAL_NOTE, PRIMARY_CHOICE, RESULT_REASON } from './inbox-words'
 import { CHOICE_WORDS, NOTE_PROMPTS, NOTE_SAYS, REASON_WORDS } from './ticket-words'
 
-export type DecisionSource = Pick<TicketView, 'recordId' | 'number' | 'card' | 'record' | 'decision' | 'acceptedUnmet'>
+export type DecisionSource = Pick<
+  TicketView,
+  'recordId' | 'number' | 'card' | 'record' | 'decision' | 'acceptedUnmet' | 'refinement'
+>
 
 export type Tier = 'primary' | 'secondary' | 'ghost'
 export type NoteSpec = { prompt: string; say: string; required: boolean }
@@ -28,6 +34,8 @@ export type DecisionModel = {
   headline: string
   reason: string
   options: DecisionOption[]
+  items: string[]
+  ref: { ref: string; label: string } | null
   criteria: CriteriaModel | null
   answers: OpenAnswer[]
 }
@@ -113,17 +121,34 @@ const answersOf = (view: DecisionSource, card: StoredCard): OpenAnswer[] =>
           options: decision.options.map(({ id, label }) => ({ id, label })),
         }))
 
+const askedRefOf = (view: DecisionSource, card: StoredCard): DecisionModel['ref'] => {
+  const id = card.card === 'brief' ? null : askedCriterion(view.record.criteria, card.text ?? '')
+  return id === null ? null : { ref: id, label: refLabel(id) }
+}
+
+const REFINED_REASON = 'Approve it, send it back with a comment, or answer in your own words.'
+
+const refinedHeadline = (view: DecisionSource, card: StoredCard): string | null =>
+  card.card === 'brief' &&
+  view.refinement.turns.length > 0 &&
+  view.record.decisions.every((decision) => decision.answer !== undefined)
+    ? changeSentence(view.refinement.changes)
+    : null
+
 export const decisionOf = (view: DecisionSource): DecisionModel | null => {
   const { card, decision } = view
   if (card === null || decision === null) return null
+  const refined = refinedHeadline(view, card)
   return {
     key: `${view.recordId}:${decision.ask}:${card.seq}`,
     recordId: view.recordId,
     number: view.number,
     ask: decision.ask,
     seq: card.seq,
-    headline: headlineOf(card, view.number),
-    reason: reasonOf(card, view),
+    headline: refined ?? headlineOf(card, view.number),
+    reason: refined === null ? reasonOf(card, view) : REFINED_REASON,
+    items: refined === null ? [] : view.refinement.changes,
+    ref: askedRefOf(view, card),
     options: optionsOf(card, decision),
     criteria: criteriaOf(view, decision),
     answers: answersOf(view, card),

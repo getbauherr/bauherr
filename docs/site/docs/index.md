@@ -102,7 +102,7 @@ Every ticket as a card under its stage, with who has the turn and how long it ha
 
 ## Inbox: who has to act
 
-The same tickets as a list. Waiting on you comes first, then agents working, then waiting on others.
+The tickets that wait on you as a list. A row opens the ticket on the tab that needs your decision.
 
 </div>
 <img class="bh-shot bh-light" src="screenshots/screenshot-inbox.png" alt="Inbox grouped into waiting on you and agents working">

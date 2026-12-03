@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { inboxHref } from './inbox'
+import { ticketHref } from './inbox'
 
 export const aConversation = async (page: Page): Promise<string> => {
   const base = process.env.BASE_URL ?? 'http://localhost:3000'
@@ -32,7 +32,7 @@ export const conversationTargets = {
 const requestOf = (title: string) => async (page: Page) => {
   const base = process.env.BASE_URL ?? 'http://localhost:3000'
   await page.context().addCookies([{ name: 'bauherr-ws', value: 'tickets', url: base }])
-  const href = await inboxHref(page, new RegExp(title))
+  const href = await ticketHref(page, new RegExp(title))
   return href.replace('/tickets/', '/requests/')
 }
 

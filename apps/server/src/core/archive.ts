@@ -10,11 +10,13 @@ import { appendEvent, readEvents, readRecord } from './record/store'
 
 type Plan = { events: AppEvent[]; allowed: (state: State) => boolean; refusal: string }
 
-const archiving: Plan = {
-  events: [{ type: 'ticket.closed', data: { reason: 'archived' } }],
+const VERBS = { archived: 'archived', discarded: 'discarded' } as const
+
+const closing = (reason: 'archived' | 'discarded', note: string | undefined): Plan => ({
+  events: [{ type: 'ticket.closed', data: { reason, ...(note === undefined ? {} : { note }) } }],
   allowed: canArchive,
-  refusal: 'Only a ticket before Ship that is still open can be archived: reload the page.',
-}
+  refusal: `Only a ticket before Ship that is still open can be ${VERBS[reason]}: reload the page.`,
+})
 
 const restoring: Plan = {
   events: [{ type: 'ticket.restored', data: {} }],
@@ -43,12 +45,25 @@ const append = async (deps: AdvanceDeps, recordId: number, person: Person, plan:
   })
 }
 
-export const archive = async (recordId: number, person: Person, deps: AdvanceDeps): Promise<void> => {
-  await inState(deps, recordId, person, archiving)
-  await append(deps, recordId, person, archiving)
+const dropWith = async (
+  reason: 'archived' | 'discarded',
+  recordId: number,
+  person: Person,
+  deps: AdvanceDeps,
+  note?: string,
+): Promise<void> => {
+  const plan = closing(reason, note)
+  await inState(deps, recordId, person, plan)
+  await append(deps, recordId, person, plan)
   await advance(recordId, deps)
-  await runEffects(deps, recordId, notPlanned('Archived', person))
+  await runEffects(deps, recordId, notPlanned(reason === 'archived' ? 'Archived' : 'Discarded', person, note))
 }
+
+export const archive = (recordId: number, person: Person, deps: AdvanceDeps, note?: string): Promise<void> =>
+  dropWith('archived', recordId, person, deps, note)
+
+export const discard = (recordId: number, person: Person, deps: AdvanceDeps, note?: string): Promise<void> =>
+  dropWith('discarded', recordId, person, deps, note)
 
 export const restore = async (recordId: number, person: Person, deps: AdvanceDeps): Promise<void> => {
   await inState(deps, recordId, person, restoring)

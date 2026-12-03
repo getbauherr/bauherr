@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { markSchema } from './refine/patch'
+import { refSchema } from './refine/refs'
 
 export const STAGES = ['intake', 'brief', 'build', 'verify', 'ship', 'done'] as const
 export const ACTORS = ['owner', 'factory', 'agent', 'reporter'] as const
@@ -32,6 +34,25 @@ const target = z.object({ repo: id, number: z.number().int().positive() })
 const write = { kind: z.enum(WRITE_KINDS), target }
 
 const held = z.boolean().optional()
+
+const refineFrom = z.object({
+  kind: z.enum(['answer', 'own', 'pin']),
+  text: z.string().trim().min(1),
+  decisionId: id.optional(),
+  ref: refSchema.optional(),
+  pin: z
+    .object({
+      n: z.number().int().positive(),
+      attachment: z.number().int().positive(),
+      x: z.number().min(0).max(100),
+      y: z.number().min(0).max(100),
+    })
+    .optional(),
+})
+
+export type RefineFrom = z.infer<typeof refineFrom>
+
+export const REFINE_STATUSES = ['ask', 'done', 'rewrite'] as const
 
 export const deferredSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('question'), target, body: id, held }),
@@ -68,6 +89,21 @@ const eventSchema = z.discriminatedUnion('type', [
   event('brief.approved', z.object({ by: z.enum(['owner', 'rule']) })),
   event('brief.changes-requested', z.object({ note: id })),
   event('brief.discarded', none),
+  event(
+    'brief.refined',
+    z.object({
+      from: refineFrom,
+      reply: z.string().min(1),
+      status: z.enum(REFINE_STATUSES),
+      topics: z.array(z.string()),
+      refs: z.array(refSchema),
+      marks: z.array(markSchema),
+      changes: z.array(z.string()),
+      asked: id.optional(),
+      mockup: z.number().int().positive().optional(),
+    }),
+  ),
+  event('brief.refine-failed', z.object({ from: refineFrom, reason: id })),
   event('build.submitted', z.object({ runId: id, patchId: id, headSha: id, pr: z.number().int().positive() })),
   event('build.already-done', z.object({ runId: id, by: id, evidence: id })),
   event('ticket.done-elsewhere', none),
@@ -100,7 +136,10 @@ const eventSchema = z.discriminatedUnion('type', [
     'run.comments.delivered',
     z.object({ runId: id, through: z.number().int().positive(), count: z.number().int().positive() }),
   ),
-  event('ticket.closed', z.object({ reason: z.enum(['discarded', 'closed-on-forge', 'archived']) })),
+  event(
+    'ticket.closed',
+    z.object({ reason: z.enum(['discarded', 'closed-on-forge', 'archived']), note: z.string().min(1).optional() }),
+  ),
   event('ticket.restored', none),
   event('ticket.blocked', z.object({ reason: z.string().min(1).nullable() })),
   event('criteria.dropped', z.object({ criteria: z.array(id).min(1), note: z.string() })),

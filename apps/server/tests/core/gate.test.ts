@@ -2,17 +2,23 @@ import { describe, expect, it } from 'vitest'
 import { briefGate, fingerprint } from '../../src/core/lifecycle'
 import { answered, briefed, decision, source } from './fixtures'
 
+const byFactory = { ...answered, by: 'factory' as const }
+
 const config = { riskAreas: ['security', 'billing'] }
 const risk = (door: 'one-way' | 'two-way', areas: string[] = []) => ({ door, areas, rollback: 'revert' })
 
 describe('briefGate', () => {
   it('lets a plain, internal, current ticket through', () => {
     expect(briefGate(briefed(), config)).toBeNull()
-    expect(briefGate(briefed({ decisions: [decision(1, answered)] }), config)).toBeNull()
+    expect(briefGate(briefed({ decisions: [decision(1, byFactory)] }), config)).toBeNull()
+  })
+
+  it('keeps a Brief the owner answered with the owner until they approve it', () => {
+    expect(briefGate(briefed({ decisions: [decision(1, answered)] }), config)).toBe('open-decision')
   })
 
   it('flags a decision without an answer', () => {
-    expect(briefGate(briefed({ decisions: [decision(1, answered), decision(2)] }), config)).toBe('open-decision')
+    expect(briefGate(briefed({ decisions: [decision(1, byFactory), decision(2)] }), config)).toBe('open-decision')
   })
 
   it('flags a one-way door', () => {

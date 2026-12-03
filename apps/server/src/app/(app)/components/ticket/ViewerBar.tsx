@@ -28,9 +28,11 @@ export function ViewerBar({ image, position, many, natural, onStep, onToggle }: 
             Next
           </Button>
         )}
-        <Button variant="outline" aria-pressed={natural} onClick={onToggle}>
-          {natural ? 'Actual size' : 'Fit to screen'}
-        </Button>
+        {!image.html && (
+          <Button variant="outline" aria-pressed={natural} onClick={onToggle}>
+            {natural ? 'Actual size' : 'Fit to screen'}
+          </Button>
+        )}
         <Button variant="outline" asChild>
           <a href={sourceOf(image)} target="_blank" rel="noopener">
             Open in new tab

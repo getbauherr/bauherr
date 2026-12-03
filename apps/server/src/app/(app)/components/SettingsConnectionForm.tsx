@@ -11,6 +11,10 @@ const LABELS: Record<string, string> = {
   vertexRegion: 'Vertex region',
   azureResource: 'Azure resource',
 }
+const MOCKUP_CHOICES: [string, string][] = [
+  ['1', 'Yes'],
+  ['0', 'No'],
+]
 const GITLAB_URL = 'https://gitlab.com'
 const CHOICES: Record<string, string[]> = {
   awsRegion: [
@@ -146,6 +150,13 @@ function ProviderFields({
           <Field key={`${provider}-${k}`} name={k} label={LABELS[k]} defaultValue={value?.config[k]} />
         ),
       )}
+      <Field
+        name="writesMockups"
+        label="Writes visual mockups"
+        options={MOCKUP_CHOICES}
+        defaultValue={value?.config.writesMockups ?? '1'}
+        hint="Lets the factory change an HTML mockup of a Brief when you comment on it. Off: it only changes the text."
+      />
     </>
   )
 }

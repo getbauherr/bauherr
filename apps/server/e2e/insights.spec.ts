@@ -35,10 +35,12 @@ test('Insights shows the summary, the time bars and the cost of the tickets done
   await expect(figure(page, 'tickets done')).toHaveText('2')
 })
 
-test('a ticket shows its time and cost in the side column', async ({ page }) => {
+test('a ticket shows its time and cost in the Activity tab', async ({ page }) => {
   await enter(page, '/insights')
   const top = page.getByRole('table', { name: 'Most expensive tickets' })
   await top.getByRole('link', { name: /Add target-year check/ }).click()
+  await expect(page).toHaveURL(/\/tickets\/\d+$/)
+  await page.goto(`${new URL(page.url()).pathname}?tab=activity`)
   const box = page.locator('section', { has: page.getByRole('heading', { name: 'Time and cost' }) })
   await expect(box.getByText('Issue to done')).toBeVisible()
   await expect(box.getByText('Waiting on you')).toBeVisible()

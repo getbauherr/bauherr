@@ -2,7 +2,7 @@ import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 import type { Stage } from '../events'
 import type { HeldItem } from '../intake/held'
-import type { WaitingOn } from '../record/store'
+import type { StoredCard, WaitingOn } from '../record/store'
 import { classifiedIn } from './classified'
 import { loadLaneAfter, loadLanes, loadLaneTotals, type LaneCursor } from './lanes'
 import { loadRelations, type CardRelations } from './relations'
@@ -24,6 +24,7 @@ export type BoardCard = {
   enteredAt: string
   run: { role: 'builder' | 'reviewer' | 'verifier'; leasedBy: string | null } | null
   rank: number
+  cardKind: StoredCard['card'] | null
   cardReason: string | null
   parkedReason: string | null
   closedAs: ClosedAs | null
@@ -124,6 +125,7 @@ export const toCard = (row: TicketRow): BoardCard => {
     enteredAt: row.enteredAt.toISOString(),
     run: row.run === null ? null : { role: row.run.role, leasedBy: row.run.leasedBy },
     rank: row.rank,
+    cardKind: row.card?.card ?? null,
     cardReason: row.card?.reason ?? null,
     parkedReason: parked,
     closedAs: row.closedAs,
