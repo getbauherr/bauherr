@@ -122,7 +122,7 @@ export function DecisionCard(props: Props) {
   const hasOwnOption = model.options.some((candidate) => candidate.choice === OWN_ANSWER)
   const { form, setForm } = state
   return (
-    <div className={ROOT}>
+    <div className={ROOT} data-open-decision>
       {model.ref && (
         <div className="flex px-2">
           <RefChip target={model.ref} />

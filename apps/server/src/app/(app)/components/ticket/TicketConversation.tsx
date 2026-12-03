@@ -15,18 +15,19 @@ import { useTicketDecisions } from '../inbox/use-ticket-decisions'
 import type { Staged } from '../inbox/use-pending-decisions'
 import { partOf } from '../../../../core/refine/refs'
 import { DecisionsSoFar } from './DecisionsSoFar'
-import { useChatTop } from './use-chat-top'
 import { DroppedRelationsContext } from './dropped-relations'
+import { OpenDecisionChip } from './OpenDecisionChip'
 import { ResultDocument } from './ResultDocument'
+import { useChatHeight } from './use-chat-height'
 
 const FRAME = ['grid items-start gap-4 pb-20', 'min-[1100px]:grid-cols-[minmax(0,1fr)_26rem]'].join(' ')
 
 const CHAT = [
   'min-w-0 flex flex-col gap-2',
-  'min-[1100px]:sticky min-[1100px]:top-(--chat-top,6rem) min-[1100px]:min-h-[calc(100dvh-7rem)]',
-  '[&_.aui-thread-root]:h-auto [&_.aui-thread-root]:flex-1',
-  '[&_[data-slot$=thread-viewport]]:overflow-visible',
-  '[&_.aui-thread-viewport-footer]:bottom-4',
+  'min-[1100px]:sticky min-[1100px]:top-24 min-[1100px]:h-(--chat-height,calc(100dvh-7rem))',
+  'max-[1099px]:[&_.aui-thread-root]:h-auto max-[1099px]:[&_.aui-thread-root]:flex-1',
+  'max-[1099px]:[&_[data-slot$=thread-viewport]]:overflow-visible',
+  'max-[1099px]:[&_.aui-thread-viewport-footer]:bottom-4',
 ].join(' ')
 
 const PILL = [
@@ -53,6 +54,14 @@ const withDropped = (staged: Staged, dropped: number[]): Staged =>
   dropped.length > 0 && staged.input.ask === 'brief' && staged.input.choice === 'approve'
     ? { ...staged, input: { ...staged.input, dropRelations: dropped } }
     : staged
+
+type Shown = ThreadModel['messages']
+
+const buriedLabel = ({ decision, brief, messages }: ThreadModel, shown: Shown, staged: boolean): string | null => {
+  const askId = messages.find((message) => message.id?.startsWith('ask-'))?.id
+  if (!decision || staged || askId === undefined || shown.at(-1)?.id === askId) return null
+  return brief?.asks[0]?.question ?? decision.headline
+}
 
 const NO_BRIEF = 'No Brief yet. The agent writes it after Intake.'
 const NO_RESULT = 'No Result yet. It appears when the verifier has finished.'
@@ -99,7 +108,7 @@ const pillOf = ({ topics, index, total }: AskModel): string =>
 type FrameProps = { document: ReactNode; before: ReactNode; after: ReactNode; open: AskModel | undefined }
 
 function Frame({ document, before, after, open, children }: FrameProps & { children: ReactNode }) {
-  const chatRef = useChatTop<HTMLElement>()
+  const chatRef = useChatHeight<HTMLElement>()
   return (
     <>
       <div className={FRAME}>
@@ -136,6 +145,7 @@ export function TicketConversation({ thread, tab, result, intake, before, after 
     () => withOutbox(thread.messages, sent, intents),
     [thread.messages, sent, intents.length, outbox.proposal],
   )
+  const buried = buriedLabel(thread, messages, thread.decision ? thread.decision.key in pending.staged : false)
   const threadList: ExternalStoreThreadListAdapter = {
     threadId: thread.id,
     threads: [{ status: 'regular', id: thread.id, title: thread.title }],
@@ -158,6 +168,7 @@ export function TicketConversation({ thread, tab, result, intake, before, after 
               placeholder={placeholderOf(thread)}
               threadList={threadList}
               onSend={outbox.send}
+              aboveComposer={buried === null ? undefined : <OpenDecisionChip label={buried} />}
               frame={frame}
             />
           </DroppedRelationsContext.Provider>

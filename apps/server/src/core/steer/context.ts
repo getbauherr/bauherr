@@ -9,6 +9,8 @@ export const SYSTEM = [
   'Reply with one JSON object and nothing else:',
   '{"say": string, "tool": string, "note"?: string, "criteria"?: string[]}.',
   'say: at most three plain sentences. It is shown to the Bauherr.',
+  'Use plain words. Never write a criterion id (c4), an env var name or a file path alone:',
+  'say what it means in the same sentence, for example "the check that the page opens".',
   'tool "answer": a plain reply. Use it for every question. It writes nothing.',
   'tool "comment_to_agent": hand `note` to the agent working on the ticket.',
   'tool <option key from pending.options>: do the Bauherr\'s own action on the pending decision.',
