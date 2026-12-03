@@ -314,6 +314,9 @@ test('a free answer and an empty change request use the note field', async ({ pa
   await expect(answer(page)).toBeDisabled()
   await page.getByLabel('Say what should change').fill('Name the migration step.')
   await answer(page).click()
+  const receipt = page.getByRole('status').filter({ hasText: 'Changes requested' })
+  await expect(receipt).toBeVisible()
+  await expect(receipt).toHaveCount(0, { timeout: 20_000 })
   const note = 'The owner asked for changes to the Brief: Name the migration step.'
   await expect(async () => {
     await page.goto(`${new URL(page.url()).pathname}?tab=activity`)
