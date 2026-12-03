@@ -177,7 +177,7 @@ if (!seeded.docs.length) {
     new Date(),
   )
   const scenario = await seedScenario(engine, (name) => FACTORY_TITLES[name])
-  await attendScenario(engine)
+  await attendScenario(engine, { roles: ['builder', 'reviewer'] })
   for (const title of ['Reorder first', 'Reorder second']) {
     const { record } = await readRecord(payload, await begin(engine))
     await scenario.item(record.source.number, { title })

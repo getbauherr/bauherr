@@ -34,10 +34,13 @@ export type ItemFields = Partial<{
 
 export const SESSION_ROLES = ['builder', 'reviewer', 'verifier'] as const
 
-export const attendScenario = async (e: Pick<Engine, 'db' | 'clock'>, workspaces = [e.db.workspace]) => {
+type Attend = { workspaces?: number[]; roles?: readonly string[] }
+
+export const attendScenario = async (e: Pick<Engine, 'db' | 'clock'>, attend: Attend = {}) => {
+  const { workspaces = [e.db.workspace], roles = SESSION_ROLES } = attend
   await claim(e.db.payload, { workspace: e.db.workspace, role: 'reviewer', by: 'worker-2', now: e.clock.now })
   for (const workspace of workspaces) {
-    for (const role of SESSION_ROLES) {
+    for (const role of roles) {
       await e.db.payload.db.drizzle.execute(sql`
         INSERT INTO "agent_sessions" ("workspace_id", "public_id", "role", "connected_at", "last_seen_at")
         VALUES (${workspace}, ${`seed-${workspace}-${role}`}, ${role}, now(), now())`)

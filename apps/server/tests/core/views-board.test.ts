@@ -13,7 +13,7 @@ const now = () => new Date()
 
 beforeAll(async () => {
   s = await seed(await openViews('core_views_board'))
-  await attendScenario(s.e, [s.e.db.workspace, s.e.db.otherWorkspace])
+  await attendScenario(s.e, { workspaces: [s.e.db.workspace, s.e.db.otherWorkspace] })
 }, 240_000)
 afterAll(async () => {
   await s?.e.drop()
