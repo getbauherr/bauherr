@@ -77,7 +77,7 @@ export function TicketHeader({ view, relations, waits, drop }: Props) {
           {drop}
         </div>
       </div>
-      <StagePath stage={view.stage} steps={view.adopted ? ADOPTED_PATH : PATH} />
+      {view.closedAs === null && <StagePath stage={view.stage} steps={view.adopted ? ADOPTED_PATH : PATH} />}
     </div>
   )
 }

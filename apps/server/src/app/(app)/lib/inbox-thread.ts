@@ -106,7 +106,7 @@ export type TurnArgs = {
   refs: Chip[]
 }
 
-export type FailedArgs = { id: number; recordId: number; text: string }
+export type FailedArgs = { id: number; recordId: number; text: string; closed: boolean }
 
 const toolMessage = (id: string, toolName: string, args: TurnArgs | FailedArgs): ThreadMessageLike => ({
   id,
@@ -129,8 +129,9 @@ const refineMessages = (view: ThreadSource, tab: ChatTab): Timed[] => {
     }
     return { at: turn.at, message: toolMessage(`refine-${turn.id}`, TURN_TOOL, args) }
   })
+  const closed = view.closedAs !== null
   const broken = failed.map((entry): Timed => {
-    const args: FailedArgs = { id: entry.id, recordId: view.recordId, text: entry.from.text }
+    const args: FailedArgs = { id: entry.id, recordId: view.recordId, text: entry.from.text, closed }
     return { at: entry.at, message: toolMessage(`refine-failed-${entry.id}`, FAILED_TOOL, args) }
   })
   return [...done, ...broken]
@@ -225,7 +226,7 @@ export const threadOf = (
   const decision = shownDecision(view, waits, tab)
   const briefing = decision?.ask === 'brief'
   const status = decision ? [] : [statusMessage(view, waits)]
-  const body = [...decidedMessage(view), ...factoryMessage(view), ...status, ...timeline(view, steer, tab)]
+  const body = [...decidedMessage(view), ...factoryMessage(view), ...timeline(view, steer, tab), ...status]
   const brief = briefModelOf(view, tab, briefing)
   return {
     id: `${view.recordId}:${tab}`,
