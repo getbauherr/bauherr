@@ -18,7 +18,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.core.json --noEmit",
     "pretest": "bun run gen:migrations && bun run tokens",
     "test": "bun scripts/test.ts",
-    "test:gateway": "bun test --parallel tests/gateway-validate.integration.ts",
+    "test:gateway": "bun test --parallel ./tests/gateway-validate.integration.ts",
     "gen:migrations": "bun scripts/gen-migrations.ts",
     "migrate": "bun run gen:migrations && payload migrate",
     "tokens": "bun scripts/tokens.ts",
