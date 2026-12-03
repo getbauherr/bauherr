@@ -168,10 +168,8 @@ const downMessage = (view: ThreadSource, tab: ChatTab): ThreadMessageLike[] => {
   return [toolMessage(`refine-down-${view.recordId}`, DOWN_TOOL, args)]
 }
 
-const timeline = (view: ThreadSource, steer: ConversationMessage[], tab: ChatTab): ThreadMessageLike[] =>
-  [...commentMessages(view), ...steerMessages(steer), ...refineMessages(view, tab)]
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
-    .map((item) => item.message)
+const timeline = (items: Timed[]): ThreadMessageLike[] =>
+  items.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).map((item) => item.message)
 
 const statusMessage = (view: ThreadSource, other: ChatTab | null): ThreadMessageLike => {
   if (other !== null) {
@@ -244,10 +242,21 @@ const shownDecision = (view: ThreadSource, waits: ChatTab | null, tab: ChatTab):
   return shown && (shown.ask === 'brief' || shown.ask === 'result') ? sendBackLabelled(shown) : shown
 }
 
-const lastOf = (decision: DecisionModel | null, brief: BriefModel | null): ThreadMessageLike[] => {
+const NOW = new Date(8.64e15).toISOString()
+
+const latest = (times: string[]): string => times.reduce((a, b) => (Date.parse(a) >= Date.parse(b) ? a : b))
+
+const askedAt = (view: ThreadSource, refined: Timed[]): string => {
+  const seq = view.card?.seq ?? 0
+  const raised = seq > 0 ? (view.events[seq - 1]?.at ?? NOW) : NOW
+  return latest([raised, ...refined.map((item) => item.at)])
+}
+
+const askedOf = (view: ThreadSource, decision: DecisionModel | null, brief: BriefModel | null, refined: Timed[]) => {
   if (!decision) return []
   const ask = brief?.asks[0]
-  return [ask ? askMessage(decision.key, ask) : decisionMessage(decision)]
+  const message = ask ? askMessage(decision.key, ask) : decisionMessage(decision)
+  return [{ at: askedAt(view, refined), message }]
 }
 
 export const threadOf = (
@@ -260,20 +269,22 @@ export const threadOf = (
   const decision = shownDecision(view, waits, tab)
   const briefing = decision?.ask === 'brief'
   const status = decision ? [] : [statusMessage(view, waits)]
+  const brief = briefModelOf(view, tab, briefing)
+  const refined = refineMessages(view, tab)
+  const asked = askedOf(view, decision, brief, refined)
   const body = [
     ...downMessage(view, tab),
     ...decidedMessage(view),
     ...factoryMessage(view),
-    ...timeline(view, steer, tab),
+    ...timeline([...commentMessages(view), ...steerMessages(steer), ...refined, ...asked]),
     ...status,
   ]
-  const brief = briefModelOf(view, tab, briefing)
   return {
     id: `${view.recordId}:${tab}`,
     recordId: view.recordId,
     number: view.number,
     title: view.title,
-    messages: [...body.map(linkedBy(view.record.source.repo, refs)), ...lastOf(decision, brief)],
+    messages: body.map(linkedBy(view.record.source.repo, refs)),
     decision,
     brief,
     suggestions: decision && !briefing ? SUGGESTIONS : [],

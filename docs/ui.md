@@ -33,9 +33,9 @@ A Product owner gets a smaller shell: Requests only.
 | `/inbox` | See what waits for you, one row per ticket, each linking to the stage that waits. Keys: `j`/`k` move, `Enter` opens. |
 | `/requests` | Follow the requests of one Product, chosen with the switcher by the title. See [Requests](requests.md). |
 | `/requests/<id>` | Read one request: whose turn it is, then its story. |
-| `/tickets/<id>` | Follow and decide one ticket. The stepper is the navigation (`?stage=`); it opens on the stage that waits on you, else the current one. Stop a run or drop the ticket from the header. |
+| `/tickets/<id>` | Follow and decide one ticket. See Ticket page below. |
 | `/memory` | Edit the factory, workspace or product document. `/memory/retro` starts a Retro. |
-| `/releases` | See what is live and ready to release, write the release notes, and release the next version with one button. A release covers everything merged since the last real release; its notes are written when you press the button. Before the repository was read, the page shows the last readiness check, its error and, for an Admin, Check now. |
+| `/releases` | See what is live and ready to release, write the release notes, and release the next version with one button. A release covers everything merged since the last real release; its notes are written when you press the button. Before the repository was read, it shows the last readiness check and, for an Admin, Check now. |
 | `/insights` | Read time per stage and cost. Choose 7, 30 or 90 days. |
 | `/settings/products/<id>` | Read Repo readiness and set gates, intake and proof for a Product. |
 | `/settings/products/<id>/connect` | Connect a project: import, first look and switch on. |
@@ -58,17 +58,19 @@ A list of what waits on you: ticket number, title, what waits (Brief, Result, Qu
 
 ## Ticket page
 
-The header stays in view: title, a line about the working run ("builder · Sonnet · started 10:31 · last sign of life 20 s ago"), the stepper, forge links, Stop run and Drop ticket. The stepper (Intake, Brief, Build, Verify, Ship) is the navigation: a reached step is a link (`?stage=`), a later one is not, and "Waits on you" sits on the step. The ticket opens on the stage that waits on you, else on its current stage; a finished one opens on Ship.
+The header stays in view: title, a line about the working run, the stepper, forge links, Stop run and Drop ticket. The stepper (Intake, Brief, Build, Verify, Ship) is the navigation: a reached step is a link (`?stage=`), a later one is not, and "Waits on you" sits on the step. The ticket opens on the stage that waits on you, else on its current stage; a finished one opens on Ship.
 
 - **Brief** and **Verify**: the document, the factory chat, and the stage's runs folded under the document.
+  - From 1100 px the chat is a sticky column beside the document, with its own scroll and the composer at its foot. Sending never moves the window. Below that it sits under the document.
+  - The chat is chronological: your message lands last and the reply follows without a reload. A card stays where it was asked; while open, "Open: the ask" above the composer jumps to it.
 - **Build**: the run timeline with Steer this run, a comment to the working agent. Beside it: the plan as "N of M", criteria, constraints, decision log and run facts.
 - **Intake** and **Ship**: the facts of the stage and its runs.
 - Under every stage: the ticket history and, for an archived ticket, Restore.
-- **Stop run** keeps the ticket in its stage and asks: Retry, Back to Brief or Discard.
+- **Stop run** keeps the ticket in its stage: Retry, Back to Brief or Discard.
 
 ### The three cards
 
-Each card has the ask in one sentence, the reason you are asked, options and a free comment. The factory acts on the option you choose, not on the comment text.
+Each card has the ask, the reason, options and a free comment. The factory acts on the option you choose, not on the comment text.
 
 - **Brief**: the factory asks one question at a time and refines the Brief after each answer. Then you approve or send it back.
 - **Result**: Accept or Send back with a note. It shows before and after, criteria with proof and what was not verified.
@@ -79,7 +81,7 @@ Each card has the ask in one sentence, the reason you are asked, options and a f
 - **Back to Brief** returns a ticket in Build or Verify to Brief with a note.
 - A ticket that others are **part of** is an epic. Its Result card waits until every part is Done or closed.
 - **Drop ticket** ends a ticket before Ship: Archive (**Restore** reverses it) or Discard. Both close the issue as not planned.
-- A note you give with a decision is kept as a memory.
+- A note given with a decision is kept.
 
 ## Connect a project
 
@@ -118,4 +120,4 @@ Settings are grouped by scope: Account holds Profile and API keys. Workspace hol
 
 - `/api/health`: a probe for monitoring. The same facts are in Settings, Health.
 - Payload `/admin`: a developer escape hatch behind `BAUHERR_ENABLE_ADMIN=1`.
-- CLI commands, environment flags and background jobs: deployment configuration. Their effects show on tickets, runs and Health.
+- CLI commands, environment flags and background jobs: deployment configuration.
