@@ -12,7 +12,7 @@ Set up a session: Settings › AI usage › **Measure session cost**, or the **A
 | Key, Workspace, session name, role, coding tool from `user-agent` | Your Claude login token, the provider key, the gateway key, any header |
 | Runner Runs: Run, stage, Product, Ticket | |
 
-Request logs are deleted after 180 days. `BAUHERR_REQUEST_LOG_RETENTION_DAYS` changes that.
+Request logs are deleted after 180 days, nightly. `BAUHERR_REQUEST_LOG_RETENTION_DAYS` changes that.
 
 ## How the cost of a run is measured
 
@@ -21,7 +21,7 @@ Request logs are deleted after 180 days. `BAUHERR_REQUEST_LOG_RETENTION_DAYS` ch
 3. A request without a price leaves the cost unmeasured. A run without the id or without logged requests shows "not measured", never $0.
 4. A Runner run is measured by the run id its requests carry. A session's cost outside any run is kept per day.
 
-Insights shows the sums per stage, Ticket and memory.
+Insights shows the sums per stage, Ticket, memory and model. Failed requests count and keep their cost.
 
 ### Which key, which payment route
 
@@ -111,7 +111,7 @@ COMPOSE_PROFILES=gateway-ui
 GATEWAY_UI_URL=http://127.0.0.1:15000/ui/
 ```
 
-The first line starts a pinned `alpine/socat` forward. The second makes **Open the gateway UI** a working link. To switch it off, remove both lines and run `docker compose up -d --remove-orphans`.
+The first line starts a pinned `alpine/socat` forward. The second adds **Open in gateway analytics**, a link to the UI root, to Insights. To switch it off, remove both lines and run `docker compose up -d --remove-orphans`.
 
 Admins can read the gateway settings through Bauherr's proxy at `/-/gateway/config_dump`.
 

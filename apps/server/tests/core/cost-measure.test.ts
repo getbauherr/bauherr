@@ -39,6 +39,7 @@ afterAll(async () => {
 })
 beforeEach(async () => {
   await gw.query('DELETE FROM request_logs')
+  await m.e.db.payload.db.drizzle.execute(sql`DELETE FROM "run_model_cost"`)
   await m.e.db.payload.db.drizzle.execute(sql`DELETE FROM "stage_runs"`)
   await m.e.db.payload.db.drizzle.execute(sql`DELETE FROM "instance_state"`)
 })
@@ -68,11 +69,18 @@ const agoMinutes = (n: number): Date => new Date(Date.now() - n * MINUTE)
 
 const log = (
   at: Date,
-  o: { user?: string; session?: string | null; run?: string; cost?: number | null; status?: number } = {},
+  o: {
+    user?: string
+    session?: string | null
+    run?: string
+    cost?: number | null
+    status?: number
+    model?: string
+  } = {},
 ) =>
   gw.query(
     `INSERT INTO request_logs (started_at, http_status, cost, input_tokens, output_tokens, agentgateway_user,
-      attributes_json) VALUES ($1, $2, $3, 100, 20, $4, $5)`,
+      attributes_json, gen_ai_request_model) VALUES ($1, $2, $3, 100, 20, $4, $5, $6)`,
     [
       at,
       o.status ?? 200,
@@ -82,6 +90,7 @@ const log = (
         ...(o.session === null ? {} : { 'agentgateway.session': o.session ?? SESSION }),
         ...(o.run === undefined ? {} : { run: o.run }),
       }),
+      o.model ?? 'sub/claude-sonnet-5-5',
     ],
   )
 
@@ -152,11 +161,51 @@ describe('measuring a run', () => {
     await log(agoMinutes(40), { cost: 0.25 })
     await log(agoMinutes(20), { cost: 9 })
     await log(agoMinutes(45), { cost: 9, user: 'workspace-beta' })
-    await log(agoMinutes(45), { cost: 9, status: 500 })
     await log(agoMinutes(45), { cost: 9, session: 'someone-elses-session' })
     expect(await measureRuns(m.e.db.payload, gatewayRequests, new Date())).toBe(1)
     expect(await row(runId)).toMatchObject({ cost_source: 'gateway', input_tokens: '200', output_tokens: '40' })
     expect(Number((await row(runId))?.cost_usd)).toBeCloseTo(0.75)
+  })
+
+  it('stores one row per model with failed requests counted and priced, adding up to the run cost', async () => {
+    const [runId = 0] = await claimOverMcp(SESSION)
+    await place(runId, 60, 30)
+    await log(agoMinutes(50), { cost: 0.5 })
+    await log(agoMinutes(45), { cost: 0.25, status: 500 })
+    await log(agoMinutes(40), { cost: 1, model: 'ws-alpha/openrouter/qwen3-coder' })
+    expect(await measureRuns(m.e.db.payload, gatewayRequests, new Date())).toBe(1)
+    const rows = (
+      await m.e.db.payload.db.drizzle.execute(sql`
+        SELECT "model", "connection", "requests", "failed", "cost", "day" FROM "run_model_cost"
+        WHERE "run_id" = ${runId} ORDER BY "model"`)
+    ).rows
+    expect(rows).toMatchObject([
+      { model: 'claude-sonnet-5-5', connection: null, requests: '2', failed: '1', cost: '0.75' },
+      { model: 'qwen3-coder', connection: 'openrouter', requests: '1', failed: '0', cost: '1' },
+    ])
+    const sum = rows.reduce((total, r) => total + Number(r.cost), 0)
+    expect(sum).toBeCloseTo(Number((await row(runId))?.cost_usd))
+    expect(await measureRuns(m.e.db.payload, gatewayRequests, new Date(Date.now() + 2 * 60 * MINUTE))).toBe(1)
+    const kept = await m.e.db.payload.db.drizzle.execute(sql`SELECT 1 FROM "run_model_cost" WHERE "run_id" = ${runId}`)
+    expect(kept.rows).toHaveLength(2)
+  })
+
+  it('stores an unpriced model as null and leaves the run cost unmeasured', async () => {
+    const [runId = 0] = await claimOverMcp(SESSION)
+    await place(runId, 60, 30)
+    await log(agoMinutes(50), { cost: 0.5 })
+    await log(agoMinutes(45), { cost: null, model: 'greenpt-large' })
+    await measureRuns(m.e.db.payload, gatewayRequests, new Date())
+    const rows = (
+      await m.e.db.payload.db.drizzle.execute(
+        sql`SELECT "model", "cost" FROM "run_model_cost" WHERE "run_id" = ${runId} ORDER BY "model"`,
+      )
+    ).rows
+    expect(rows).toEqual([
+      { model: 'claude-sonnet-5-5', cost: '0.5' },
+      { model: 'greenpt-large', cost: null },
+    ])
+    expect((await row(runId))?.cost_usd).toBeNull()
   })
 
   it('splits one request over the two runs a session held at once', async () => {

@@ -181,6 +181,7 @@ export const BAUHERR_COLLECTIONS = [
   'repo_instruction_files',
   'request_drafts',
   'repositories',
+  'run_model_cost',
   'stage_runs',
   'ticket_relations',
   'ticket_sources',

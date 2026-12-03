@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { outsideCost } from '../cost-store'
 import { summarizeCost, type CostSummary } from './cost-view'
 import { summarize, type TimeSummary } from './insights'
+import { modelCostView, type ModelCostView } from './model-cost-view'
 import { ago, scope } from './sql'
 import { doneTickets } from './time-load'
 
@@ -17,6 +18,7 @@ export type InsightsView = {
   time: TimeSummary
   cost: CostSummary
   outside: number | null
+  models: ModelCostView
   autoAccepted: { total: number; sentBack: number }
 }
 
@@ -61,6 +63,7 @@ export const insightsPage = async (payload: Payload, filter: InsightsFilter): Pr
     time: summarize(tickets.map((ticket) => ticket.time)),
     cost: summarizeCost(tickets),
     outside,
+    models: await modelCostView(payload, { workspace, days, now, ...(product === undefined ? {} : { product }) }),
     autoAccepted: await autoAcceptedOf(payload, filter, product),
   }
 }
