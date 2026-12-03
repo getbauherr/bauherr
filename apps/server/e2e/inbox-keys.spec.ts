@@ -66,7 +66,7 @@ test('a click on a row opens the ticket', async ({ page }) => {
 
 test('/ focuses the composer of the ticket and the keys do nothing while typing', async ({ page }) => {
   await signIn(page)
-  await page.keyboard.press('Enter')
+  await rows(page).filter({ hasNotText: 'Session' }).first().getByRole('link').click()
   await expect(page).toHaveURL(/\/tickets\/\d+$/)
   const composer = page.locator('.aui-composer-input')
   await expect(composer).toBeVisible()
