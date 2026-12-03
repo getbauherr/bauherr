@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it } from 'bun:test'
 import { z } from 'zod'
 import { bootBlankPayload, forPayload, runSql, type MigrationDb } from './helpers/migration-db'
 
@@ -36,7 +36,7 @@ it('an install seeded at the oldest schema with a Connection survives every late
     sql`INSERT INTO connections (workspace_id, name, kind, config) SELECT id, 'LLM', 'llm-provider',
       '{"provider":"anthropic"}' FROM workspaces`,
   )
-  await expect(payload.db.migrate({ migrations: later.map(forPayload) })).resolves.not.toThrow()
+  await expect(payload.db.migrate({ migrations: later.map(forPayload) })).resolves.toBeUndefined()
   expect(await countOf(sql`SELECT count(*)::int AS n FROM payload_migrations`)).toBe(migrations.length)
   const cols = (
     await run(

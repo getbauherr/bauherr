@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { AGENT_INSTRUCTIONS, IDLE_PAUSE_MINUTES } from '../../src/core/run/mcp/instructions'
 
 describe('agent instructions on connect', () => {

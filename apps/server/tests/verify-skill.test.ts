@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 import { CHECKS_FIX } from '../src/core/gate'
 
 const skill = readFileSync(join(__dirname, '..', '..', '..', 'pack/skills/verify.md'), 'utf8').replace(/\s+/g, ' ')

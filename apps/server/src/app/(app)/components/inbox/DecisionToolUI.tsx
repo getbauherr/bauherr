@@ -8,6 +8,8 @@ import type { Pending } from './use-pending-decisions'
 
 export const PendingContext = createContext<Pending | null>(null)
 
+export const OwnAnswerContext = createContext<((text: string) => void) | undefined>(undefined)
+
 export const ProposalDoneContext = createContext<() => void>(() => undefined)
 
 type ProviderProps = { pending: Pending; onProposalDone: () => void; children: ReactNode }
@@ -22,7 +24,9 @@ export function PendingProvider({ pending, onProposalDone, children }: ProviderP
 
 function Rendered({ model }: { model: DecisionModel }) {
   const pending = useContext(PendingContext)
-  return pending ? <DecisionCard model={model} pending={pending} /> : null
+  const onOwn = useContext(OwnAnswerContext)
+  if (!pending) return null
+  return <DecisionCard model={model} pending={pending} onOwn={onOwn} />
 }
 
 export const DecisionToolUI = makeAssistantToolUI<DecisionModel, string>({

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { enterIssues } from '../../src/core/intake/enter'
 import { advance } from '../../src/core/engine'
 import { fold } from '../../src/core/lifecycle'

@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { gitAccess } from '../../src/jobs/runner/deps'
 import type { ConnectionInput } from '../../src/lib/connection'
 import { startGitHttp, type GitHttp } from './git-http'

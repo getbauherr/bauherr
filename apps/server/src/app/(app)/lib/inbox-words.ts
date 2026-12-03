@@ -49,3 +49,14 @@ export const RECEIPTS: Record<string, string> = {
   'drop-criteria': 'Criteria dropped',
   'retry-brief': 'Writing the Brief again',
 }
+
+export const CHOICE_DETAIL: Record<string, string> = {
+  approve: 'The factory starts building.',
+  'request-changes': 'The factory reworks the Brief with your comment.',
+  accept: 'The ticket moves on.',
+  'send-back': 'The factory reworks it with your comment.',
+  discard: 'The ticket is closed.',
+  'drop-criteria': 'The ticket goes on without the criteria you tick.',
+  'accept-anyway': 'The ticket moves on although a criterion is not met.',
+  'one-more-round': 'The factory reviews the patch once more.',
+}

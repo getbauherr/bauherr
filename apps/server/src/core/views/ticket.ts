@@ -21,6 +21,7 @@ import { questionPostedAt } from '../intake/posted'
 import { similarItems, type ItemHit } from '../mirror/search'
 import { decisionOf, unmetAccepted, type DecisionView } from './decision'
 import { positionsOf, type Positions } from './positions'
+import { refinementOf, type RefinementView } from '../refine/view'
 import { commentFilesOf, type CommentFile } from '../conversations/store'
 import { commentsOf, type RequestComment } from '../requests/comments'
 import { activityOf, type EventView } from './activity'
@@ -87,6 +88,7 @@ export type TicketView = {
   runs: RunView[]
   proofs: ProofGroup[]
   mockups: AttachmentView[]
+  refinement: RefinementView
   commentFiles: CommentFile[]
   comments: RequestComment[]
   noMockup: boolean
@@ -278,6 +280,7 @@ export const ticket = async (payload: Payload, filter: TicketFilter): Promise<Ti
     runs,
     proofs: await loadProofs(payload, stored.id),
     mockups,
+    refinement: refinementOf(events),
     commentFiles: await commentFilesOf(payload, stored.id),
     comments: await commentsOf(payload, stored.id, events),
     noMockup: lacksMockup(stored.record, mockups),

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { rangeFigures } from '../../src/core/insights/figures'
 import { rangeReport } from '../../src/core/insights/report'
 import { openCoreDb, type CoreDb } from './db'
@@ -133,7 +133,7 @@ describe('the report of a range', () => {
     await seedTicket(db, { doneAt: ago(94), rounds: 6 })
     for (const days of [107, 106]) await seedTicket(db, { doneAt: ago(days), rounds: 1 })
     const report = await rangeReport(db.payload, { ...filter(), range: week })
-    expect(report.farOff.tickets).toEqual([
+    expect<unknown>(report.farOff.tickets).toEqual([
       expect.objectContaining({ metric: 'verifyRounds', value: 6, limit: 2 }),
     ])
     expect(report.farOff.figures).toContain('ticketsAccepted')

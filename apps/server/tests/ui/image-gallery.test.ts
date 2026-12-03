@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import axe from 'axe-core'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { ImageGallery } from '../../src/app/(app)/components/ticket/ImageGallery'
 import { swipeStep } from '../../src/app/(app)/components/ticket/ImageViewer'
 

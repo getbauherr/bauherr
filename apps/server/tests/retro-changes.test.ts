@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { applyChange, applyKept, undecidedCount } from '../src/core/retro/changes'
 import { parseReply } from '../src/core/retro/prompt'
 import type { Outcome } from '../src/core/retro/schema'

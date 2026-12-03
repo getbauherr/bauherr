@@ -1,6 +1,6 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'bun:test'
 import { DISCLOSURE } from '../../src/core/forge/disclosure'
 import { runEffects } from '../../src/core/effects'
 import type { AdvanceDeps } from '../../src/core/engine'

@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it } from 'bun:test'
 import { runPage } from '../../src/core/views/run'
 import { ticket } from '../../src/core/views/ticket'
 import { openViews, seed, type Seeded } from './views-harness'

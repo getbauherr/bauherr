@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { decisionOf } from '../../src/app/(app)/lib/inbox-decision'
 import { threadOf } from '../../src/app/(app)/lib/inbox-thread'
 import { cardOf, need, criterion, refsOf, source, sourceOf } from '../helpers/ticket-source'
@@ -22,18 +22,25 @@ const textOf = (message: { content: unknown }): string =>
 
 describe('thread of a ticket', () => {
   it('omits what you decided before when the owner decided nothing', () => {
-    const thread = threadOf(sourceOf(null, { events: [event(1, 'factory', 'Approved by rule')] }), refsOf())
+    const view = sourceOf(null, { events: [event(1, 'factory', 'Approved by rule')] })
+    const thread = threadOf(view, refsOf(), [], 'brief')
     expect(thread.messages.map((m) => m.id)).toEqual(['status-126'])
     expect(thread.decision).toBeNull()
   })
 
   it('lists owner decisions as you and puts the pending decision last', () => {
     const view = sourceOf(brief, { events: [event(1, 'owner', 'The owner approved the Brief')] })
-    const thread = threadOf(view, refsOf())
+    const thread = threadOf(view, refsOf(), [], 'brief')
     expect(textOf(thread.messages[0])).toContain('What you decided before')
     expect(textOf(thread.messages[0])).toContain('You approved the Brief')
     expect(thread.messages.at(-1)?.id).toBe(`ask-${thread.decision?.key}`)
-    expect(thread.suggestions.length).toBeGreaterThan(0)
+  })
+
+  it('suggests a question for a card and none beside a Brief, whose chat asks its own', () => {
+    expect(threadOf(sourceOf(brief), refsOf(), [], 'brief').suggestions).toEqual([])
+    const card = cardOf('result', 'ready', ['accept', 'send-back'])
+    const result = threadOf(sourceOf(card, { stage: 'verify' }), refsOf(), [], 'result')
+    expect(result.suggestions.length).toBeGreaterThan(0)
   })
 
   it('lists a Result the factory accepted apart from what the owner decided', () => {
@@ -42,7 +49,7 @@ describe('thread of a ticket', () => {
       type: 'result.accepted' as const,
     }
     const events = [event(1, 'owner', 'The owner approved the Brief'), accepted]
-    const thread = threadOf(sourceOf(null, { events }), refsOf())
+    const thread = threadOf(sourceOf(null, { events }), refsOf(), [], 'brief')
     expect(thread.messages.map((m) => m.id)).toEqual(['decided-126', 'factory-126', 'status-126'])
     expect(textOf(thread.messages[0])).not.toContain('Accepted by the factory')
     expect(textOf(thread.messages[1])).toContain('Accepted by the factory: two-way, 4/4 met, send-back 6 %')
@@ -50,16 +57,27 @@ describe('thread of a ticket', () => {
 
   it('links every #ref to its ticket page', () => {
     const view = sourceOf(null, { events: [event(1, 'owner', 'The owner moved #12 ahead of #99')] })
-    const text = textOf(threadOf(view, refsOf({ recordId: 7, number: 12 })).messages[0])
+    const text = textOf(threadOf(view, refsOf({ recordId: 7, number: 12 }), [], 'brief').messages[0])
     expect(text).toContain('[`#12`](/tickets/7)')
     expect(text).toContain('#99')
     expect(text).not.toContain('(/tickets/99)')
   })
 
-  it('shows comments of the owner as your messages', () => {
+  it('shows comments of the owner as your messages, before the current status', () => {
     const comments = [{ id: 5, at: '', author: 'Me', role: 'bauherr' as const, text: 'Please check c3', files: [] }]
-    const roles = threadOf(sourceOf(null, { comments }), refsOf()).messages.map((m) => m.role)
-    expect(roles).toEqual(['assistant', 'user'])
+    const ids = threadOf(sourceOf(null, { comments }), refsOf(), [], 'brief').messages.map((m) => m.id)
+    expect(ids).toEqual(['comment-5', 'status-126'])
+  })
+
+  it('offers no Retry on a failed refinement once the ticket is closed', () => {
+    const from = { kind: 'answer' as const, ref: 'c6', text: 'Yes: required', decisionId: 'd3' }
+    const failed = [{ id: 9, at: '2026-12-02T15:03:52Z', from, reason: 'no gateway' }]
+    const refinement = { turns: [], failed, topics: null, marks: [], changes: [], pins: [] }
+    const view = sourceOf(null, { refinement, closedAs: 'discarded' })
+    const [card, status] = threadOf(view, refsOf(), [], 'brief').messages
+    const [part] = card.content as readonly { args?: unknown }[]
+    expect(part?.args).toMatchObject({ id: 9, closed: true })
+    expect(textOf(status)).toBe('Discarded. Nothing needs you right now.')
   })
 })
 

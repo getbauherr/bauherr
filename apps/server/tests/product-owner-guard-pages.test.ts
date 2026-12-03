@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
 import { BAUHERR_PAGES, OPEN_PAGES, PO_PAGES } from './helpers/guard-lists'
 import {
   APP,
@@ -9,10 +9,12 @@ import {
   session,
   setupGuard,
   teardownGuard,
+  nextHeadersMock,
+  rejectionOf,
 } from './helpers/product-owner-guard'
 
-vi.mock('next/headers', async () => (await import('./helpers/product-owner-guard')).nextHeadersMock())
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
+void mock.module('next/headers', () => nextHeadersMock())
+void mock.module('next/cache', () => ({ revalidatePath: mock(), revalidateTag: mock() }))
 
 let guard: Guard
 let productOwnerCookie: string
@@ -70,7 +72,7 @@ describe('pages', () => {
     const requests = await pageModules[`${APP}(app)/(shell)/requests/page.tsx`]()
     await expect(requests.default({})).resolves.toBeTruthy()
     const one = await pageModules[`${APP}(app)/(shell)/requests/[id]/page.tsx`]()
-    await expect(one.default({ params: Promise.resolve({ id: '999999' }) })).rejects.toSatisfy(notFound)
+    expect(await rejectionOf(one.default({ params: Promise.resolve({ id: '999999' }) }))).toSatisfy(notFound)
   })
 
   it('the Products of an account are only the assigned ones, none without an assignment', async () => {
@@ -83,7 +85,7 @@ describe('pages', () => {
   it('a Bauherr gets a 404 on one request, and the Requests page lists their workspace', async () => {
     session.cookie = bauherrCookie
     const one = await pageModules[`${APP}(app)/(shell)/requests/[id]/page.tsx`]()
-    await expect(one.default({ params: Promise.resolve({ id: '1' }) })).rejects.toSatisfy(notFound)
+    expect(await rejectionOf(one.default({ params: Promise.resolve({ id: '1' }) }))).toSatisfy(notFound)
     const requests = await pageModules[`${APP}(app)/(shell)/requests/page.tsx`]()
     await expect(requests.default({})).resolves.toBeTruthy()
     session.cookie = productOwnerCookie

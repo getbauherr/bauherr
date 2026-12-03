@@ -5,11 +5,11 @@ import type { AddressInfo } from 'node:net';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { cloneRepo, commitAndPush, git, mergeBase, patchId } from '../src/clone.js';
 import { makeBareRepo } from './helpers.js';
 
-await test('clone, commit, push to local bare repo; token not persisted; cleanup', async () => {
+test('clone, commit, push to local bare repo; token not persisted; cleanup', async () => {
   const base = makeBareRepo();
   const c = await cloneRepo({
     baseUrl: base,
@@ -35,7 +35,7 @@ await test('clone, commit, push to local bare repo; token not persisted; cleanup
   assert.ok(!existsSync(c.dir));
 });
 
-await test('checkout of an existing branch pushes to that same branch', async () => {
+test('checkout of an existing branch pushes to that same branch', async () => {
   const base = makeBareRepo();
   const bare = base.replace('file://', '') + '/o/n.git';
   const first = await cloneRepo({
@@ -70,7 +70,7 @@ await test('checkout of an existing branch pushes to that same branch', async ()
   }
 });
 
-await test('clone auth: x-access-token by default, the given user (GitLab oauth2) otherwise', async () => {
+test('clone auth: x-access-token by default, the given user (GitLab oauth2) otherwise', async () => {
   const header = async (user?: string) => {
     const c = await cloneRepo({
       baseUrl: makeBareRepo(),
@@ -131,7 +131,7 @@ async function mrFixture() {
 const MERGE_BASE_CASE =
   'mergeBase: up to date, clean (fast-forward push) and conflict; patch-id survives a clean merge';
 
-await test(MERGE_BASE_CASE, async () => {
+test(MERGE_BASE_CASE, async () => {
   const { bare, moveMain, open } = await mrFixture();
   const c = await open();
   try {
@@ -152,7 +152,7 @@ await test(MERGE_BASE_CASE, async () => {
   }
 });
 
-await test('mergeBase: a conflict leaves the merge in progress until it is resolved', async () => {
+test('mergeBase: a conflict leaves the merge in progress until it is resolved', async () => {
   const { moveMain, open } = await mrFixture();
   const c = await open();
   try {
@@ -172,7 +172,7 @@ const filesUnder = (dir: string): string[] =>
     e.isDirectory() ? filesUnder(join(dir, e.name)) : [join(dir, e.name)],
   );
 
-await test('planted git config, hooks and global config run no code and reach no token', async () => {
+test('planted git config, hooks and global config run no code and reach no token', async () => {
   const base = makeBareRepo();
   const bare = base.replace('file://', '') + '/o/n.git';
   const c = await cloneRepo({ baseUrl: base, repo: 'o/n', defaultBranch: 'main', token: 'SECRET-TOKEN', branch: 'b' });
@@ -203,7 +203,7 @@ await test('planted git config, hooks and global config run no code and reach no
   }
 });
 
-await test('local git calls carry no token in config or environment', async () => {
+test('local git calls carry no token in config or environment', async () => {
   const c = await cloneRepo({ baseUrl: makeBareRepo(), repo: 'o/n', defaultBranch: 'main', token: 'T', branch: 'b' });
   try {
     assert.ok(!(await git(c.dir, c.env, 'config', '--list')).includes('extraheader'));
@@ -215,7 +215,7 @@ await test('local git calls carry no token in config or environment', async () =
   }
 });
 
-await test('a network call sends the token as the authorization header', async () => {
+test('a network call sends the token as the authorization header', async () => {
   const seen: (string | undefined)[] = [];
   const server = createServer((req, res) => {
     seen.push(req.headers.authorization);

@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test'
 import { insertEdge } from '../../src/core/relations/store'
 import { appendEvent, readRecord, setProjection } from '../../src/core/record/store'
 import { board } from '../../src/core/views/board'
@@ -28,7 +28,7 @@ describe('board', () => {
     const { stages, parked } = await view()
     const n = s.names
     const rows = (cards: typeof stages.intake) => cards.map((c) => [c.recordId, c.status, c.state])
-    expect(rows(stages.intake)).toEqual(
+    expect<unknown>(rows(stages.intake)).toEqual(
       expect.arrayContaining([
         [n.intakeQueued, 'queued', 'agents'],
         [n.intakeWorking, 'triaging', 'agents'],
@@ -38,17 +38,17 @@ describe('board', () => {
       ]),
     )
     expect(stages.intake).toHaveLength(5)
-    expect(rows(stages.brief)).toEqual(
+    expect<unknown>(rows(stages.brief)).toEqual(
       expect.arrayContaining([
         [n.briefQueued, 'queued', 'agents'],
         [n.briefCard, 'brief-needs-approval', 'owner'],
       ]),
     )
     expect(stages.brief).toHaveLength(2)
-    expect(rows(stages.build)).toEqual(
+    expect<unknown>(rows(stages.build)).toEqual(
       expect.arrayContaining([[n.building, 'queued', 'agents'], [n.verifyRounds, 'verify-rounds', 'stuck']]),
     )
-    expect(rows(stages.verify)).toEqual(
+    expect<unknown>(rows(stages.verify)).toEqual(
       expect.arrayContaining([
         [n.waitingChecks, 'waiting-for-checks', 'others'],
         [n.reviewing, 'reviewing', 'agents'],
@@ -56,7 +56,7 @@ describe('board', () => {
       ]),
     )
     expect(rows(stages.ship)).toEqual([[n.resultCard, 'result-ready', 'owner']])
-    expect(rows(stages.done)).toEqual(
+    expect<unknown>(rows(stages.done)).toEqual(
       expect.arrayContaining([[n.accepted, 'accepted', 'none'], [n.closed, 'closed', 'none']]),
     )
     expect(ids(parked)).toEqual([n.parked])
@@ -167,7 +167,7 @@ describe('query counts with 200 more open tickets', () => {
   beforeAll(crowd, 120_000)
 
   const count = async (work: () => Promise<unknown>): Promise<number> => {
-    const execute = vi.spyOn(s.e.db.payload.db.drizzle, 'execute')
+    const execute = spyOn(s.e.db.payload.db.drizzle, 'execute')
     await work()
     const calls = execute.mock.calls.length
     execute.mockRestore()

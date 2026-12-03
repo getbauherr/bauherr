@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { archive, restore } from '../../src/core/archive'
 import { decide, InvalidDecision, NotAllowedToDecide } from '../../src/core/decide'
 import { ticket } from '../../src/core/views/ticket'

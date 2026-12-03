@@ -58,6 +58,11 @@ const LABELS: Labels = {
   'brief.approved': (e) => (e.data.by === 'owner' ? 'The owner approved the Brief' : 'The Brief was approved by rule'),
   'brief.changes-requested': (e) => `The owner asked for changes to the Brief: ${e.data.note}`,
   'brief.discarded': () => 'The Brief was discarded and the ticket closed',
+  'brief.refined': (e) =>
+    e.data.changes.length === 0
+      ? `The factory refined the Brief with the owner: ${e.data.reply}`
+      : `The factory refined the Brief (${e.data.changes.join(', ')}): ${e.data.reply}`,
+  'brief.refine-failed': (e) => `The factory could not refine the Brief after the owner's answer: ${e.data.reason}`,
   'build.submitted': (e) => `A patch was submitted as pull request #${e.data.pr}`,
   'build.already-done': (e) => `The builder found the work already done by ${e.data.by}`,
   'ticket.done-elsewhere': () => 'The owner closed the ticket as done by other work',
@@ -85,7 +90,8 @@ const LABELS: Labels = {
   'request.commented': (e) => commentLabel(e.data),
   'run.comments.delivered': (e) =>
     `${e.data.count === 1 ? 'A new comment was' : `${e.data.count} new comments were`} handed to the agent`,
-  'ticket.closed': (e) => CLOSED_LABELS[e.data.reason],
+  'ticket.closed': (e) =>
+    e.data.note === undefined ? CLOSED_LABELS[e.data.reason] : `${CLOSED_LABELS[e.data.reason]}: ${e.data.note}`,
   'ticket.restored': () => 'The ticket was restored and its stage runs again',
   'ticket.blocked': (e) => (e.data.reason === null ? 'The ticket is unblocked' : `Build waits: ${e.data.reason}`),
   'criteria.dropped': (e) =>

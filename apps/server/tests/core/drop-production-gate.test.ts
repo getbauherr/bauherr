@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { z } from 'zod'
 import * as migration from '../../src/migrations/20261125_120000_drop_production_gate'
 import { forPayload } from '../helpers/migration-db'

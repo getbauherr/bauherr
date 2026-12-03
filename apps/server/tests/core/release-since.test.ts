@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { editItem, readNotes, UNRELEASED, writeNotesFor } from '../../src/core/releases/notes-store'
 import { releasePanel } from '../../src/core/releases/panel'
 import { releasesPage } from '../../src/core/releases/view'
@@ -160,7 +160,7 @@ describe('release since the last real release', () => {
     const first = await start(r)
     deployed(s)
     const stopped = await advance(r, first.id)
-    expect(states(stopped)).toEqual(expect.arrayContaining(['publish:done', 'tell:failed']))
+    expect<unknown>(states(stopped)).toEqual(expect.arrayContaining(['publish:done', 'tell:failed']))
     return { s, r, id: first.id }
   }
 

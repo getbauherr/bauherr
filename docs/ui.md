@@ -20,9 +20,9 @@ A Product owner gets a smaller shell: Requests only.
 
 1. **Connect a project**: add a repository to a Product and switch it on. See Connect a project below.
 2. **Intake**: code selects the issue. The factory may ask the reporter one numbered round of questions.
-3. **Approve the Brief**: a ticket that needs you shows the Brief card. Approve it, request changes or discard it. A low-risk Brief is approved by the risk rule and never reaches you.
+3. **Approve the Brief**: a ticket that needs you opens on its Brief tab. Answer the factory's questions one at a time, then approve the Brief, send it back or discard it. A low-risk Brief is approved by the risk rule and never reaches you.
 4. **Build and Verify**: agents build, then a reviewer and a verifier check the patch. You are not asked.
-5. **Accept the Result**: the Result card shows before and after pictures and proof per criterion. Accept it, or send it back with a note. A Product may let the factory accept low-risk Results itself, see [Auto-accept](auto-accept.md).
+5. **Accept the Result**: the Result tab shows before and after pictures and proof per criterion. Accept it, or send it back with a note. A Product may let the factory accept low-risk Results itself, see [Auto-accept](auto-accept.md).
 6. **Done**: the ticket closes. Production approval is a switch per Product.
 
 ## Pages
@@ -30,10 +30,10 @@ A Product owner gets a smaller shell: Requests only.
 | Path | What you do |
 |---|---|
 | `/` | See the Factory view: tickets by stage, filters, holds and loops. |
-| `/inbox` | Decide what waits for you, as a conversation with the factory. Keys: `j`/`k` move, `/` writes. |
+| `/inbox` | See what waits for you, one row per ticket, each linking to the tab that waits. Keys: `j`/`k` move, `Enter` opens. |
 | `/requests` | Follow the requests of one Product, chosen with the switcher by the title. See [Requests](requests.md). |
 | `/requests/<id>` | Read one request: whose turn it is, then its story. |
-| `/tickets/<id>` | Decide one ticket. Tabs Now, Brief, Result and Activity. |
+| `/tickets/<id>` | Decide one ticket. Tabs Brief, Result and Activity; it opens on the one that waits on you. Drop it from the header. |
 | `/memory` | Edit the factory, workspace or product document. `/memory/retro` starts a Retro. |
 | `/releases` | See what is live and ready to release, write the release notes, and release the next version with one button. A release covers everything merged since the last real release; its notes are written when you press the button. Before the repository was read, the page shows the last readiness check, its error and, for an Admin, Check now. |
 | `/insights` | Read time per stage and cost. Choose 7, 30 or 90 days. |
@@ -56,25 +56,28 @@ The page refreshes from the database on its own.
 
 ## Inbox
 
-A list on the left, one conversation on the right. Each decision is one card with an Undo toast, and the composer steers the factory. See [Deciding in the Inbox](inbox.md).
+A list of what waits on you: ticket number, title, what waits (Brief, Result, Question or Failed), Product and age. A row opens the ticket on the tab that waits. See [Deciding in the Inbox](inbox.md).
 
 ## Ticket page
 
-The header shows the title, the status and the six stages with the current one marked. The Now tab holds the card that waits for you and a comment box. The side column shows the source issue, time and cost, and the verdict.
+The header stays in view. It shows the title and the stage path with the current stage marked. Top right on every tab are the links to the issue and the pull request, and Drop ticket while the ticket is open and before Ship. A state chip stands next to the title only while nothing waits. The tabs are Brief, Result and Activity; the one that waits on you carries "Waits on you" and the ticket opens on it.
+
+- **Brief** and **Result**: the document on the left and the factory chat on the right. The chat holds the card that waits for you and a composer. Chips in the chat scroll to the part they name. Mockups and screenshots are thumbnails that open in a modal.
+- **Activity**: what the factory is doing now, the source issue, Product, relations, time and cost, the verdict, review findings, similar tickets, the events and, for an archived ticket, Restore.
 
 ### The three cards
 
 Each card has the ask in one sentence, the reason you are asked, options and a free comment. The factory acts on the option you choose, not on the comment text.
 
-- **Brief**: Approve Brief, Request changes or Discard. It shows the goal, open decisions with a recommended option, the criteria, the risk and, for a visible change, mockups.
-- **Result**: Accept or Send back with note. It shows before and after per mockup screen, criteria with proof and what was not verified.
+- **Brief**: the factory asks one question at a time and refines the Brief after each answer. Then you approve or send it back.
+- **Result**: Accept or Send back with a note. It shows before and after, criteria with proof and what was not verified.
 - **Question**: what the factory cannot settle, for example failed runs, used-up verify rounds, a silent reporter or a deploy that did not finish. The options are in the card.
 
 ### Other actions
 
 - **Back to Brief** returns a ticket in Build or Verify to Brief with a note.
 - A ticket that others are **part of** is an epic. Its Result card waits until every part is Done or closed.
-- **Archive** hides a ticket before Ship, releases its run and closes the issue as not planned. **Restore** reverses it.
+- **Drop ticket** ends a ticket before Ship: Archive (**Restore** reverses it) or Discard. Both close the issue as not planned.
 - A note you give with a decision is kept as a memory.
 
 ## Connect a project

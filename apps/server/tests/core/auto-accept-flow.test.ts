@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'bun:test'
 import { decide } from '../../src/core/decide'
 import { advance } from '../../src/core/engine'
 import type { AppEvent } from '../../src/core/events'

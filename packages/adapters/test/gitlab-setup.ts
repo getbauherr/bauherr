@@ -4,7 +4,7 @@ import type { Wire } from '../src/wire.js';
 import { bodyOf, json, urlOf } from './helpers.js';
 
 export const fx = (name: string): unknown =>
-  JSON.parse(readFileSync(new URL(`../../test/fixtures/gitlab/${name}.json`, import.meta.url), 'utf8'));
+  JSON.parse(readFileSync(new URL(`./fixtures/gitlab/${name}.json`, import.meta.url), 'utf8'));
 export const fxObject = (name: string): Wire => fx(name) as Wire;
 export const API = 'https://gitlab.test/api/v4';
 export const P = '/projects/g%2Fp';

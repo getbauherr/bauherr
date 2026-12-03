@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { email } from './user'
-import { openFromInbox } from './inbox'
+import { openTicket as open } from './inbox'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
 const REFERENCED = 'Brief with a decision for the tabs'
@@ -18,7 +18,7 @@ const signIn = async (page: Page) => {
 }
 
 const openTicket = async (page: Page, title: string) => {
-  await openFromInbox(page, title)
+  await open(page, title)
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
 }
 
@@ -64,6 +64,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 800 
       await page.getByRole('heading', { level: 1 }).locator('xpath=preceding-sibling::a[1]').click()
       await expectBox(page)
       await openTicket(page, 'Build with reported steps')
+      await page.goto(`${new URL(page.url()).pathname}?tab=activity`)
       await page.getByRole('link', { name: /^Run \d+/ }).first().click()
       await expect(page.getByRole('heading', { level: 1, name: /^Run \d+$/ })).toBeVisible()
       await page.getByRole('main').getByRole('link', { name: /^#\d+$/ }).first().click()
@@ -73,6 +74,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 800 
     test('a finding and a note name a ticket as a link that opens the box', async ({ page }) => {
       await signIn(page)
       await openTicket(page, 'Result to read')
+      await page.goto(`${new URL(page.url()).pathname}?tab=activity`)
       const named = new RegExp(`^#\\d+ ${LINKED}$`)
       const finding = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Review findings' }) })
       await finding.getByRole('link', { name: named }).first().click()

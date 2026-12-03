@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { gate, reviewGate, UNPROVEN_FIX, type GateFacts } from '../../src/core/gate'
 import type { Finding } from '../../src/core/record/schema'
 import type { ReviewResult } from '../../src/core/review-result'
@@ -258,20 +258,21 @@ describe('the before and after pairs', () => {
   it('refuses a screen that only has a pair at 390 px', () => {
     const phone = [shot('before', 'List', 390), shot('after', 'List', 390)]
     const found = messages({ shots: [...phone, ...both('Detail')] })
-    expect(found).toEqual([expect.stringContaining('Screen "List": attach a before and an after at 1280 px')])
+    expect<unknown>(found).toEqual([expect.stringContaining('Screen "List": attach a before and an after at 1280 px')])
   })
 
   it('names a missing before', () => {
     const found = messages({ shots: [shot('after', 'List'), ...both('Detail')] })
-    expect(found).toEqual([expect.stringContaining('Screen "List" has no before picture at width 1280')])
+    expect<unknown>(found).toEqual([expect.stringContaining('Screen "List" has no before picture at width 1280')])
   })
 
   it('refuses another width and an after that is not the head', () => {
     const wide = [shot('before', 'List', 390), shot('after', 'List')]
     const found = messages({ shots: [...wide, ...both('Detail')] })
-    expect(found).toEqual([expect.stringContaining('width 1280'), expect.stringContaining('width 390')])
+    expect<unknown>(found).toEqual([expect.stringContaining('width 1280'), expect.stringContaining('width 390')])
     const old = [shot('before', 'List'), shot('after', 'List', 1280, 'h0')]
-    expect(messages({ shots: [...old, ...both('Detail')] })).toEqual([expect.stringContaining('pull request head')])
+    const stale = messages({ shots: [...old, ...both('Detail')] })
+    expect<unknown>(stale).toEqual([expect.stringContaining('pull request head')])
   })
 
   it('does not check a ticket that is not visible, or a verdict that is not a pass', () => {

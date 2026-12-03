@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { execute } from '../src/execute.js';
 import { handOver, startStubGateway } from './helpers.js';
 
@@ -24,7 +24,7 @@ const options = () => {
   };
 };
 
-void test('execute reports the cost of a finished agent', TIMEOUT, async () => {
+test('execute reports the cost of a finished agent', TIMEOUT, async () => {
   const gw = await startStubGateway('I am done.');
   const done = await execute({ ...options(), gatewayUrl: gw.url, gatewayKey: 'K' });
   await gw.close();
@@ -32,14 +32,14 @@ void test('execute reports the cost of a finished agent', TIMEOUT, async () => {
   assert.ok(done.ok && done.costUsd >= 0);
 });
 
-void test('execute turns a budget stop into a failure with a reason', TIMEOUT, async () => {
+test('execute turns a budget stop into a failure with a reason', TIMEOUT, async () => {
   const gw = await startStubGateway('x', 0, true);
   const stopped = await execute({ ...options(), gatewayUrl: gw.url, gatewayKey: 'K' });
   await gw.close();
   assert.deepEqual(stopped, { ok: false, reason: 'the Workspace budget is exhausted' });
 });
 
-void test('execute turns a timeout into a failure with a reason', TIMEOUT, async () => {
+test('execute turns a timeout into a failure with a reason', TIMEOUT, async () => {
   const gw = await startStubGateway('I am done.');
   const slow = await execute({ ...options(), gatewayUrl: gw.url, gatewayKey: 'K', timeoutMs: 1 });
   await gw.close();

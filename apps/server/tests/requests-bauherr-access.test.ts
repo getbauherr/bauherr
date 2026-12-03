@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test'
 import { createRecord } from '../src/core/record/store'
 import { source } from './core/fixtures'
 import { jar } from './helpers/cookie-jar'
@@ -12,10 +12,11 @@ import {
   session,
   setupGuard,
   teardownGuard,
+  nextHeadersMock,
 } from './helpers/product-owner-guard'
 
-vi.mock('next/headers', async () => (await import('./helpers/product-owner-guard')).nextHeadersMock())
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
+void mock.module('next/headers', () => nextHeadersMock())
+void mock.module('next/cache', () => ({ revalidatePath: mock(), revalidateTag: mock() }))
 
 type Handler = (r: Request, c: unknown) => Promise<Response>
 

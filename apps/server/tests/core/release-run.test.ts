@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { releasePanel } from '../../src/core/releases/panel'
 import { ReleaseRefused } from '../../src/core/releases/run'
 import { releaseHarness } from './release-harness'

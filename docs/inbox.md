@@ -1,20 +1,43 @@
 # Deciding in the Inbox
 
-The Inbox at `/inbox` is where you decide what waits for you. It is a list on the left and one conversation per ticket on the right.
+The Inbox at `/inbox` lists what waits for you. Decisions are made on the ticket page, in the chat next to the document.
 
 ## The list
 
-The list groups tickets by who has to act: Waiting on you, Failed, Working, Waiting on others and Decided. Decided shows the last 7 days, and only the latest five until you press Show more.
+One row per ticket that waits on you: number, title, what waits (Brief, Result, Question or Failed), Product and age. Nothing else is listed: no working tickets, no decided ones. A row opens the ticket on the tab that waits.
 
-The first waiting ticket is open. The selection is `?t=<id>` in the address. `j` and `k` move, `/` writes to the factory. The badge on the sidebar counts what waits on you.
+`j` and `k` move, `Enter` opens, `/` writes to the factory on a ticket page. The badge on the sidebar counts the rows. Long lists load fifty rows at a time.
 
 ## One decision
 
-The conversation shows the ticket's thread, what you decided before and the pending decision as a card. The card has the question, one reason, one Recommended action and the other options. Every `#ref` links to its ticket.
+A ticket opens on the tab that waits on you, tagged "Waits on you". The chat on the right shows what you decided before and the pending decision as a card: the question, one reason, the Recommended option preselected, the other options and Your own answer. Every `#ref` links to its ticket.
 
-- **One primary action**: the Recommended one. The others are quieter.
-- **Undo, not confirmation**: pressing an action shows a receipt and a toast with Undo for six seconds. The decision is written when the toast runs out or when you leave the ticket. Undo writes nothing.
-- **Next**: the next waiting ticket opens after the decision.
+- **Answer**: sends the chosen option. The recommended one is preselected.
+- **Undo, not confirmation**: pressing Answer shows a receipt and a toast with Undo for six seconds. The decision is written when the toast runs out or when you leave the ticket. Undo writes nothing.
+- **Your own answer**: on a final card (approve the Brief, accept the Result) it goes to the factory as your message through the steering turn and decides nothing. The card stays open.
+
+## A Brief with questions
+
+The Brief tab shows the Brief as a document on the left and the factory chat on the right. The Brief reads Goal, Mockups, Flow, Criteria, Plan, Risk, Out of scope and, folded, Shape. The header stays in view.
+
+- **One question at a time**: each question names the Brief part it is About as a chip and says why it matters. The counter names the open topics. The chip scrolls the document to that part and highlights it; so does a new question when it arrives.
+- **Options**: the recommended one is preselected, and the last row is Your own answer. The quiet link Approve as it is approves the Brief with the recommended answers.
+- **Answer**: stores your answer at once and the factory reacts to it. A reply line says what changed, the Brief on the left is updated, and the next question follows. The document marks what the latest answer changed or added, and strikes through what it removed, for that turn only.
+- **A failed turn** keeps your answer. The chat says the factory could not refine the Brief and offers Retry; the other questions go on meanwhile.
+- **A big change**: when an answer changes the ticket fundamentally, the factory writes the Brief again.
+- **When nothing is open** the chat says "Nothing open. Since the first draft: ..." and lists the changes. It offers Approve Brief (recommended), Send back and Your own answer. Approving has the same six seconds of Undo.
+- **Mockups** are thumbnails of equal height, side by side. A click opens the picture in a modal with previous and next; Esc closes it. An HTML mockup runs in a frame without scripts and without network access. Click a part of it in the modal and write a comment: it goes to the factory as your message, marked "Mockup, pin N", and the factory may answer with a new version of the mockup. A Connection's setting "Writes visual mockups" (default Yes) switches that off.
+- On a phone the chat sits below the Brief and a bar jumps to the open question.
+
+## Dropping a ticket
+
+Drop ticket sits in the header of every tab while the ticket is open and before Ship. It offers Archive, which is recommended and can be restored on the Activity tab, or Discard, which closes the issue as not planned. An optional reason is kept on the ticket. You do not have to answer the Brief's questions first.
+
+## A Result
+
+The Result tab shows the Result as a document on the left and the factory chat on the right: the summary, each criterion on one line, before and after pictures as thumbnails of equal height (a click opens them in the same modal), what was not verified. A question or reply names the criterion it is about as a chip that scrolls to it and opens it. A criterion opens to its proof; Not met criteria and the criterion a question is about start open. Output proof is a terminal panel cut to its last eight lines with Show all.
+
+Questions of the verifier come one at a time in the chat. The final card offers Accept (recommended), Send back and Your own answer.
 
 ## Ending a criteria loop
 
@@ -31,7 +54,7 @@ Dropping after the verify rounds are used up sends the ticket back to Verify onc
 The composer is always there. Type what you want, for example "Drop c3 and c4, no new Brief".
 
 1. The factory reads the ticket and proposes one action, shown as the same receipt with Undo.
-2. Nothing happens until the six seconds pass or you leave the ticket. The factory only proposes what the buttons already offer.
+2. Nothing happens until the six seconds pass or you leave the ticket. The factory only proposes what the options already offer.
 3. A question gets a plain answer and no action.
 4. An action that does not fit, such as dropping every criterion, is refused in the thread.
 

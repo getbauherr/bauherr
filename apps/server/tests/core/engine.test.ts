@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { advance, MAX_ADVANCE_STEPS } from '../../src/core/engine'
 import { defineModule } from '../../src/core/module'
 import { patchRecord, readRecord } from '../../src/core/record/store'

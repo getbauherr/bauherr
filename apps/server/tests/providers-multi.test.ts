@@ -3,14 +3,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, mock, spyOn } from 'bun:test'
+import { stubGlobal, unstubAllGlobals } from './helpers/stubs'
 import { z } from 'zod'
 import { migrationUp } from './helpers/migration-db'
 import { createTestDb, type TestDb } from './helpers/test-db'
 
-const renderFail = vi.hoisted(() => ({ on: false }))
-vi.mock('../src/lib/gateway', async (orig) => {
-  const actual = await orig<typeof import('../src/lib/gateway')>()
+const renderFail = { on: false }
+const actual = { ...(await import('../src/lib/gateway')) }
+void mock.module('../src/lib/gateway', () => {
   return {
     ...actual,
     renderModels: (...a: Parameters<typeof actual.renderModels>) =>
@@ -48,14 +49,14 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  vi.unstubAllGlobals()
+  unstubAllGlobals()
   await payload?.destroy()
   await testDb?.drop(payload)
 })
 
 it('two Connections of one Workspace render two entries and files; deleting one leaves the other', async () => {
   const w = await ws('multi')
-  vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ resources: [] }) }))
+  stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ resources: [] }) }))
   process.env.GATEWAY_ADMIN_URL = 'http://gw.invalid'
   try {
     await conn(w, 'anthropic')
@@ -215,8 +216,8 @@ it(
     await q(sql`ALTER TABLE connections DROP COLUMN slug`)
     const cfgPath = join(dir, 'config.yaml')
     const before = readFileSync(cfgPath)
-    const error = vi.spyOn(payload.logger, 'error').mockImplementation(() => undefined)
-    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ resources: [] }) }))
+    const error = spyOn(payload.logger, 'error').mockImplementation(() => undefined)
+    stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ resources: [] }) }))
     process.env.GATEWAY_ADMIN_URL = 'http://gw.invalid'
     renderFail.on = true
     const up = migrationUp(await import('../src/migrations/20261102_150144_connection_slugs'))
@@ -228,7 +229,7 @@ it(
     } finally {
       renderFail.on = false
       delete process.env.GATEWAY_ADMIN_URL
-      vi.unstubAllGlobals()
+      unstubAllGlobals()
     }
     const col = await q(
       sql`SELECT 1 AS ok FROM information_schema.columns WHERE table_name = 'connections' AND column_name = 'slug'`,

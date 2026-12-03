@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { reduceGithub, reduceGitlab } from '../../src/core/hooks/reduce'
 
 const repository = { full_name: 'acme/web' }

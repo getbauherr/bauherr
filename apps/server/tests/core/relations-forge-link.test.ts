@@ -1,5 +1,5 @@
 import { FakeBackend, GithubError } from '@bauherr/adapters'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, spyOn } from 'bun:test'
 import { ForgeUnavailable, syncForgeLink } from '../../src/core/relations/forge-link'
 import { typeOf } from '../../src/core/relations/types'
 
@@ -11,7 +11,7 @@ const forge = async () => {
   const tickets = new FakeBackend({ native: true, user: 'jo' }).tickets('o/r')
   for (const title of ['one', 'two', 'three']) await tickets.create({ title })
   const real = tickets.addBlockedBy.bind(tickets)
-  const add = vi.spyOn(tickets, 'addBlockedBy')
+  const add = spyOn(tickets, 'addBlockedBy')
   return { tickets, add, real }
 }
 

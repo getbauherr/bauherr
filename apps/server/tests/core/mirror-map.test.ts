@@ -1,5 +1,5 @@
 import type { Check, Comment, PullRequest, Ticket } from '@bauherr/adapters'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import {
   checkRow,
   commentRow,

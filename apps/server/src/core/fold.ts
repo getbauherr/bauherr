@@ -282,7 +282,7 @@ const questions: Reducer = (state, event) => {
 
 const REDUCERS: Reducer[] = [intake, runs, owner, brief, patch, updated, verify, ship, questions]
 
-const QUIET = new Set(['request.commented', 'run.comments.delivered'])
+const QUIET = new Set(['request.commented', 'run.comments.delivered', 'brief.refined', 'brief.refine-failed'])
 
 const RETIRED_QUESTIONS = ['production']
 

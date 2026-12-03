@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { FakeBackend, GithubBackend, patAuth } from '../src/index.js';
 import { setup } from './gitlab-setup.js';
 import { bodyOf, json, urlOf } from './helpers.js';
@@ -24,8 +24,8 @@ const github = (known: unknown[] = []) => {
 
 const input = { tag: 'v1.0.0', sha: 's1', name: 'v1.0.0', body: 'b' };
 
-void describe('github release writes', () => {
-  void it('creates the tag and a draft release once', async () => {
+describe('github release writes', () => {
+  it('creates the tag and a draft release once', async () => {
     const { b, calls } = github();
     const release = await b.forge.draftRelease('o/r', input);
     assert.equal(release.draft, true);
@@ -37,14 +37,14 @@ void describe('github release writes', () => {
       ],
     );
   });
-  void it('returns a known release for the tag without writing', async () => {
+  it('returns a known release for the tag without writing', async () => {
     const known = [{ id: 7, tag_name: 'v1.0.0', draft: true, name: 'v1.0.0', body: 'b', html_url: 'u' }];
     const { b, calls } = github(known);
     const release = await b.forge.draftRelease('o/r', input);
     assert.equal(release.id, '7');
     assert.equal(calls.filter((c) => c.method !== 'GET').length, 0);
   });
-  void it('publishes by patching the draft flag and starts the workflow with the version', async () => {
+  it('publishes by patching the draft flag and starts the workflow with the version', async () => {
     const { b, calls } = github();
     await b.forge.publishRelease('o/r', '7', { body: 'notes' });
     await b.forge.startDeploy('o/r', {
@@ -60,8 +60,8 @@ void describe('github release writes', () => {
   });
 });
 
-void describe('github release for a tag that exists on an older commit', () => {
-  void it('reports the commit of the existing tag, not the new one', async () => {
+describe('github release for a tag that exists on an older commit', () => {
+  it('reports the commit of the existing tag, not the new one', async () => {
     const b = new GithubBackend({
       auth: patAuth('t'),
       fetch: async (u, init) => {
@@ -77,9 +77,9 @@ void describe('github release for a tag that exists on an older commit', () => {
   });
 });
 
-void describe('gitlab release writes', () => {
+describe('gitlab release writes', () => {
   const release = { tag_name: 'v1.0.0', name: 'v1.0.0', description: 'b', commit: { id: 's1' }, _links: { self: 'u' } };
-  void it('creates the tag and an upcoming release, then publishes it', async () => {
+  it('creates the tag and an upcoming release, then publishes it', async () => {
     const { b, calls } = setup((method, path) => {
       if (method === 'GET' && path.includes('/releases/')) return new Response('{}', { status: 404 });
       return release;
@@ -95,7 +95,7 @@ void describe('gitlab release writes', () => {
     assert.ok(Date.parse(upcoming.released_at ?? '') > Date.now());
     assert.equal(calls.find((c) => c.method === 'PUT')?.body?.description, 'notes');
   });
-  void it('reports the commit of a tag that already exists', async () => {
+  it('reports the commit of a tag that already exists', async () => {
     const old = { ...release, commit: { id: 'OLD' } };
     const { b } = setup((method, path) => {
       if (method === 'GET' && path.includes('/releases/')) return new Response('{}', { status: 404 });
@@ -104,15 +104,15 @@ void describe('gitlab release writes', () => {
     });
     assert.equal((await b.forge.draftRelease('g/p', { ...input, sha: 'NEW' })).sha, 'OLD');
   });
-  void it('starts a pipeline at the tag with the version as a variable', async () => {
+  it('starts a pipeline at the tag with the version as a variable', async () => {
     const { b, calls } = setup(() => ({}));
     await b.forge.startDeploy('g/p', { workflow: '.gitlab-ci.yml', ref: 'v1.0.0', inputs: { version: 'v1.0.0' } });
     assert.deepEqual(calls[0]?.body, { ref: 'v1.0.0', variables: [{ key: 'version', value: 'v1.0.0' }] });
   });
 });
 
-void describe('fake release writes', () => {
-  void it('hides a draft until it is published and counts deploy starts', async () => {
+describe('fake release writes', () => {
+  it('hides a draft until it is published and counts deploy starts', async () => {
     const fake = new FakeBackend();
     const draft = await fake.forge.draftRelease('o/r', input);
     assert.equal((await fake.forge.draftRelease('o/r', input)).id, draft.id);

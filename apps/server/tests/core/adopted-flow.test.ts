@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { restore } from '../../src/core/archive'
 import { decide, InvalidDecision } from '../../src/core/decide'
 import { fold } from '../../src/core/lifecycle'
@@ -107,6 +107,7 @@ describe('an adopted pull request against the fake forge', () => {
     })
     expect(card && whoOf(card)).toBe('others')
     const inbox = await loadInbox(f.h.payload(), { workspace: f.h.ids.workspace, now: f.clock.now }, {
+      you: 50,
       working: 50,
       others: 50,
       done: 50,

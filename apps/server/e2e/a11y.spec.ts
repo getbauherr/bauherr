@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { conversationTargets, requestTargets } from './conversation-page'
 import { retroTargets } from './retro-targets'
 import { email } from './user'
-import { inboxHref } from './inbox'
+import { ticketHref } from './inbox'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
 
@@ -101,13 +101,14 @@ const inboxAt = (width: number) => async (page: Page) => {
 const inTickets =
   (title: string, query = '') =>
   async (page: Page) => {
+    await page.setViewportSize({ width: 1280, height: 1800 })
     await inWorkspace('tickets', '/inbox')(page)
-    const href = await inboxHref(page, new RegExp(title))
+    const href = await ticketHref(page, new RegExp(title))
     return `${href}${query}`
   }
 
 const runOf = (title: string) => async (page: Page) => {
-  await page.goto(await inTickets(title)(page))
+  await page.goto(await inTickets(title, '?tab=activity')(page))
   const href = await page.locator('main a[href^="/runs/"]').last().getAttribute('href')
   expect(href, 'a run link on the ticket').toBeTruthy()
   return href!
@@ -150,14 +151,15 @@ const routes: Record<string, Target | Record<string, Target>> = {
     'Brief card': inTickets('Brief with a decision for the tabs'),
     'Brief card with earlier answers': inTickets('Large export needs earlier answers'),
     'Result card': inTickets('Result to read'),
+    'Brief tab': inTickets('Result to read', '?tab=brief'),
     'Result tab': inTickets('Result to read', '?tab=result'),
     'Activity tab': inTickets('Result to read', '?tab=activity'),
     'question card': inTickets('Question to read'),
-    'build in progress with the way back': inTickets('Build with reported steps'),
+    'build in progress with the way back': inTickets('Build with reported steps', '?tab=activity'),
     'deploy that did not finish': inTickets('Deploy that did not finish'),
     'verify rounds used up': inTickets('Review rounds used up'),
     Intake: inTickets('Intake waiting for the reporter'),
-    'adopted, waiting on the author': inTickets('Adopted pull request waiting on its author'),
+    'adopted, waiting on the author': inTickets('Adopted pull request waiting on its author', '?tab=activity'),
     'adopted, Result card': inTickets('Adopted pull request with a result'),
     'time and cost': insightsTicket,
   },

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { ticket } from '../../src/core/views/ticket'
 import { openEngine, type Engine } from './harness'
 import { seedTickets, type TicketNames } from './ticket-scenario'

@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { askOwner } from '../../src/core/ask'
 import { decide, InvalidDecision, type Decision } from '../../src/core/decide'
 import { advance } from '../../src/core/engine'
@@ -144,7 +144,7 @@ describe('accept anyway', () => {
     const id = await toVerify()
     await verifierAsks(id)
     await answer(id, { ask: 'question:agent', choice: 'accept-anyway' })
-    expect(await types(id)).toEqual(expect.arrayContaining(['question.answered', 'verify.overridden']))
+    expect<unknown>(await types(id)).toEqual(expect.arrayContaining(['question.answered', 'verify.overridden']))
     expect(await cardOf(id)).toMatchObject({ card: 'result' })
     const stored = await readRecord(e.db.payload, id)
     const state = fold(await readEvents(e.db.payload, id))

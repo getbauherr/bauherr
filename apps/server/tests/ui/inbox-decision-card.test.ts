@@ -9,6 +9,12 @@ import type { StoredCard } from '../../src/core/record/store'
 import { emptyRecord } from '../../src/core/record/schema'
 import { cardOf, need, criterion, source, sourceOf } from '../helpers/ticket-source'
 
+void mock.module('../../src/app/(app)/(shell)/tickets/refine-actions', () => ({
+  answerBriefQuestion: mock(),
+  commentOnMockup: mock(),
+  retryRefinement: mock(),
+}))
+
 afterEach(cleanup)
 
 const pendingOf = (staged: Record<string, Staged> = {}) => ({
@@ -18,33 +24,40 @@ const pendingOf = (staged: Record<string, Staged> = {}) => ({
   flush: mock<Pending['flush']>(),
 })
 
-const show = (card: StoredCard, pending = pendingOf(), extra: Partial<ThreadSource> = {}) => {
+const show = (
+  card: StoredCard,
+  pending = pendingOf(),
+  extra: Partial<ThreadSource> = {},
+  onOwn: ((text: string) => void) | undefined = undefined,
+) => {
   const model = need(decisionOf(sourceOf(card, extra)))
-  render(createElement(DecisionCard, { model, pending }))
+  render(createElement(DecisionCard, { model, pending, ...(onOwn ? { onOwn } : {}) }))
   return { model, pending }
 }
 
 const brief = cardOf('brief', 'one-way-door', [], 2)
 
+const answer = () => screen.getByRole('button', { name: 'Answer' })
+
 describe('decision card', () => {
-  it('stages the one primary action with its receipt', () => {
+  it('preselects the recommended option and stages it with its receipt', () => {
     const { pending } = show(brief)
-    expect(screen.getByText('Recommended: Approve Brief')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Approve Brief' }))
+    const approve = screen.getByRole('radio', { name: /Approve Brief \(Recommended\)/ })
+    expect(approve.getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText('Recommended')).toBeTruthy()
+    fireEvent.click(answer())
     expect(pending.stage.mock.calls[0]?.[0]).toMatchObject({
       receipt: 'Brief approved',
       input: { recordId: 126, ask: 'brief', seq: 2, choice: 'approve' },
     })
   })
 
-  it('expands the note inline for changes and needs text before it stages', () => {
+  it('shows the note field for changes and needs text before it stages', () => {
     const { pending } = show(brief)
-    fireEvent.click(screen.getByRole('button', { name: 'Request changes' }))
-    const confirm = screen.getByRole('button', { name: 'Request changes' })
-    expect((confirm as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: /Request changes/ }))
+    expect((answer() as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Drop c3' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Request changes' }))
+    fireEvent.click(answer())
     expect(pending.stage.mock.calls[0]?.[0]).toMatchObject({
       input: { choice: 'request-changes', note: 'Drop c3' },
     })
@@ -58,7 +71,7 @@ describe('decision card', () => {
     const card = cardOf('question', 'verify-rounds', ['drop-criteria', 'accept-anyway'], 4)
     const { pending } = show(card, pendingOf(), { record })
     fireEvent.click(screen.getByRole('checkbox', { name: /c3/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Drop criterion c2' }))
+    fireEvent.click(answer())
     expect(pending.stage.mock.calls[0]?.[0]).toMatchObject({
       receipt: 'Dropped c2',
       input: { choice: 'drop-criteria', criteria: ['c2'] },
@@ -73,5 +86,31 @@ describe('decision card', () => {
     expect(screen.getByText('Brief approved')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(pending.undo).toHaveBeenCalledWith('126:brief:2')
+  })
+})
+
+describe('your own answer on a decision card', () => {
+  it('passes the words on and decides nothing', () => {
+    const onOwn = mock()
+    const { pending } = show(brief, pendingOf(), {}, onOwn)
+    fireEvent.change(screen.getByLabelText('Your own answer text'), { target: { value: 'Name it after the customer' } })
+    expect((screen.getByRole('radio', { name: 'Your own answer' })).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(answer())
+    expect(onOwn).toHaveBeenCalledWith('Name it after the customer')
+    expect(pending.stage).not.toHaveBeenCalled()
+    expect(screen.getByRole('radio', { name: /Approve Brief/ }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('needs words before Answer works', () => {
+    show(brief, pendingOf(), {}, mock())
+    fireEvent.click(screen.getByRole('radio', { name: 'Your own answer' }))
+    expect((answer() as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('is left out of an agent question that already has its own-answer option', () => {
+    const card = cardOf('question', 'agent', ['a', 'b', 'own-answer'], 1)
+    show(card, pendingOf(), {}, mock())
+    expect(screen.queryByLabelText('Your own answer text')).toBeNull()
+    expect(screen.getByRole('radio', { name: /None of these, my answer:/ })).toBeTruthy()
   })
 })

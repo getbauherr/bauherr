@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import {
   linkLabel,
   FakeBackend,
@@ -12,7 +12,7 @@ import {
 import { type Wire, text } from '../src/wire.js';
 import { bodyOf, json, urlOf } from './helpers.js';
 
-void describe('github merge queue', () => {
+describe('github merge queue', () => {
   const run = <T>(
     handler: (method: string, path: string, body: Wire | undefined) => Response,
     call: (f: GithubBackend['forge']) => Promise<T>,
@@ -45,7 +45,7 @@ void describe('github merge queue', () => {
   });
   const gql = (data: unknown) => json({ data });
 
-  void it('queueSupport is true when the default branch has a merge queue', async () => {
+  it('queueSupport is true when the default branch has a merge queue', async () => {
     for (const [mergeQueue, want] of [
       [{ id: 'MQ' }, true],
       [null, false],
@@ -61,7 +61,7 @@ void describe('github merge queue', () => {
       assert.deepEqual(calls[1]!.body?.variables, { o: 'o', n: 'r', b: 'trunk' });
     }
   });
-  void it('queueSupport surfaces GraphQL errors instead of reporting no queue', async () => {
+  it('queueSupport surfaces GraphQL errors instead of reporting no queue', async () => {
     await assert.rejects(
       run(
         (_m, path) =>
@@ -73,7 +73,7 @@ void describe('github merge queue', () => {
       /Resource not accessible/,
     );
   });
-  void it('requiredChecks lists the contexts of the required_status_checks rules', async () => {
+  it('requiredChecks lists the contexts of the required_status_checks rules', async () => {
     const rules = [
       { type: 'merge_queue', parameters: {} },
       {
@@ -88,7 +88,7 @@ void describe('github merge queue', () => {
     assert.deepEqual(res, ['ci', 'e2e (1)']);
     assert.equal(calls[0]!.path, '/repos/o/r/rules/branches/main');
   });
-  void it('requiredChecks is empty where the plan of the repository has no branch rules', async () => {
+  it('requiredChecks is empty where the plan of the repository has no branch rules', async () => {
     const notInPlan = { message: 'Upgrade to GitHub Pro or make this repository public to enable this feature.' };
     const { res } = await run(
       () => json(notInPlan, { status: 403 }),
@@ -96,7 +96,7 @@ void describe('github merge queue', () => {
     );
     assert.deepEqual(res, []);
   });
-  void it('requiredChecks fails on any other refusal, so a missing answer is never read as no checks', async () => {
+  it('requiredChecks fails on any other refusal, so a missing answer is never read as no checks', async () => {
     await assert.rejects(
       run(
         () => json({ message: 'You have exceeded a secondary rate limit.' }, { status: 403 }),
@@ -105,7 +105,7 @@ void describe('github merge queue', () => {
       /secondary rate limit/,
     );
   });
-  void it(
+  it(
     'enqueue PUTs merge-async with the pinned head; 409 means already queued; ' + '400 and 405 are NotQueueableError',
     async () => {
       const ok = await run(
@@ -146,7 +146,7 @@ void describe('github merge queue', () => {
       );
     },
   );
-  void it('enqueue of a merged PR reports merged with its sha and sends nothing', async () => {
+  it('enqueue of a merged PR reports merged with its sha and sends nothing', async () => {
     const { res, calls } = await run(
       () => json(pull({ merged_at: '2026-11-01T00:00:00Z', merge_commit_sha: 'm9' })),
       (f) => f.enqueuePullRequest('o/r', 7, { expectSha: 'h' }),
@@ -154,7 +154,7 @@ void describe('github merge queue', () => {
     assert.deepEqual(res, { state: 'merged', mergeSha: 'm9' });
     assert.ok(!calls.some((c) => c.method === 'PUT'));
   });
-  void it('isQueued reads mergeQueueEntry; dequeue mutates only a queued PR', async () => {
+  it('isQueued reads mergeQueueEntry; dequeue mutates only a queued PR', async () => {
     const entry = (e: unknown) => (_m: string, path: string) =>
       path === '/graphql' ? gql({ repository: { pullRequest: { mergeQueueEntry: e } } }) : json(pull());
     assert.equal((await run(entry({ id: 'E' }), (f) => f.isQueued('o/r', 7))).res, true);
@@ -165,7 +165,7 @@ void describe('github merge queue', () => {
     assert.match(text(queued.calls.at(-1)!.body?.query), /dequeuePullRequest/);
     assert.deepEqual(queued.calls.at(-1)!.body?.variables, { id: 'PR_1' });
   });
-  void it('resetBranch force-patches the ref and creates it when the ref does not exist', async () => {
+  it('resetBranch force-patches the ref and creates it when the ref does not exist', async () => {
     const patched = await run(
       () => json({}),
       (f) => f.resetBranch('o/r', 'bauherr/train', 's1'),
@@ -190,7 +190,7 @@ void describe('github merge queue', () => {
       /500/,
     );
   });
-  void it('deleteBranch deletes the ref; a missing ref is fine, other errors surface', async () => {
+  it('deleteBranch deletes the ref; a missing ref is fine, other errors surface', async () => {
     const del = await run(
       () => new Response(null, { status: 204 }),
       (f) => f.deleteBranch('o/r', 'bauherr/9-epic'),
@@ -210,7 +210,7 @@ void describe('github merge queue', () => {
       /500/,
     );
   });
-  void it(
+  it(
     'mergeIntoBranch POSTs /merges with the head sha; 201 gives the merge sha, ' + '204 the branch tip, 409 a conflict',
     async () => {
       const ok = await run(
@@ -248,8 +248,8 @@ void describe('github merge queue', () => {
   );
 });
 
-void describe('forge link label', () => {
-  void it('names the PR of each forge in plain words', () => {
+describe('forge link label', () => {
+  it('names the PR of each forge in plain words', () => {
     assert.equal(
       new GithubBackend({ auth: patAuth('t') }).forge.linkLabel({ number: 88 }),
       'Open pull request #88 on GitHub',

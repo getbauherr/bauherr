@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { decide } from '../../src/core/decide'
 import { openPullsAt } from '../../src/core/hooks/store'
 import { readEvents } from '../../src/core/record/store'
@@ -182,7 +182,7 @@ describe('an adopted pull request', () => {
 describe('which merge commits the sync reads', () => {
   it('reads the checks of the merge commit only while a ticket waits on its deploy', async () => {
     const { s, sha } = await waitingOnDeploy()
-    const listChecks = vi.spyOn(f.fake().forge, 'listChecks')
+    const listChecks = spyOn(f.fake().forge, 'listChecks')
     const reads = () => listChecks.mock.calls.filter(([, at]) => at === sha).length
     await s.sync()
     expect(reads()).toBe(1)
@@ -200,7 +200,7 @@ describe('which merge commits the sync reads', () => {
     const s = await f.toVerify()
     await pass(s)
     const sha = await mergedAt(s)
-    const listChecks = vi.spyOn(f.fake().forge, 'listChecks')
+    const listChecks = spyOn(f.fake().forge, 'listChecks')
     await s.sync()
     await s.sync()
     expect(listChecks.mock.calls.filter(([, at]) => at === sha)).toHaveLength(0)

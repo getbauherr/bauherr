@@ -2,7 +2,7 @@ import type { FakeBackend } from '@bauherr/adapters'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, mock, spyOn } from 'bun:test'
 import { RELEASE_CHECK_IDS } from '../../src/core/readiness/release-checks'
 import { highestVersion, versionInputOf, workflowOf } from '../../src/core/readiness/release-facts'
 import { refreshReadiness } from '../../src/core/readiness/refresh'
@@ -82,7 +82,7 @@ describe('release checks', () => {
     )
     const { items } = await releaseItems()
     expect(items.map((item) => [item.id, item.status])).toEqual(RELEASE_CHECK_IDS.map((id) => [id, 'ready']))
-    expect(items.map((item) => item.detail)).toEqual(
+    expect<unknown>(items.map((item) => item.detail)).toEqual(
       expect.arrayContaining([
         'Workflow .github/workflows/staging.yml, environment staging.',
         'Workflow .github/workflows/deploy.yml, environment production.',
@@ -104,7 +104,7 @@ describe('release checks', () => {
     await started([piece])
     const { view, items } = await releaseItems()
     const gaps = items.filter((item) => item.status === 'gap')
-    expect(gaps.map((item) => item.id)).toEqual([check])
+    expect<unknown>(gaps.map((item) => item.id)).toEqual([check])
     expect(gaps[0]?.fix).toMatchObject({ kind: 'ticket', label: 'Make it a ticket' })
     expect(view?.release).toEqual({ mode: 'factory', blocked: true, offered: false })
     expect(await releaseBlockedOf(h.payload(), filter())).toBe(true)
@@ -174,14 +174,14 @@ describe('release checks', () => {
     const s = await started()
     const { forge } = f.fake()
     const names = ['listFiles', 'listTags', 'listReleases', 'latestDeployment', 'commitEndpoint', 'canWrite'] as const
-    const reads = names.map((name) => vi.spyOn(forge, name).mockRejectedValue(new Error('forge must not be read')))
+    const reads = names.map((name) => spyOn(forge, name).mockRejectedValue(new Error('forge must not be read')))
     const { items } = await releaseItems()
     expect(items.every((item) => item.status === 'ready')).toBe(true)
     expect(reads.map((read) => read.mock.calls.length)).toEqual([0, 0, 0, 0, 0, 0])
     const stored = await h.rows(sql`SELECT "release_facts" AS facts FROM "ticket_sources" WHERE "repo" = ${s.repo}`)
     const facts = { stagingWorkflow: '.github/workflows/staging.yml', lastVersion: 'v0.6.0' }
     expect(stored[0]).toMatchObject({ facts })
-    vi.restoreAllMocks()
+    mock.restore()
   })
 
   it('shows every check as unknown, and blocks Release, before the facts are read', async () => {

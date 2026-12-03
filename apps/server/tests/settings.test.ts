@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, mock, spyOn } from 'bun:test'
 import { z } from 'zod'
 import type { Bauherr } from '../src/app/(app)/lib/session'
 import { connectionInput } from '../src/lib/connection'
@@ -8,7 +8,7 @@ import { assertAnotherAdmin, assertInWorkspace, blockedBy } from '../src/lib/set
 import { bauherrOf } from './helpers/person'
 import { createTestDb, type TestDb } from './helpers/test-db'
 
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+void mock.module('next/cache', () => ({ revalidatePath: mock() }))
 
 const lockState = z.object({ lockUntil: z.string().nullish(), loginAttempts: z.number().optional() })
 const tenantsOf = z.object({ tenants: z.array(z.object({ tenant: z.number() })) })
@@ -156,7 +156,7 @@ it(
     })
     const as = async (user: Bauherr) => {
       const session = await import('../src/app/(app)/lib/session')
-      vi.spyOn(session, 'currentWorkspace').mockResolvedValue({ user, workspaces: [], workspace: null })
+      spyOn(session, 'currentWorkspace').mockResolvedValue({ user, workspaces: [], workspace: null })
     }
     const form = (f: Record<string, string>) =>
       Object.entries(f).reduce((fd, [k, v]) => (fd.set(k, v), fd), new FormData())
@@ -184,7 +184,7 @@ it(
     ).docs[0]
     expect(ws).toBeTruthy()
     const me = tenantsOf.parse(await payload.findByID({ collection: 'bauherren', id: admin.id, depth: 0, ...o }))
-    expect(me.tenants.map((t) => t.tenant)).toContain(ws.id)
+    expect<unknown>(me.tenants.map((t) => t.tenant)).toContain(ws.id)
     expect((await actions.createWorkspace({}, form({ name: 'Again', slug: 'second-workspace' }))).error).toBeTruthy()
   },
 )

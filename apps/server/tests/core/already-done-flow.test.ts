@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { decide } from '../../src/core/decide'
 import { BRIEF, flowHarness } from './modules-harness'
 

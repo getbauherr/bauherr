@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import type { AppEvent } from '../../src/core/events'
 import { appendEvent } from '../../src/core/record/store'
 import { insightsPage } from '../../src/core/views/insights-page'

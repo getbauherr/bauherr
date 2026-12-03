@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import type { Stage } from '../../src/core/events'
 import type { Role } from '../../src/core/lifecycle'
 import { MemoryInvalid, MemoryNotFound, NotAllowedToChangeMemory } from '../../src/core/memory'

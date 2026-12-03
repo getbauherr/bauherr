@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { renderStatus } from '../../src/core/forge/status'
 import { briefed, criterion } from './fixtures'
 

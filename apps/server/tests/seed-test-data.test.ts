@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 
 const seed = readFileSync(resolve(__dirname, '../scripts/seed-e2e.ts'), 'utf8')
 

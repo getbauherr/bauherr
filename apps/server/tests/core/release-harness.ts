@@ -1,7 +1,7 @@
 import type { Backend, Forge } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
 import { z } from 'zod'
-import { expect } from 'vitest'
+import { expect } from 'bun:test'
 import { refreshReadiness } from '../../src/core/readiness/refresh'
 import { createReleaser } from '../../src/core/releases/run'
 import { readerOf } from './mirror-harness'

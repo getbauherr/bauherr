@@ -1,5 +1,5 @@
 import { GithubBackend, GitlabBackend } from '@bauherr/adapters'
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 import { backendFor } from '../src/lib/adapters'
 import { webOrigin, type ConnectionInput } from '../src/lib/connection'
 

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { decide, StaleDecision, type Decision } from '../../src/core/decide'
 import { advance } from '../../src/core/engine'
 import { RunNotClaimed } from '../../src/core/run/errors'

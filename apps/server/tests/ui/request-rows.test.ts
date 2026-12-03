@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { RequestRows } from '../../src/app/(app)/components/request/RequestRows'
 import { listRequests } from '../../src/core/views/request-status'
 import type { TicketRow } from '../../src/core/views/rows'

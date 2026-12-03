@@ -10,7 +10,7 @@ const DEFAULT_BASE = 'postgres://bauherr:bauherr@127.0.0.1:54330/bauherr'
 export type TestDb = { url: string; drop: (payload?: { db: unknown }) => Promise<void> }
 
 export const dbSuffix = (repoRoot = root, env: Record<string, string | undefined> = process.env): string =>
-  env.VITEST_DB_SUFFIX ?? (env.CI ? '' : createHash('sha1').update(repoRoot).digest('hex').slice(0, 6))
+  env.BAUHERR_TEST_DB_SUFFIX ?? (env.CI ? '' : createHash('sha1').update(repoRoot).digest('hex').slice(0, 6))
 
 export const testDbName = (suite: string, suffix = dbSuffix()): string => {
   const name = `bauherr_test_${suite}${suffix ? `_${suffix}` : ''}`

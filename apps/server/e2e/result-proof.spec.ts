@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { email } from './user'
-import { openFromInbox } from './inbox'
+import { openTicket } from './inbox'
 
 const TITLE = 'Brief with a mockup'
 const CAPTION = 'Export page, progress bar filling'
 
-test('the Result card shows a screenshot proof as a picture and opens the gallery', async ({ page }) => {
+test('the Result tab shows a screenshot proof as a picture and opens the gallery', async ({ page }) => {
   const url = process.env.BASE_URL ?? 'http://localhost:3000'
   await page.context().addCookies([{ name: 'bauherr-ws', value: 'tickets', url }])
   await page.goto('/login')
@@ -14,14 +14,13 @@ test('the Result card shows a screenshot proof as a picture and opens the galler
   await page.getByLabel('Password').fill(readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim())
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('banner')).toBeVisible()
-  await openFromInbox(page, new RegExp(TITLE))
+  await openTicket(page, new RegExp(TITLE))
   await expect(page.getByRole('heading', { level: 1, name: TITLE })).toBeVisible()
-  await page.goto(`${new URL(page.url()).pathname}?tab=result`)
+  await page.goto(`${new URL(page.url()).pathname}?tab=result&proof=c1`)
 
-  const panel = page.locator('section', { has: page.getByRole('heading', { name: 'Proof for criterion 1' }) })
-  const picture = panel.getByRole('img', { name: CAPTION })
+  const picture = page.getByRole('img', { name: CAPTION })
   await expect(picture).toHaveJSProperty('naturalWidth', 1280)
-  await panel.getByRole('button', { name: CAPTION }).click()
+  await page.getByRole('button', { name: CAPTION }).click()
   const dialog = page.getByRole('dialog', { name: CAPTION })
   await expect(dialog.getByRole('img', { name: CAPTION })).toHaveJSProperty('naturalWidth', 1280)
   await page.keyboard.press('Escape')

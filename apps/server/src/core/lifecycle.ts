@@ -60,7 +60,7 @@ export const fingerprint = (value: unknown): string => {
 }
 
 const GATES: { reason: BriefReason; applies: (record: TicketRecord, riskAreas: string[]) => boolean }[] = [
-  { reason: 'open-decision', applies: (r) => r.decisions.some((d) => d.answer === undefined) },
+  { reason: 'open-decision', applies: (r) => r.decisions.some((d) => d.answer === undefined || d.by === 'owner') },
   { reason: 'one-way-door', applies: (r) => r.risk?.door === 'one-way' },
   { reason: 'risk-area', applies: (r, areas) => (r.risk?.areas ?? []).some((a) => areas.includes(a)) },
   { reason: 'visible-change', applies: (r) => r.visible },

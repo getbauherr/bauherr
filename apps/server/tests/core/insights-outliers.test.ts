@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import type { Figures, TicketFacts } from '../../src/core/insights/figures'
 import { farOffFigures, farOffTickets, isFigureFarOff } from '../../src/core/insights/outliers'
 

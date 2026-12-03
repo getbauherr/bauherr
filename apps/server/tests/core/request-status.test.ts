@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { listRequests, requestStatus } from '../../src/core/views/request-status'
 import type { ClosedAs, TicketRow } from '../../src/core/views/rows'
 

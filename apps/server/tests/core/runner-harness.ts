@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach } from 'vitest'
+import { beforeEach } from 'bun:test'
 import { z } from 'zod'
 import { createWriter } from '../../src/core/forge/writer'
 import { readEvents } from '../../src/core/record/store'

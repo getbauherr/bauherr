@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { Conflict } from '../src/index.js';
 import { list } from '../src/wire.js';
 import { fx, setup, P } from './gitlab-setup.js';
 
-void describe('gitlab forge: repositories, files and merge requests', () => {
-  void it('files: listFiles / getFile / putFile with expectSha', async () => {
+describe('gitlab forge: repositories, files and merge requests', () => {
+  it('files: listFiles / getFile / putFile with expectSha', async () => {
     let blob = 'b1';
     const { forge, calls } = setup((m, path) => {
       if (path.includes('/repository/commits/')) return { id: 'c1' };
@@ -48,7 +48,7 @@ void describe('gitlab forge: repositories, files and merge requests', () => {
     assert.equal(calls.filter((c) => c.method === 'POST').length, 1);
   });
 
-  void it('repositories and branches', async () => {
+  it('repositories and branches', async () => {
     const { forge, calls } = setup((m, path) => {
       if (path.startsWith('/projects?')) return fx('projects');
       if (m === 'POST') return { name: 'bauherr/7-1', commit: { id: 'sha1' } };
@@ -64,7 +64,7 @@ void describe('gitlab forge: repositories, files and merge requests', () => {
     assert.ok(calls[0]!.path.includes('membership=true'));
   });
 
-  void it('merge requests: open / get / list / comment', async () => {
+  it('merge requests: open / get / list / comment', async () => {
     const { forge, calls } = setup((_m, path) => {
       if (path === '/projects/99') return { path_with_namespace: 'fork/p' };
       if (path.includes('merge_requests?')) return [fx('mr'), fx('mr_merged'), fx('mr_fork')];
@@ -126,7 +126,7 @@ void describe('gitlab forge: repositories, files and merge requests', () => {
     assert.equal(calls.at(-1)!.path, `${P}/merge_requests/196/notes`);
   });
 
-  void it(
+  it(
     'reviewPullRequest opens one positioned discussion per line on the head ' + 'diff_refs, then the summary note',
     async () => {
       const { forge, calls } = setup((_m, path) => {
@@ -163,7 +163,7 @@ void describe('gitlab forge: repositories, files and merge requests', () => {
     },
   );
 
-  void it('listReviewThreads keeps positioned discussions and resolveReviewThread resolves one', async () => {
+  it('listReviewThreads keeps positioned discussions and resolveReviewThread resolves one', async () => {
     const { forge, calls } = setup(() => [
       { id: 'd1', notes: [{ body: 'x', position: {}, resolvable: true, resolved: false }] },
       { id: 'd2', notes: [{ body: 'plain', resolvable: false }] },
@@ -176,7 +176,7 @@ void describe('gitlab forge: repositories, files and merge requests', () => {
     );
   });
 
-  void it('listPullRequestComments lists MR notes without system notes', async () => {
+  it('listPullRequestComments lists MR notes without system notes', async () => {
     const { forge, calls } = setup(() => fx('notes'));
     assert.deepEqual(
       (await forge.listPullRequestComments('g/p', 196)).map((c) => [c.id, c.author]),
@@ -188,7 +188,7 @@ void describe('gitlab forge: repositories, files and merge requests', () => {
     assert.equal(calls[0]!.path, `${P}/merge_requests/196/notes?sort=asc&order_by=created_at&per_page=100`);
   });
 
-  void it('listPullRequestFiles counts diff lines and maps status', async () => {
+  it('listPullRequestFiles counts diff lines and maps status', async () => {
     const { forge } = setup(() => fx('diffs'));
     assert.deepEqual(await forge.listPullRequestFiles('g/p', 196), [
       { filename: 'a.ts', status: 'modified', additions: 2, deletions: 1 },
@@ -197,7 +197,7 @@ void describe('gitlab forge: repositories, files and merge requests', () => {
     ]);
   });
 
-  void it('compare joins the diffs of the compared range', async () => {
+  it('compare joins the diffs of the compared range', async () => {
     const { forge, calls } = setup(() => ({
       diffs: [{ old_path: 'a.ts', new_path: 'b.ts', diff: '@@ -1 +1 @@\n-x\n+y\n' }],
     }));
@@ -206,12 +206,12 @@ void describe('gitlab forge: repositories, files and merge requests', () => {
   });
 });
 
-void describe('gitlab merge request mergeable', () => {
+describe('gitlab merge request mergeable', () => {
   const get = async (extra: object) => {
     const { forge } = setup(() => ({ ...(fx('mr') as object), ...extra }));
     return (await forge.getPullRequest('g/p', 196)).mergeable;
   };
-  void it('maps has_conflicts to mergeable and leaves a merge status that is still being checked unknown', async () => {
+  it('maps has_conflicts to mergeable and leaves a merge status that is still being checked unknown', async () => {
     assert.equal(await get({ has_conflicts: true }), false);
     assert.equal(await get({ has_conflicts: false, detailed_merge_status: 'mergeable' }), true);
     assert.equal(await get({ has_conflicts: false, detailed_merge_status: 'checking' }), undefined);

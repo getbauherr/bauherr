@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { parseEvent, type EventType } from '../../src/core/events'
 import { SAMPLES } from './fixtures'
 
@@ -36,9 +36,9 @@ const BAD: [EventType, unknown][] = [
 
 describe('parseEvent', () => {
   it('has a sample for every event type, and parses each', () => {
-    expect(Object.keys(SAMPLES)).toHaveLength(46)
+    expect(Object.keys(SAMPLES)).toHaveLength(48)
     for (const [type, data] of Object.entries(SAMPLES)) {
-      expect(parseEvent({ type, data })).toEqual({ type, data })
+      expect<unknown>(parseEvent({ type, data })).toEqual({ type, data })
     }
   })
 

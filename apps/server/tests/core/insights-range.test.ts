@@ -1,5 +1,5 @@
 import { FakeBackend } from '@bauherr/adapters'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { compareVersions, highestVersionTag, previousRange, resolveRange } from '../../src/core/insights/range'
 
 const NOW = new Date('2026-04-01T00:00:00Z')

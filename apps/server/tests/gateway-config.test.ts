@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 import { parse, stringify } from 'yaml'
 import { z } from 'zod'
 import { PRESETS, type Preset } from '../src/lib/providers'
@@ -130,7 +130,7 @@ it(
     const models = gatewayModels.parse(cfg.llm.models)
     expect(models.map((m) => m.name).filter((n) => !n.startsWith('ws-'))).toEqual(['sub/*', 'claude-*'])
     for (const m of models)
-      expect(m.requestHeaders.remove, m.name).toEqual(
+      expect<unknown>(m.requestHeaders.remove, m.name).toEqual(
         expect.arrayContaining(['x-agw-key', 'x-api-key', 'x-goog-api-key']),
       )
     for (const n of ['sub/*', 'claude-*'])

@@ -1,15 +1,15 @@
 import { createHash } from 'node:crypto'
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
 import { z } from 'zod'
 import { HTML_MAX_BYTES, IMAGE_MAX_BYTES, MOCKUP_POLICY, RUN_IMAGE_MAX } from '../src/core/attachments/image'
 import { HTML, IMAGES, PNG, TEXT } from './core/images'
 import { openMcp, type Mcp } from './core/mcp-harness'
 
 type State = { person: { role: string } | null; workspaces: { id: number }[]; payload: unknown }
-const state = vi.hoisted((): State => ({ person: null, workspaces: [], payload: null }))
+const state: State = { person: null, workspaces: [], payload: null }
 
-vi.mock('../src/app/(app)/lib/session', () => ({
+void mock.module('../src/app/(app)/lib/session', () => ({
   getPerson: async () => state.person,
   workspacesOf: async () => state.workspaces,
   payloadClient: async () => state.payload,

@@ -1,10 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, mock } from 'bun:test'
 import { Breadcrumbs } from '../../src/app/(app)/components/Breadcrumbs'
 
 let pathname = '/'
-vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
+void mock.module('next/navigation', () => ({ usePathname: () => pathname }))
 
 afterEach(cleanup)
 

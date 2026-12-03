@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { OWN_ANSWER } from '../decisions'
 
 const text = (max: number) => z.string().trim().min(1).max(max)
 const ident = (prefix: string) => z.string().regex(new RegExp(`^${prefix}[1-9][0-9]*$`))
@@ -62,6 +63,9 @@ const decision = z
     options: z.array(option).min(2).max(4),
     recommended: z.string().trim().min(1),
     answer: z.string().trim().min(1).optional(),
+    text: text(300).optional(),
+    part: z.string().trim().min(1).max(20).optional(),
+    why: text(300).optional(),
     by: z.enum(['owner', 'factory']).optional(),
     at: z.iso.datetime().optional(),
   })
@@ -70,8 +74,11 @@ const decision = z
     if (!ids.includes(d.recommended)) {
       ctx.addIssue({ code: 'custom', path: ['recommended'], message: 'must be the id of one of the options' })
     }
-    if (d.answer !== undefined && !ids.includes(d.answer)) {
+    if (d.answer !== undefined && d.answer !== OWN_ANSWER && !ids.includes(d.answer)) {
       ctx.addIssue({ code: 'custom', path: ['answer'], message: 'must be the id of one of the options' })
+    }
+    if ((d.answer === OWN_ANSWER) !== (d.text !== undefined)) {
+      ctx.addIssue({ code: 'custom', path: ['text'], message: 'is given with the own answer and only then' })
     }
     const given = [d.answer, d.by, d.at].filter((v) => v !== undefined).length
     if (given !== 0 && given !== 3) {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { adoption, type AdoptablePull, type LinkedIssue } from '../../src/core/intake/adopt'
 
 const pull = (extra: Partial<AdoptablePull> = {}): AdoptablePull => ({

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 import { missingFields, PRESETS, presetOf, type Preset } from '../src/lib/providers'
 
 const FULL = {

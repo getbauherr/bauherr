@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto'
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 import { backendFor, verifyForge } from '../src/lib/adapters'
 import { forgeConfig, type ConnectionInput } from '../src/lib/connection'
 import { fetchStub } from './helpers/fetch-stub'

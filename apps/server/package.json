@@ -17,9 +17,8 @@
     "pretypecheck": "bun run gen:migrations",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.core.json --noEmit",
     "pretest": "bun run gen:migrations && bun run tokens",
-    "test": "vitest run",
-    "test:bun": "bun test --parallel tests/health-route.test.ts tests/stale-jobs.test.ts tests/api-key.test.ts tests/account-lock.test.ts tests/hold-strip.test.ts tests/login-limits.test.ts && bun test --parallel --preload ./tests/ui/happy-dom-preload.ts tests/ui/forge-hold-banner.test.ts tests/ui/inbox-steer.test.ts tests/ui/inbox-decision-card.test.ts tests/ui/releases-page.test.ts",
-    "test:gateway": "vitest run --config vitest.integration.config.ts",
+    "test": "bun scripts/test.ts",
+    "test:gateway": "bun test --parallel tests/gateway-validate.integration.ts",
     "gen:migrations": "bun scripts/gen-migrations.ts",
     "migrate": "bun run gen:migrations && payload migrate",
     "tokens": "bun scripts/tokens.ts",
@@ -82,11 +81,9 @@
     "@types/react-dom": "^19",
     "axe-core": "^4.14.1",
     "esbuild": "0.28.2",
-    "jsdom": "^31.0.1",
     "postcss": "8.5.32",
     "tailwindcss": "4.3.4",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.0",
-    "vitest": "^5.0.5"
+    "typescript": "^5.9.0"
   }
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { forView, groupsByParent, parseView } from '../../src/app/(app)/lib/board-relations'
 
 const parent = { number: 7, title: 'Epic', stage: 'Brief', recordId: 7, parts: { done: 1, total: 2, tickets: [] } }

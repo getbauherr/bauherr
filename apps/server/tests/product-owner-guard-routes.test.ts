@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
 import { BAUHERR_ROUTES, OPEN_ROUTES, PO_ROUTES } from './helpers/guard-lists'
 import {
   APP,
@@ -7,10 +7,11 @@ import {
   routeModules,
   setupGuard,
   teardownGuard,
+  nextHeadersMock,
 } from './helpers/product-owner-guard'
 
-vi.mock('next/headers', async () => (await import('./helpers/product-owner-guard')).nextHeadersMock())
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
+void mock.module('next/headers', () => nextHeadersMock())
+void mock.module('next/cache', () => ({ revalidatePath: mock(), revalidateTag: mock() }))
 
 let guard: Guard
 let productOwnerCookie: string

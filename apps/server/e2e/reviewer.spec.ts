@@ -27,5 +27,6 @@ test('a Result card names the review run next to the verifier run', async ({ pag
   await enter(page, '/')
   await page.getByRole('link', { name: 'Add target-year check' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Add target-year check' })).toBeVisible()
+  await page.goto(`${new URL(page.url()).pathname}?tab=activity`)
   await expect(page.getByText(/reviewed by run \d+/)).toBeVisible()
 })
