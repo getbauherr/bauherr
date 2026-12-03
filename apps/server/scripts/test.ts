@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { buildTemplateDb, dropRunTestDbs, pruneStaleTestDbs, templateDbName } from '../tests/helpers/test-db'
+import { dropRunTestDbs, templateDbName } from '../tests/helpers/test-db'
 
 const runs = [
   ['--path-ignore-patterns', 'tests/ui/**'],
@@ -9,8 +9,6 @@ const runs = [
 const runTag = `${process.pid}_${randomBytes(2).toString('hex')}`
 process.env.BAUHERR_TEST_TEMPLATE_DB = templateDbName(runTag)
 process.env.BAUHERR_TEST_DB_SUFFIX ??= runTag
-await pruneStaleTestDbs()
-const dropTemplate = await buildTemplateDb()
 
 const exitCodes: number[] = []
 for (const run of runs) {
@@ -21,6 +19,5 @@ for (const run of runs) {
   exitCodes.push(await child.exited)
 }
 
-await dropTemplate()
-await dropRunTestDbs(runTag)
+await dropRunTestDbs(runTag).catch(() => {})
 process.exit(exitCodes.every((code) => code === 0) ? 0 : 1)

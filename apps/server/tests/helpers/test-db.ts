@@ -33,9 +33,10 @@ export const templateDbName = (suffix = dbSuffix()) => testDbName('template', su
 
 const runTemplateDbName = () => process.env.BAUHERR_TEST_TEMPLATE_DB ?? templateDbName()
 
+const TEMPLATE_LOCK = 1012
+
 export const buildTemplateDb = async (base = process.env.DATABASE_URL ?? DEFAULT_BASE) => {
   const name = runTemplateDbName()
-  await admin(base, `DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)
   await admin(base, `CREATE DATABASE ${name}`)
   const saved = { ...process.env }
   Object.assign(process.env, {
@@ -49,7 +50,24 @@ export const buildTemplateDb = async (base = process.env.DATABASE_URL ?? DEFAULT
   await payload.destroy()
   await admin(base, `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${name}'`)
   process.env = saved
-  return async () => void (await admin(base, `DROP DATABASE IF EXISTS ${name} WITH (FORCE)`))
+}
+
+export const ensureTemplateDb = async (base = process.env.DATABASE_URL ?? DEFAULT_BASE): Promise<void> => {
+  const name = runTemplateDbName()
+  const lock = new pg.Client({ connectionString: withDb(base, 'postgres') })
+  await lock.connect()
+  try {
+    await lock.query('SELECT pg_advisory_lock($1)', [TEMPLATE_LOCK])
+    if ((await admin(base, `SELECT 1 FROM pg_database WHERE datname = '${name}'`)).length > 0) return
+    await pruneStaleTestDbs(defaultIsAlive, base)
+    const child = Bun.spawn([process.execPath, fileURLToPath(new URL('build-template-db.ts', import.meta.url))], {
+      env: { ...process.env, DATABASE_URL: base },
+      stdio: ['ignore', 'ignore', 'inherit'],
+    })
+    if ((await child.exited) !== 0) throw new Error(`building ${name} failed`)
+  } finally {
+    await lock.end()
+  }
 }
 
 const RUN_TAG = /_(\d+)_([0-9a-f]{4})$/
