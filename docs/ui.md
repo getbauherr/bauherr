@@ -44,12 +44,12 @@ A Product owner gets a smaller shell: Requests only.
 
 ## Factory view
 
-Six fixed stages: Intake, Brief, Build, Verify, Ship, Done. A busy stage is a tinted column with its count; an empty one is a chip above the board and becomes a drop column while you drag. Cards never leave their stage.
+Six stages: Intake, Brief, Build, Verify, Ship, Done. A busy stage is a column with its count; an empty one is a chip above the board, and a drop column while you drag. Cards never leave their stage.
 
 - **Filter**: a popover; active filters are removable chips.
 - **Holding up work**: one line per cause stopping several tickets.
-- **Running**: a thin bar and "step N of M" from the Brief plan. **Stale** (10 minutes silent): dashed card with Restart, which queues the run again. **Back from**: the stage a ticket was sent back from.
-- **Order**: drag a card, press `Alt` and an arrow key, or use the card menu.
+- **Running**: a bar and "step N of M" of the Brief plan. **Stale** (10 minutes silent): dashed card with Restart, which queues the run again. **Back from**: the stage it was sent back from.
+- **Order**: drag a card, press `Alt` and an arrow key, or use its menu.
 - **Someday**: the label `bauherr:someday` parks an issue; the view links to the parked ones.
 
 ## Inbox
