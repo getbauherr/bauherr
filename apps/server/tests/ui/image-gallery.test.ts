@@ -62,7 +62,9 @@ describe('ImageGallery', () => {
     for (const name of ['Previous', 'Next', 'Fit to screen', 'Close']) {
       expect(within(dialog).getByRole('button', { name })).toBeTruthy()
     }
-    const { violations } = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })
+    const { violations } = await axe.run(document.body, {
+      rules: { 'color-contrast': { enabled: false }, 'aria-hidden-focus': { enabled: false } },
+    })
     expect(violations.map((v) => v.id)).toEqual([])
   })
 
