@@ -59,11 +59,33 @@ test(
     const sent = thread(page).getByText(text)
     expect(await follows(sent, card)).toBe(true)
     expect(await follows(reply, sent)).toBe(true)
+    await expect(card).toHaveCount(1)
+  },
+)
+
+test(
+  'the Open chip shows only while the open card is out of the chat, and jumps back to it',
+  { tag: '@fake-forge' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await signIn(page)
+    await page.goto(await ticketHref(page, /Question to steer from the composer 3/))
+    const card = page.locator('[data-open-decision]:visible')
     const chip = page.getByRole('button', { name: /^Open: .*Jump$/ })
+    await expect(card).toBeVisible()
+    await page.locator(`${CHAT} [data-slot$=thread-viewport]`).evaluate((node) => node.scrollTo(0, 0))
+    await expect(card).toBeInViewport()
+    await expect(chip).toHaveCount(0)
+    for (let n = 0; n < 5; n++) {
+      const had = await thread(page).getByText('Because the first answer was a draft.').count()
+      await say(page, `Why was this asked ${Date.now()}?`)
+      await expect(thread(page).getByText('Because the first answer was a draft.')).toHaveCount(had + 1)
+    }
+    await expect(card).not.toBeInViewport()
     await expect(chip).toBeVisible()
     await chip.click()
     await expect(card).toBeInViewport()
-    await expect(card).toHaveCount(1)
+    await expect(chip).toHaveCount(0)
   },
 )
 

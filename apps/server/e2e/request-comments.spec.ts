@@ -100,7 +100,6 @@ test('a comment on a waiting plan shows in the Brief chat below the decision it 
   const decision = bauherr.getByRole('button', { name: 'Answer', exact: true })
   const below = (await shown.boundingBox())!.y > (await decision.boundingBox())!.y
   expect(below).toBe(true)
-  await expect(bauherr.getByRole('button', { name: /^Open: .*Jump$/ })).toBeVisible()
   await bauherr.screenshot({ path: testInfo.outputPath('brief-card-comment-1280.png'), fullPage: true })
 
   await bauherr.goto(`/tickets/${id}?tab=activity`)
