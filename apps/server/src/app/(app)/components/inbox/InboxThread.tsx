@@ -25,6 +25,7 @@ type Props = {
   placeholder: string
   threadList: ExternalStoreThreadListAdapter
   onSend: (text: string) => void
+  aboveComposer?: ReactNode
   frame: (thread: ReactNode) => ReactNode
 }
 
@@ -40,7 +41,8 @@ function Sending() {
   )
 }
 
-export function InboxThread({ messages, suggestions, sending, placeholder, threadList, onSend, frame }: Props) {
+export function InboxThread(props: Props) {
+  const { messages, suggestions, sending, placeholder, threadList, onSend, aboveComposer, frame } = props
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
     messages,
     isRunning: sending,
@@ -59,7 +61,7 @@ export function InboxThread({ messages, suggestions, sending, placeholder, threa
       <IntentToolUI />
       <ProposalToolUI />
       {frame(
-        <div role="log" aria-label="Conversation" className="flex flex-1 flex-col">
+        <div role="log" aria-label="Conversation" className="flex min-h-0 flex-1 flex-col">
           <Thread
             autoFocus={false}
             components={{
@@ -68,6 +70,7 @@ export function InboxThread({ messages, suggestions, sending, placeholder, threa
               ToolGroup: FlatToolGroup,
               placeholder,
               afterMessages: sending ? <Sending /> : undefined,
+              aboveComposer,
             }}
           />
         </div>,
