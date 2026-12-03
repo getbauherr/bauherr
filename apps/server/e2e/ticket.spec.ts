@@ -5,10 +5,10 @@ import { inboxRow, openTicket, showInboxList } from './inbox'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
 
+const heading = (page: Page, title: string) => page.getByRole('heading', { name: title, exact: true })
+
 const relationsSection = (page: Page, title: string) =>
-  page
-    .locator('section:not([aria-label="Relations"])')
-    .filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+  page.locator('section:not([aria-label="Relations"])').filter({ has: heading(page, title) })
 
 const STALE = 'The ticket moved while this was open. Reload to see where it is now.'
 
@@ -41,6 +41,7 @@ const decided = async (page: Page, text: string) => {
 
 const onActivity = async (page: Page, path: string, text: string) => {
   await page.goto(`${path}?tab=activity`)
+  await page.getByText(/^Ticket history/).click()
   await expect(page.getByLabel('Ticket timeline').getByText(text)).toBeVisible()
 }
 
@@ -124,7 +125,8 @@ test('answering a question from the agent records the chosen option', async ({ p
   await expect(receipt(page, 'Object storage')).toBeVisible()
   await expect(async () => {
     await page.goto(`${path}?tab=activity`)
-    await expect(page.getByLabel('Ticket timeline').getByText('The owner answered: Object storage')).toBeVisible({
+    await page.getByText(/^Ticket history/).click()
+    await expect(page.getByRole('main').getByText('The owner answered: Object storage').first()).toBeVisible({
       timeout: 2_000,
     })
   }).toPass({ timeout: 40_000 })
@@ -168,6 +170,7 @@ test('the stages are addressable, the waiting one is tagged and the proof of a c
   await expect(page).toHaveURL(/\?stage=verify$/)
   await expect(page.getByRole('heading', { name: 'What changed' })).toBeVisible()
   await page.goto(`${path}?tab=activity`)
+  await page.getByText(/^Ticket history/).click()
   await expect(page.getByText('A Brief was submitted')).toBeVisible()
   await page.goto(path)
   await page.getByRole('button', { name: /^C2 / }).click()
@@ -305,7 +308,8 @@ test('a free answer and an empty change request use the note field', async ({ pa
   const own = 'The owner answered in their own words: Stream it to object storage in chunks.'
   await expect(async () => {
     await page.goto(`${path}?tab=activity`)
-    await expect(page.getByLabel('Ticket timeline').getByText(own)).toBeVisible({ timeout: 2_000 })
+    await page.getByText(/^Ticket history/).click()
+    await expect(page.getByRole('main').getByText(own).first()).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 40_000 })
   await openTicket(page, /Brief to comment on \d/)
   await page.getByRole('radio', { name: /^Disk/ }).click()
@@ -321,6 +325,7 @@ test('a free answer and an empty change request use the note field', async ({ pa
   const note = 'The owner asked for changes to the Brief: Name the migration step.'
   await expect(async () => {
     await page.goto(`${new URL(page.url()).pathname}?tab=activity`)
-    await expect(page.getByText(note)).toBeVisible({ timeout: 2_000 })
+    await page.getByText(/^Ticket history/).click()
+    await expect(page.getByText(note).first()).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 40_000 })
 })

@@ -71,6 +71,6 @@ describe('run feed', () => {
         event('request.commented', 'other', 'c', null),
       ],
     })
-    expect(feed).toEqual([{ type: 'event', stage: 'intake', at: '2026-12-03T10:00:00.000Z', text: 'Approved' }])
+    expect(feed).toEqual([{ type: 'event', id: 1, stage: 'intake', at: '2026-12-03T10:00:00.000Z', text: 'Approved' }])
   })
 })

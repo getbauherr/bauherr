@@ -8,6 +8,7 @@ import { ROLE_WORDS, adoptedLine, clock } from '../../lib/ticket'
 import { stageHref, stepsOf } from '../../lib/stage'
 import { BlockedChip } from './BlockedChip'
 import { StatusChip } from '../StatusChip'
+import { BackToBrief } from '../stage/BackToBrief'
 import { StopRun } from '../stage/StopRun'
 import { Ticking } from '../stage/Ticking'
 import { StageStepper } from './StageStepper'
@@ -81,6 +82,7 @@ export function TicketHeader({ view, relations, waits, selected, now, may, drop 
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <ForgeLinks view={view} />
+          {may && view.canGoBack && view.card === null && <BackToBrief recordId={view.recordId} />}
           {may && live && <StopRun recordId={view.recordId} />}
           {drop}
         </div>

@@ -1,10 +1,8 @@
 import type { RunView } from '../../../../core/views/ticket-parts'
 import type { TicketView } from '../../../../core/views/ticket'
-import { BACK_ACTION } from '../../lib/decision-actions'
 import { CLOSED_WORDS } from '../../lib/status-words'
 import { ROLE_WORDS, pullLabel } from '../../lib/ticket'
 import { ChecksPanel } from './ChecksPanel'
-import { DecisionForm } from './DecisionForm'
 import { RunLink } from './RunLink'
 import { Card, Facts } from './Section'
 import { RefText } from '../RefText'
@@ -79,24 +77,6 @@ export function StatusBlock({ view }: { view: TicketView }) {
   return (
     <Card>
       <StatusBody view={view} />
-    </Card>
-  )
-}
-
-export function WorkingCard({ view }: { view: TicketView }) {
-  return (
-    <Card bare>
-      <DecisionForm
-        recordId={view.recordId}
-        ask="working"
-        seq={0}
-        sentence="Send the ticket back to Brief when the Brief is wrong. The pull request stays open."
-        actions={[BACK_ACTION]}
-      >
-        <div className="grid gap-5 p-6">
-          <StatusBody view={view} />
-        </div>
-      </DecisionForm>
     </Card>
   )
 }

@@ -103,6 +103,7 @@ test('a comment on a waiting plan shows in the Brief chat above the decision @fa
   await bauherr.screenshot({ path: testInfo.outputPath('brief-card-comment-1280.png'), fullPage: true })
 
   await bauherr.goto(`/tickets/${id}?tab=activity`)
+  await bauherr.getByText(/^Ticket history/).click()
   await expect(bauherr.getByLabel('Ticket timeline').getByText(`Comment by ${PO}: ${text}`)).toBeVisible()
 })
 

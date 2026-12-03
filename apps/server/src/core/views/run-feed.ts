@@ -29,7 +29,7 @@ export type FeedRun = {
   steps: FeedStep[]
 }
 
-export type FeedEvent = { type: 'event'; stage: Stage; at: string; text: string }
+export type FeedEvent = { type: 'event'; id: number; stage: Stage; at: string; text: string }
 
 export type FeedItem = FeedRun | FeedEvent
 
@@ -84,7 +84,7 @@ export const eventsOfStages = (events: EventView[]): FeedEvent[] => {
   return events.flatMap((event) => {
     const at = stage
     if (event.enters !== null) stage = event.enters
-    return shown(event) ? [{ type: 'event' as const, stage: at, at: event.at, text: event.label }] : []
+    return shown(event) ? [{ type: 'event' as const, id: event.id, stage: at, at: event.at, text: event.label }] : []
   })
 }
 

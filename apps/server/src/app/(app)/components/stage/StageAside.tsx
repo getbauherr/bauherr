@@ -1,4 +1,5 @@
 import { CheckIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { planProgress, type RunStep } from '../../../../core/run/steps'
 import type { TicketView } from '../../../../core/views/ticket'
@@ -152,13 +153,14 @@ function Facts({ view, admin }: { view: TicketView; admin: boolean }) {
   )
 }
 
-export function StageAside({ view, admin }: { view: TicketView; admin: boolean }) {
+export function StageAside({ view, admin, children }: { view: TicketView; admin: boolean; children?: ReactNode }) {
   return (
     <aside aria-label="Plan, criteria and decisions" className="grid min-w-0 content-start gap-4">
       <Plan view={view} />
       <Criteria view={view} />
       <Decisions view={view} />
       <Facts view={view} admin={admin} />
+      {children}
     </aside>
   )
 }

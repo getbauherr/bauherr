@@ -7,12 +7,11 @@ import { EmptyState } from '../../../components/EmptyState'
 import { PageFrame } from '../../../components/PageFrame'
 import { PageTitle } from '../../../components/PageTitle'
 import { StageView } from '../../../components/stage/StageView'
-import { ActivityTab } from '../../../components/ticket/ActivityTab'
 import { DropTicket } from '../../../components/ticket/DropTicket'
 import { TicketHeader } from '../../../components/ticket/TicketHeader'
 import { TICKET_TABLES } from '../../../lib/change-tables'
 import { currentWorkspace, payloadClient } from '../../../lib/session'
-import { selectStage, showsPanel, waitingStage } from '../../../lib/stage'
+import { selectStage, waitingStage } from '../../../lib/stage'
 import { runFeed } from '../../../../../core/views/run-feed'
 
 export const dynamic = 'force-dynamic'
@@ -66,6 +65,7 @@ export default async function TicketPage({ params, searchParams }: Props) {
       />
       <StageView
         view={view}
+        relations={relations}
         workspace={workspace.id}
         stage={selected}
         proof={proof}
@@ -75,7 +75,6 @@ export default async function TicketPage({ params, searchParams }: Props) {
         waits={waits}
         handoff={handoff === '1'}
       />
-      <ActivityTab view={view} relations={relations} may={may} status={!showsPanel(view, selected, waits)} />
       <AutoRefresh tables={TICKET_TABLES} />
     </PageFrame>
   )

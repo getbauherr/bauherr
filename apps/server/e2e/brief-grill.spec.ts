@@ -153,6 +153,7 @@ test('Drop ticket discards a Brief without answering its questions', async ({ pa
   await dialog.getByRole('button', { name: 'Discard ticket' }).click()
   await expect(dialog).toHaveCount(0)
   await page.goto(`${path}?tab=activity`)
+  await page.getByText(/^Ticket history/).click()
   await expect(page.getByText('The owner discarded the ticket: Not for us')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Drop ticket' })).toHaveCount(0)
   await page.goto('/inbox')
