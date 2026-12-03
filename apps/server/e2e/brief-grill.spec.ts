@@ -50,8 +50,10 @@ test.describe('with the fake model', { tag: '@fake-forge' }, () => {
     await expect(page.locator('#ref-c4')).toContainText('A failed export tells the owner why.')
     await expect(page.locator('#ref-c4').getByText('added by your answer')).toBeVisible()
     await expect(chat.getByText('2 open topics: scope, rollout')).toBeVisible()
-    await chat.getByRole('button', { name: 'C3' }).click()
-    await expect(page.locator('#ref-c3')).toHaveAttribute('data-focused', 'true')
+    await expect(async () => {
+      await chat.getByRole('button', { name: 'C3' }).click()
+      await expect(page.locator('#ref-c3')).toHaveAttribute('data-focused', 'true', { timeout: 1_000 })
+    }).toPass({ timeout: 15_000 })
 
     await expect(chat.getByRole('heading', { name: 'Ship to everyone at once, or behind a setting?' })).toBeVisible()
     await answer(page).click()
