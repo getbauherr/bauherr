@@ -4,6 +4,7 @@ import { noSessionSentence } from '../../src/app/(app)/lib/no-session'
 import { rowOf } from '../../src/app/(app)/lib/inbox-entries'
 import { threadOf } from '../../src/app/(app)/lib/inbox-thread'
 import { board } from '../../src/core/views/board'
+import { noAgentConnected } from '../../src/core/views/holds'
 import { loadInbox } from '../../src/core/views/inbox'
 import { waitingOnOwner } from '../../src/core/views/owner'
 import { ticket } from '../../src/core/views/ticket'
@@ -35,6 +36,12 @@ describe('a queued run while no session of its role is connected', () => {
     expect(await waitingOnOwner(s.e.db.payload, s.e.db.workspace)).toBeGreaterThan(0)
   })
 
+  it('is the hold the bar above the app names, per role', async () => {
+    const holds = await noAgentConnected(s.e.db.payload, filter())
+    expect(holds.map((hold) => hold.role)).toEqual(['builder', 'reviewer', 'verifier'])
+    expect(holds.every((hold) => hold.queued > 0)).toBe(true)
+  })
+
   it('is listed in the Inbox with the sentence that says what to do', async () => {
     const { you, working } = await loadInbox(s.e.db.payload, filter(), first)
     const card = you.cards.find((c) => c.recordId === s.names.reviewing)
@@ -46,19 +53,15 @@ describe('a queued run while no session of its role is connected', () => {
     const waiting = you.cards.findIndex((c) => c.noSession !== null)
     expect(you.cards.slice(waiting).every((c) => c.noSession !== null)).toBe(true)
     expect(row.sentence).toMatch(/^No reviewer session is connected, so the review of #\d+ has not started/)
-    expect(row.role).toBe('reviewer')
   })
 
   it('tells the owner on the ticket page and in the chat', async () => {
     const view = await ticket(s.e.db.payload, { workspace: s.e.db.workspace, recordId: s.names.reviewing })
     expect(view).toMatchObject({ status: 'waiting-for-session', noSession: { role: 'reviewer' } })
     const thread = threadOf({ ...view, decision: null }, refsOf(), [], 'result')
-    const [message] = thread.messages
-    const content = message?.content
-    const part = typeof content === 'string' || content === undefined ? null : content[0]
-    expect(part).toMatchObject({ type: 'tool-call', toolName: 'no_session', args: { role: 'reviewer' } })
-    expect(JSON.stringify(part)).toContain('No reviewer session is connected')
-    expect(JSON.stringify(message)).not.toContain('Nothing needs you')
+    const text = JSON.stringify(thread.messages[0])
+    expect(text).toContain('No reviewer session is connected')
+    expect(text).not.toContain('Nothing needs you')
   })
 
   it('goes back to queued once a session of the role is connected, and stays queued for a Runner Product', async () => {

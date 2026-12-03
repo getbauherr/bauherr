@@ -84,9 +84,9 @@ const insightsTicket = async (page: Page) => {
 const withHoldStrip = (url: string) => async (page: Page) => {
   await inFactory(url)(page)
   await page.goto(url)
-  const strip = page.getByRole('region', { name: 'Holding up work' })
-  await expect(strip).toContainText('session is connected')
-  await expect(strip.getByRole('link', { name: 'First time? Set up the connection' }).first()).toBeVisible()
+  const bar = page.getByRole('region', { name: 'No session connected' })
+  await expect(bar).toContainText('is connected')
+  await expect(bar.getByRole('link', { name: 'First time? Set up the connection' }).first()).toBeVisible()
   return url
 }
 

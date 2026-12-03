@@ -62,7 +62,7 @@ type Props = { view: TicketView; relations: TicketRelations | null; waits: boole
 
 export function TicketHeader({ view, relations, waits, drop }: Props) {
   return (
-    <div className="bg-background sticky top-0 z-20 grid gap-3 pb-2">
+    <div className="bg-background sticky top-(--hold-bar,0px) z-20 grid gap-3 pb-2">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <Link href="/" className="text-primary hover:underline">Factory</Link>

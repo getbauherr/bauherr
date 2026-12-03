@@ -17,7 +17,6 @@ export const DECISION_TOOL = 'decision'
 export const ASK_TOOL = 'brief_question'
 export const TURN_TOOL = 'refine_turn'
 export const FAILED_TOOL = 'refine_failed'
-export const NO_SESSION_TOOL = 'no_session'
 export const DECIDED_LIMIT = 8
 
 export type ThreadSource = DecisionSource &
@@ -119,9 +118,7 @@ export type TurnArgs = {
 
 export type FailedArgs = { id: number; recordId: number; text: string; closed: boolean }
 
-export type NoSessionArgs = { role: string; sentence: string }
-
-const toolMessage = (id: string, toolName: string, args: TurnArgs | FailedArgs | NoSessionArgs): ThreadMessageLike => ({
+const toolMessage = (id: string, toolName: string, args: TurnArgs | FailedArgs): ThreadMessageLike => ({
   id,
   role: 'assistant',
   status: { type: 'complete', reason: 'stop' },
@@ -160,11 +157,7 @@ const statusMessage = (view: ThreadSource, other: ChatTab | null): ThreadMessage
     return assistantText(`status-${view.recordId}`, `Your decision is on the ${TAB_LABELS[other]} tab.`)
   }
   if (view.noSession) {
-    const { role } = view.noSession
-    return toolMessage(`status-${view.recordId}`, NO_SESSION_TOOL, {
-      role,
-      sentence: noSessionSentence(view.number, view.noSession),
-    })
+    return assistantText(`status-${view.recordId}`, noSessionSentence(view.number, view.noSession))
   }
   const word = view.closedAs ? CLOSED_WORDS[view.closedAs] : STATUS_WORDS[view.status].word
   return assistantText(`status-${view.recordId}`, `${word}. Nothing needs you right now.`)

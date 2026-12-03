@@ -57,7 +57,6 @@ describe('inbox rows', () => {
       product: 'App',
       waits: 'Result',
       sentence: null,
-      role: null,
       since: '2026-11-27T10:00:00.000Z',
       href: '/tickets/7',
     })

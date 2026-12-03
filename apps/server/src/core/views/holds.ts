@@ -15,6 +15,8 @@ export type Hold =
   | { kind: 'sync-failed'; repo: string; error: string; at: string | null }
   | { kind: 'checks-not-started'; recordId: number; number: number; waitedMinutes: number }
 
+export type NoAgentHold = Extract<Hold, { kind: 'no-agent-connected' }>
+
 export type HoldFilter = { workspace: number; now: Date }
 
 const count = z.coerce.number()
@@ -42,7 +44,7 @@ const observing = async (payload: Payload, { workspace }: HoldFilter): Promise<H
   })
 }
 
-const unattended = async (payload: Payload, { workspace, now }: HoldFilter): Promise<Hold[]> => {
+const queuedRows = async (payload: Payload, { workspace, now }: HoldFilter) => {
   const since = new Date(now.getTime() - AGENT_SILENCE_MS).toISOString()
   const result = await payload.db.drizzle.execute(sql`
     SELECT s."stage", s."role", coalesce(p."executor", 'session') AS executor, count(*) AS queued,
@@ -53,16 +55,30 @@ const unattended = async (payload: Payload, { workspace, now }: HoldFilter): Pro
     FROM "stage_runs" s JOIN "records" r ON r."id" = s."record_id" JOIN "products" p ON p."id" = r."product_id"
     WHERE s."workspace_id" = ${workspace} AND s."status" = 'queued'
     GROUP BY s."stage", s."role", s."workspace_id", 3 ORDER BY s."role", s."stage"`)
-  const rows = result.rows.map((row) => queuedRow.parse(row))
-  const roles = [...new Set(rows.filter((row) => row.executor === 'session' && row.silent).map((row) => row.role))]
-  const sessions = roles.map((role): Hold => {
-    const byStage = rows
-      .filter((row) => row.role === role && row.executor === 'session' && row.silent)
-      .map((row) => ({ stage: row.stage, queued: row.queued }))
+  return result.rows.map((row) => queuedRow.parse(row))
+}
+
+type Queued = Awaited<ReturnType<typeof queuedRows>>
+
+const sessionHolds = (rows: Queued): NoAgentHold[] => {
+  const silent = rows.filter((row) => row.executor === 'session' && row.silent)
+  return [...new Set(silent.map((row) => row.role))].map((role): NoAgentHold => {
+    const byStage = silent.filter((row) => row.role === role).map((row) => ({ stage: row.stage, queued: row.queued }))
     return { kind: 'no-agent-connected', role, queued: byStage.reduce((sum, row) => sum + row.queued, 0), byStage }
   })
+}
+
+const runnerHolds = (rows: Queued): Hold[] => {
   const stale = rows.filter((row) => row.executor === 'runner').reduce((sum, row) => sum + row.stale, 0)
-  return stale > 0 ? [...sessions, { kind: 'runner-idle', queued: stale }] : sessions
+  return stale > 0 ? [{ kind: 'runner-idle', queued: stale }] : []
+}
+
+export const noAgentConnected = async (payload: Payload, filter: HoldFilter): Promise<NoAgentHold[]> =>
+  sessionHolds(await queuedRows(payload, filter))
+
+const unattended = async (payload: Payload, filter: HoldFilter): Promise<Hold[]> => {
+  const rows = await queuedRows(payload, filter)
+  return [...sessionHolds(rows), ...runnerHolds(rows)]
 }
 
 const stuck = async (payload: Payload, filter: HoldFilter): Promise<Hold[]> => {
