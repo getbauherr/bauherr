@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { legacyTicketUrl } from '../../src/proxy'
-import { defaultStage, parseStage, stageHref, waitingStage } from '../../src/app/(app)/lib/stage'
+import { defaultStage, parseStage, showsPanel, stageHref, waitingStage } from '../../src/app/(app)/lib/stage'
 import { emptyRecord, type TicketRecord } from '../../src/core/record/schema'
 import type { StoredCard } from '../../src/core/record/store'
 import { cardOf, source } from '../helpers/ticket-source'
@@ -62,6 +62,12 @@ describe('stage navigation', () => {
     expect(moved('?tab=activity')).toBe('')
     expect(moved('?tab=now')).toBeNull()
     expect(moved('?stage=build')).toBeNull()
+  })
+
+  it('shows the chat panel on any stage that waits on the owner, and not on a quiet Build', () => {
+    const question = placed(cardOf('question', 'deploy-stalled'), 'ship')
+    expect(showsPanel(question, 'ship', waitingStage(question))).toBe(true)
+    expect(showsPanel(placed(null, 'build'), 'build', null)).toBe(false)
   })
 
   it('addresses a stage by query and the default by the bare path', () => {

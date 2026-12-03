@@ -40,7 +40,7 @@ export const showsPanel = (view: Shown, stage: Stage, waits: Stage | null): bool
   if (stage === 'brief') return true
   if (stage === 'intake') return view.stage === 'intake'
   if (stage === 'verify' && view.record.result !== null) return true
-  return waits === stage && (stage === 'build' || stage === 'verify')
+  return waits === stage && stage !== 'done'
 }
 
 export const panelTab = (view: Shown, stage: Stage): 'brief' | 'result' =>
