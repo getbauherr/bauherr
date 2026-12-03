@@ -32,7 +32,7 @@ export function AppShell({ defaultOpen, version, holds, children, ...sidebar }: 
       </a>
       {holds && <ConnectBar holds={holds} />}
       {holds && <AutoRefresh tables={SESSION_TABLES} />}
-      <SidebarProvider defaultOpen={defaultOpen} className="min-h-[calc(100svh-var(--hold-bar,0px))]">
+      <SidebarProvider defaultOpen={defaultOpen} className="min-h-[calc(100svh-var(--hold-bar-height,0px))]">
         <PageTitleProvider>
           <AppSidebar {...sidebar} />
           <div className="group/col flex min-w-0 flex-1 flex-col">
