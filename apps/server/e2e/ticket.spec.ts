@@ -310,6 +310,7 @@ test('a free answer and an empty change request use the note field', async ({ pa
   await page.getByRole('radio', { name: /^Disk/ }).click()
   await answer(page).click()
   await page.getByRole('radio', { name: /^Send back/ }).click()
+  await page.getByLabel('Say what should change').fill('')
   await expect(answer(page)).toBeDisabled()
   await page.getByLabel('Say what should change').fill('Name the migration step.')
   await answer(page).click()

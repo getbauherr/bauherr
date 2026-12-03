@@ -80,7 +80,7 @@ function Options({ model, state }: { model: DecisionModel; state: State }) {
 }
 
 function Extras({ model, state }: { model: DecisionModel; state: State }) {
-  const { option, form, setForm } = state
+  const { option, form, setForm, picked, primary } = state
   return (
     <>
       {option?.criteria && model.criteria && (
@@ -91,7 +91,12 @@ function Extras({ model, state }: { model: DecisionModel; state: State }) {
         />
       )}
       {option?.note && (
-        <NoteField spec={option.note} value={form.note} onChange={(note) => setForm({ ...form, note })} />
+        <NoteField
+          spec={option.note}
+          value={form.note}
+          focus={picked !== primary}
+          onChange={(note) => setForm({ ...form, note })}
+        />
       )}
     </>
   )

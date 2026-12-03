@@ -96,6 +96,7 @@ describe('the final Brief card recommends Approve only when the factory refined 
     )
     expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toContain('What is the executor step?')
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(document.activeElement).not.toBe(screen.getByRole('textbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Answer' }))
     const staged = vi.mocked(pending.stage).mock.calls[0]?.[0]
     expect(staged?.input).toMatchObject({ choice: 'request-changes' })
