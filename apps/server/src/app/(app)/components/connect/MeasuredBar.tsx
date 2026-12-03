@@ -1,4 +1,5 @@
 'use client'
+import { usePathname } from 'next/navigation'
 import { useEffect, useRef, type ReactNode } from 'react'
 
 const BAR = [
@@ -8,10 +9,11 @@ const BAR = [
 
 export function MeasuredBar({ label, children }: { label: string; children: ReactNode }) {
   const bar = useRef<HTMLDivElement>(null)
+  const hidden = (usePathname() ?? '').startsWith('/requests')
   useEffect(() => {
     const root = document.documentElement.style
     const node = bar.current
-    if (!node) return undefined
+    if (hidden || !node) return undefined
     const measure = () => root.setProperty('--hold-bar', `${node.offsetHeight}px`)
     const watcher = new ResizeObserver(measure)
     watcher.observe(node)
@@ -20,7 +22,8 @@ export function MeasuredBar({ label, children }: { label: string; children: Reac
       watcher.disconnect()
       root.removeProperty('--hold-bar')
     }
-  }, [])
+  }, [hidden])
+  if (hidden) return null
   return (
     <div ref={bar} role="region" aria-label={label} className={BAR}>
       {children}
