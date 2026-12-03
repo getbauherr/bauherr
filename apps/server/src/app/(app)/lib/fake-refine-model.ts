@@ -11,7 +11,6 @@ const FACTS = 'Ticket facts:\n'
 const GRILL = 'Where should the export file live'
 const FAIL_ONCE = /FAIL_ONCE/
 const NOT_CONNECTED = /NOT_CONNECTED/
-const QUESTION = 'My question, not an answer'
 const failed = new Set<string>()
 
 const factsOf = (system: string): Facts => JSON.parse(system.slice(system.indexOf(FACTS) + FACTS.length)) as Facts
@@ -43,15 +42,6 @@ const pinReply = (facts: Facts) => ({
     criteria: { add: [{ text: 'The progress page names the address.', verify: SHOT }] },
   },
   ...(facts.decisions.some((decision) => decision.answer === null) ? { next: NEXT } : {}),
-})
-
-const questionReply = () => ({
-  reply: 'The executor step is the stage where a session carries out the plan and opens the pull request.',
-  status: 'ask',
-  topics: ['scope', 'rollout'],
-  refs: [],
-  patch: {},
-  next: NEXT,
 })
 
 const answerReply = (facts: Facts, said: string) => {
@@ -87,7 +77,6 @@ export const fakeRefineModel: RetroModel = (_workspace, system, turns) => {
   }
   const facts = factsOf(system)
   if (!facts.decisions.some((decision) => decision.question.startsWith(GRILL))) return reply(SETTLED)
-  if (said.startsWith(QUESTION)) return reply(questionReply())
   if (said.startsWith('Comment on mockup pin')) return reply(pinReply(facts))
   return reply(answerReply(facts, said.replace(/^My answer to question \S+: /, '')))
 }

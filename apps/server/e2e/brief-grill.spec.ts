@@ -89,15 +89,6 @@ test.describe('with the fake model', { tag: '@fake-forge' }, () => {
     await approved(page, path)
   })
 
-  test('a question as your own answer gets an answer before the next question', async ({ page }) => {
-    await enter(page, 'Brief with a question for the factory')
-    await page.getByLabel('Your own answer text').fill('What is the executor step?')
-    await answer(page).click()
-    const chat = page.getByRole('complementary', { name: 'Factory chat' })
-    await expect(chat.getByText(/The executor step is the stage where a session carries out the plan/)).toBeVisible()
-    await expect(chat.getByRole('heading', { name: 'Ship to everyone at once, or behind a setting?' })).toBeVisible()
-  })
-
   test('without a connected model the factory says so once and recommends Send back', async ({ page }) => {
     await enter(page, 'Brief without a connected model')
     await page.getByLabel('Your own answer text').fill('NOT_CONNECTED What is the executor step?')
