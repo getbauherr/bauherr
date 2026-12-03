@@ -107,13 +107,6 @@ const inTickets =
     return `${href}${query}`
   }
 
-const runOf = (title: string) => async (page: Page) => {
-  await page.goto(await inTickets(title, '?tab=activity')(page))
-  const href = await page.locator('main a[href^="/runs/"]').last().getAttribute('href')
-  expect(href, 'a run link on the ticket').toBeTruthy()
-  return href!
-}
-
 const signedOut: Record<string, string> = {
   '/login': '/login',
 }
@@ -166,12 +159,6 @@ const routes: Record<string, Target | Record<string, Target>> = {
     'adopted, waiting on the author': inTickets('Adopted pull request waiting on its author', '?tab=activity'),
     'adopted, Result card': inTickets('Adopted pull request with a result'),
     'time and cost': insightsTicket,
-  },
-  '/runs/[id]': {
-    claimed: runOf('Build with reported steps'),
-    queued: runOf('Build waiting for an agent'),
-    failed: runOf('Build that failed'),
-    'claimed, no step': runOf('Build that has not reported'),
   },
   '/settings': '/settings',
   '/settings/api-key': '/settings/api-key',

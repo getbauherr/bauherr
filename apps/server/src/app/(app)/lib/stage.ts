@@ -34,13 +34,6 @@ export const selectStage = (view: Placed, raw: string | undefined): Stage => {
 export const stageHref = (recordId: number, stage: Stage | null = null): string =>
   stage === null ? `/tickets/${recordId}` : `/tickets/${recordId}?stage=${stage}`
 
-const LEGACY: Record<string, Stage | null> = { brief: 'brief', result: 'verify', activity: null }
-
-export const legacyStage = (tab: string | undefined, view: Placed): Stage | null => {
-  if (tab === undefined || !(tab in LEGACY)) return null
-  return LEGACY[tab] ?? currentOf(view)
-}
-
 type Shown = Pick<TicketView, 'stage' | 'record'>
 
 export const showsPanel = (view: Shown, stage: Stage, waits: Stage | null): boolean => {

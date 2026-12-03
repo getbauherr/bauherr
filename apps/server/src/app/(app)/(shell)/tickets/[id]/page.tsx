@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation'
 import { mayDecide } from '../../../../../core/decide'
 import { RecordNotFound } from '../../../../../core/record/errors'
 import { ticket, type TicketView } from '../../../../../core/views/ticket'
@@ -13,12 +12,12 @@ import { DropTicket } from '../../../components/ticket/DropTicket'
 import { TicketHeader } from '../../../components/ticket/TicketHeader'
 import { TICKET_TABLES } from '../../../lib/change-tables'
 import { currentWorkspace, payloadClient } from '../../../lib/session'
-import { legacyStage, selectStage, showsPanel, stageHref, waitingStage } from '../../../lib/stage'
+import { selectStage, showsPanel, waitingStage } from '../../../lib/stage'
 import { runFeed } from '../../../../../core/views/run-feed'
 
 export const dynamic = 'force-dynamic'
 
-type Query = { tab?: string; stage?: string; proof?: string; handoff?: string }
+type Query = { stage?: string; proof?: string; handoff?: string }
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Query> }
 
@@ -47,9 +46,7 @@ export default async function TicketPage({ params, searchParams }: Props) {
     loadTicketRelations(payload, workspace.id, recordId),
   ])
   if (!view) return <EmptyState text="This ticket does not exist." action={GONE} />
-  const { tab, stage, proof, handoff } = await searchParams
-  const legacy = legacyStage(tab, view)
-  if (legacy !== null) redirect(`${stageHref(recordId, legacy)}${proof ? `&proof=${encodeURIComponent(proof)}` : ''}`)
+  const { stage, proof, handoff } = await searchParams
   const selected = selectStage(view, stage)
   const waits = waitingStage(view)
   const may = mayDecide({ id: String(user.id), role: user.role, workspaceIds: [workspace.id] }, workspace.id)

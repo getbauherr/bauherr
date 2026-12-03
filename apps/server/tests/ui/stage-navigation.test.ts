@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { defaultStage, legacyStage, parseStage, stageHref, waitingStage } from '../../src/app/(app)/lib/stage'
+import { legacyTicketUrl } from '../../src/proxy'
+import { defaultStage, parseStage, stageHref, waitingStage } from '../../src/app/(app)/lib/stage'
 import { emptyRecord, type TicketRecord } from '../../src/core/record/schema'
 import type { StoredCard } from '../../src/core/record/store'
 import { cardOf, source } from '../helpers/ticket-source'
@@ -54,13 +55,13 @@ describe('stage navigation', () => {
     expect(defaultStage(placed(null, 'intake', false, { pr: 3, author: 'a' }))).toBe('brief')
   })
 
-  it('maps old tab links to stages', () => {
-    expect(legacyStage('brief', placed(null, 'build'))).toBe('brief')
-    expect(legacyStage('result', placed(null, 'build'))).toBe('verify')
-    expect(legacyStage('activity', placed(null, 'build'))).toBe('build')
-    expect(legacyStage('activity', placed(null, 'done'))).toBe('ship')
-    expect(legacyStage('now', placed(null, 'build'))).toBeNull()
-    expect(legacyStage(undefined, placed(null, 'build'))).toBeNull()
+  it('maps old tab links to stages and leaves other queries alone', () => {
+    const moved = (query: string) => legacyTicketUrl(new URL(`http://x/tickets/7${query}`))?.search ?? null
+    expect(moved('?tab=brief')).toBe('?stage=brief')
+    expect(moved('?tab=result&proof=c1')).toBe('?proof=c1&stage=verify')
+    expect(moved('?tab=activity')).toBe('')
+    expect(moved('?tab=now')).toBeNull()
+    expect(moved('?stage=build')).toBeNull()
   })
 
   it('addresses a stage by query and the default by the bare path', () => {

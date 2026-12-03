@@ -50,7 +50,7 @@ test('a build opens on Build, the stepper moves between stages and old tab links
   await page.goto(`${path}?tab=result`)
   await expect(page).toHaveURL(/\?stage=verify$/)
   await page.goto(`${path}?tab=activity`)
-  await expect(page).toHaveURL(/\?stage=build$/)
+  await expect(page).toHaveURL(new RegExp(`${path}$`))
   await page.goto(`${path}?tab=brief`)
   await expect(page).toHaveURL(/\?stage=brief$/)
 })
