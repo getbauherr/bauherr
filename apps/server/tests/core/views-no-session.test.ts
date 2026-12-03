@@ -8,7 +8,7 @@ import { loadInbox } from '../../src/core/views/inbox'
 import { waitingOnOwner } from '../../src/core/views/owner'
 import { ticket } from '../../src/core/views/ticket'
 import { refsOf } from '../helpers/ticket-source'
-import { attendScenario } from './scenario'
+import { connectSessions } from './scenario'
 import { openViews, seed, type Seeded } from './views-harness'
 
 let s: Seeded
@@ -56,7 +56,7 @@ describe('a queued run while no session of its role is connected', () => {
   })
 
   it('goes back to queued once a session of the role is connected, and stays queued for a Runner Product', async () => {
-    await attendScenario(s.e)
+    await connectSessions(s.e)
     await s.e.db.payload.db.drizzle.execute(sql`UPDATE "stage_runs" SET "leased_by" = NULL, "status" = 'queued'
       WHERE "record_id" = ${s.names.reviewing} AND "role" = 'reviewer'`)
     expect(await cardOf()).toMatchObject({ status: 'queued', state: 'agents', noSession: null })

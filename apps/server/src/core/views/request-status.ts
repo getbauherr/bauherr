@@ -10,7 +10,7 @@ export type RequestStatus = { word: string; tone: RequestTone; mark: RequestMark
 
 type Input = Pick<
   TicketRow,
-  'stage' | 'waitingOn' | 'card' | 'parked' | 'ended' | 'closedAs' | 'run' | 'noSession' | 'questionDrafted'
+  'stage' | 'waitingOn' | 'card' | 'parked' | 'ended' | 'closedAs' | 'run' | 'questionDrafted'
 >
 
 const CLOSE_REASONS: Record<string, string> = {
@@ -48,7 +48,7 @@ const openStatus = (row: Input, mine: boolean): RequestStatus => {
     hasRun: row.run !== null,
     reviewer: row.run?.role === 'reviewer',
     claimed: row.run?.leasedBy != null,
-    noSession: row.noSession !== null,
+    noSession: false,
   })
   if (status === 'queued' && row.stage === 'intake') return open('Received', 'neutral', '·')
   if (status === 'reporter-asked') return open(mine ? 'Waiting for you' : 'Waiting for the requester', 'warn', '!')

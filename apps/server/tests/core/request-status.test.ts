@@ -12,7 +12,6 @@ const base: Input = {
   ended: null,
   closedAs: null,
   run: { role: 'builder', leasedBy: 'worker', step: null },
-  noSession: null,
   questionDrafted: false,
 }
 const card = (kind: 'brief' | 'result' | 'question', reason = 'r') => ({ card: kind, reason, options: [], seq: 1 })
