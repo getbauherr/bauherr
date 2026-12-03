@@ -30,8 +30,11 @@ The Brief tab shows the Brief as a document on the left and the factory chat on 
 - **Options**: the recommended one is preselected, and the last row is Your own answer. The quiet link Approve as it is approves the Brief with the recommended answers.
 - **Answer**: stores your answer at once and the factory reacts to it. A reply line says what changed, the Brief on the left is updated, and the next question follows. The document marks what the latest answer changed or added, and strikes through what it removed, for that turn only.
 - **A failed turn** keeps your answer. The chat says the factory could not refine the Brief and offers Retry; the other questions go on meanwhile.
+- **No model connected**: the chat says so once at the top ("The factory cannot talk right now: no model is connected"), lists your answers and offers Retry. The per-answer cards collapse into that notice.
+- **A question as your own answer**, when it ends with "?", is answered by the refinement turn in its reply before the next question. If the turn fails, the notice marks it as not answered yet and the Send back note carries it.
 - **A big change**: when an answer changes the ticket fundamentally, the factory writes the Brief again.
 - **When nothing is open** the chat says "Nothing open. Since the first draft: ..." and lists the changes. It offers Approve Brief (recommended), Send back and Your own answer. Approving has the same six seconds of Undo.
+- **Approve** is recommended only when every answer reached the Brief. If a turn failed and no retry worked, the card says that the factory could not work in N of your answers. It recommends Send back and offers Retry. The Send back note is pre-filled with those answers and open questions. Approve stays available, not recommended.
 - **Mockups** are thumbnails of equal height, side by side. A click opens the picture in a modal with previous and next; Esc closes it. An HTML mockup runs in a frame without scripts and without network access. Click a part of it in the modal and write a comment: it goes to the factory as your message, marked "Mockup, pin N", and the factory may answer with a new version of the mockup. A Connection's setting "Writes visual mockups" (default Yes) switches that off.
 - On a phone the chat sits below the Brief and a bar jumps to the open question.
 

@@ -2,7 +2,7 @@ import type { ThreadMessageLike } from '@assistant-ui/react'
 import type { ConversationMessage } from '../../../core/conversations/store'
 import { resolveMention, type TicketRefs } from '../../../core/views/refs'
 import type { TicketView } from '../../../core/views/ticket'
-import { chipLabels } from '../../../core/refine/view'
+import { chipLabels, isQuestion } from '../../../core/refine/view'
 import { briefOf, type AskModel, type BriefModel } from './inbox-brief'
 import { decisionOf, type DecisionModel, type DecisionSource } from './inbox-decision'
 import { ticketPath } from './inbox-entries'
@@ -17,6 +17,7 @@ export const DECISION_TOOL = 'decision'
 export const ASK_TOOL = 'brief_question'
 export const TURN_TOOL = 'refine_turn'
 export const FAILED_TOOL = 'refine_failed'
+export const DOWN_TOOL = 'refine_down'
 export const DECIDED_LIMIT = 8
 
 export type ThreadSource = DecisionSource &
@@ -118,7 +119,14 @@ export type TurnArgs = {
 
 export type FailedArgs = { id: number; recordId: number; text: string; closed: boolean }
 
-const toolMessage = (id: string, toolName: string, args: TurnArgs | FailedArgs): ThreadMessageLike => ({
+export type DownArgs = {
+  recordId: number
+  retryIds: number[]
+  closed: boolean
+  answers: { id: number; text: string; question: boolean }[]
+}
+
+const toolMessage = (id: string, toolName: string, args: TurnArgs | FailedArgs | DownArgs): ThreadMessageLike => ({
   id,
   role: 'assistant',
   status: { type: 'complete', reason: 'stop' },
@@ -140,11 +148,24 @@ const refineMessages = (view: ThreadSource, tab: ChatTab): Timed[] => {
     return { at: turn.at, message: toolMessage(`refine-${turn.id}`, TURN_TOOL, args) }
   })
   const closed = view.closedAs !== null
-  const broken = failed.map((entry): Timed => {
+  const broken = failed.filter((entry) => !entry.unreachable).map((entry): Timed => {
     const args: FailedArgs = { id: entry.id, recordId: view.recordId, text: entry.from.text, closed }
     return { at: entry.at, message: toolMessage(`refine-failed-${entry.id}`, FAILED_TOOL, args) }
   })
   return [...done, ...broken]
+}
+
+const downMessage = (view: ThreadSource, tab: ChatTab): ThreadMessageLike[] => {
+  const down = view.refinement.failed.filter((entry) => entry.unreachable)
+  if (tab !== 'brief' || down.length === 0) return []
+  const answers = down.map((entry) => ({ id: entry.id, text: entry.from.text, question: isQuestion(entry.from) }))
+  const args: DownArgs = {
+    recordId: view.recordId,
+    retryIds: answers.map((answer) => answer.id),
+    closed: view.closedAs !== null,
+    answers,
+  }
+  return [toolMessage(`refine-down-${view.recordId}`, DOWN_TOOL, args)]
 }
 
 const timeline = (view: ThreadSource, steer: ConversationMessage[], tab: ChatTab): ThreadMessageLike[] =>
@@ -239,7 +260,13 @@ export const threadOf = (
   const decision = shownDecision(view, waits, tab)
   const briefing = decision?.ask === 'brief'
   const status = decision ? [] : [statusMessage(view, waits)]
-  const body = [...decidedMessage(view), ...factoryMessage(view), ...timeline(view, steer, tab), ...status]
+  const body = [
+    ...downMessage(view, tab),
+    ...decidedMessage(view),
+    ...factoryMessage(view),
+    ...timeline(view, steer, tab),
+    ...status,
+  ]
   const brief = briefModelOf(view, tab, briefing)
   return {
     id: `${view.recordId}:${tab}`,

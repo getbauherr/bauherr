@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { inboxRow, openTicket } from './inbox'
+import { openTicket } from './inbox'
 import { email } from './user'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
@@ -23,8 +23,7 @@ test(
   async ({ page }) => {
     await signIn(page)
     const title = /Brief answered one question at a time \d/
-    await page.goto('/inbox')
-    await inboxRow(page, title).getByRole('link').click()
+    await openTicket(page, title)
     await expect(page).toHaveURL(/\/tickets\/\d+$/)
     const ticket = new URL(page.url()).pathname
     const tabs = page.getByRole('navigation', { name: 'Ticket tabs' })

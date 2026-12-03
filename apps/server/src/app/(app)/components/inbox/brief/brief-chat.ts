@@ -3,7 +3,12 @@ import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { partOf } from '../../../../../core/refine/refs'
-import { answerBriefQuestion, commentOnMockup, retryRefinement } from '../../../(shell)/tickets/refine-actions'
+import {
+  answerBriefQuestion,
+  commentOnMockup,
+  retryRefinement,
+  type RefineResult,
+} from '../../../(shell)/tickets/refine-actions'
 import type { AskModel } from '../../../lib/inbox-brief'
 import type { ThreadModel } from '../../../lib/inbox-thread'
 import type { Pending, Staged } from '../use-pending-decisions'
@@ -17,7 +22,7 @@ export type BriefChat = {
   sending: Sending | null
   flash: string | null
   answer: (ask: AskModel, reply: Reply) => void
-  retry: (failedId: number) => void
+  retry: (failedIds: number[]) => void
   comment: (input: { recordId: number; attachment: number; x: number; y: number; text: string }) => void
   focus: (ref: string) => void
   approveAsIs: () => void
@@ -68,10 +73,12 @@ function useRefineCalls(thread: ThreadModel) {
     [recordId, settle],
   )
   const retry = useCallback(
-    (failedId: number) => {
+    (failedIds: number[]) => {
       if (recordId === null) return
-      setSending({ id: `retry-${failedId}`, text: 'Trying again' })
-      void retryRefinement({ recordId, failedId }).then(settle)
+      setSending({ id: `retry-${failedIds.join('-')}`, text: 'Trying again' })
+      const again = (chain: Promise<RefineResult>, failedId: number) =>
+        chain.then((last) => (last.error || last.failed ? last : retryRefinement({ recordId, failedId })))
+      void failedIds.reduce(again, Promise.resolve<RefineResult>({})).then(settle)
     },
     [recordId, settle],
   )
