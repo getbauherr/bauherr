@@ -26,9 +26,9 @@ test(
     await openTicket(page, title)
     await expect(page).toHaveURL(/\/tickets\/\d+$/)
     const ticket = new URL(page.url()).pathname
-    const tabs = page.getByRole('navigation', { name: 'Ticket tabs' })
-    await expect(tabs.getByRole('link', { name: /^Brief/ })).toHaveAttribute('aria-current', 'page')
-    await expect(tabs.getByRole('link', { name: 'Brief Waits on you' })).toBeVisible()
+    const stages = page.getByRole('navigation', { name: 'Ticket stages' })
+    await expect(stages.getByRole('link', { name: /\bBrief\b/ })).toHaveAttribute('aria-current', 'page')
+    await expect(stages.getByRole('link', { name: 'Brief Waits on you' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Goal', exact: true })).toBeVisible()
     await expect(page.getByText('Question 1 of 2', { exact: true })).toBeVisible()
@@ -49,7 +49,7 @@ test(
     await page.getByRole('button', { name: 'Answer', exact: true }).click()
     await expect(async () => {
       await page.goto(ticket)
-      await expect(page.getByRole('navigation', { name: 'Stage path' }).locator('[aria-current="step"]')).toContainText(
+      await expect(page.getByRole('navigation', { name: 'Ticket stages' }).locator('[data-current]')).toContainText(
         'Build',
         { timeout: 2_000 },
       )
@@ -73,7 +73,7 @@ test('your own answer on the final card goes to the factory and leaves the decis
   await expect(page.getByText(words).first()).toBeVisible()
   await expect(page.getByLabel('Words for the agent')).toHaveValue(words)
   await expect(approve).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Stage path' }).locator('[aria-current="step"]')).toContainText(
+  await expect(page.getByRole('navigation', { name: 'Ticket stages' }).locator('[data-current]')).toContainText(
     'Brief',
   )
 })

@@ -21,6 +21,18 @@ You implement the Brief on a branch and hand a pull request to a verifier who di
 8. When only the owner can supply a missing prerequisite (a Connection, credentials), do not guess or fail:
    call `release` with `need` set to what is missing, such as `AWS Connection`. The Ticket is parked on it.
 
+## Report as you work
+
+Every `heartbeat` carries a typed step, so the owner sees the run live:
+`step: {text, kind, planStep, output, status, files}`.
+- `kind` is `thinking`, `read`, `edit`, `command`, `test`, `error`, `question`, `steer` or `note`. A plain string is a `note`.
+- `planStep` is the number (starting at 1) of the plan step in the Brief that you are on. Send it on every step: the
+  owner's "Plan N of M" follows it.
+- `output` is what a command or test printed; the last 4 KB are kept. Send it with `command`, `test` and `error`.
+- `status` is `running` for the step you are on, `failed` for a failed one, otherwise `done`. `files` lists the paths read or changed.
+- `criteria` is `[{id, status}]`, `met` or `open`: your own check of each criterion as soon as you have run it.
+  The verifier confirms it later; never claim `met` without a command, test or file that shows it.
+
 ## When your note says the pull request conflicts
 
 Rebase your branch onto the base it names and resolve the conflicts, keeping the intent of both sides.

@@ -2,7 +2,8 @@ import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 import { z } from 'zod'
 import { stageSchema, type Stage } from '../events'
-import { ROLES, type RunStep } from '../run/schema'
+import { contextSchema, ROLES, type RunStep, type StoredContext } from '../run/schema'
+import { criteriaChecksSchema, storedStepSchema, type CriteriaChecks } from '../run/steps'
 import type { StoredEvent, StoredRecord } from '../record/store'
 
 const count = z.coerce.number()
@@ -13,10 +14,15 @@ const runRow = z.object({
   role: z.enum(ROLES),
   status: z.string(),
   leased_by: z.string().nullable(),
-  steps: z.array(z.object({ at: z.string(), text: z.string() })),
+  steps: z.array(storedStepSchema),
   error: z.string().nullable(),
+  cost_usd: z.coerce.number().nullable(),
+  model: z.string().nullable(),
+  criteria_checks: criteriaChecksSchema.nullable(),
+  context: contextSchema.nullable(),
   started_at: z.coerce.date().nullable(),
   finished_at: z.coerce.date().nullable(),
+  updated_at: z.coerce.date(),
 })
 
 export type RunView = {
@@ -27,13 +33,19 @@ export type RunView = {
   leasedBy: string | null
   steps: RunStep[]
   error: string | null
+  costUsd: number | null
+  model: string | null
+  criteriaChecks: CriteriaChecks
+  context: StoredContext | null
   startedAt: string | null
   finishedAt: string | null
+  beatAt: string
 }
 
 export const loadRuns = async (payload: Payload, recordId: number): Promise<RunView[]> => {
   const result = await payload.db.drizzle.execute(sql`
-    SELECT "id", "stage", "role", "status", "leased_by", "steps", "error", "started_at", "finished_at"
+    SELECT "id", "stage", "role", "status", "leased_by", "steps", "error", "cost_usd", "model", "criteria_checks",
+      "context", "started_at", "finished_at", "updated_at"
     FROM "stage_runs" WHERE "record_id" = ${recordId} ORDER BY "id"`)
   return result.rows.map((row) => {
     const r = runRow.parse(row)
@@ -45,8 +57,13 @@ export const loadRuns = async (payload: Payload, recordId: number): Promise<RunV
       leasedBy: r.leased_by,
       steps: r.steps,
       error: r.error,
+      costUsd: r.cost_usd,
+      model: r.model,
+      criteriaChecks: r.criteria_checks ?? {},
+      context: r.context,
       startedAt: r.started_at?.toISOString() ?? null,
       finishedAt: r.finished_at?.toISOString() ?? null,
+      beatAt: r.updated_at.toISOString(),
     }
   })
 }

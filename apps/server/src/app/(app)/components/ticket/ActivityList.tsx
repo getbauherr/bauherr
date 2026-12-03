@@ -58,7 +58,6 @@ function Row({ event, repo }: { event: EventView; repo: string }) {
 export function ActivityList({ events, repo, files = [] }: Props) {
   return (
     <Card>
-      <h2 className="heading">Timeline</h2>
       {files.length > 0 && (
         <ul aria-label="Files attached to comments" className="m-0 flex list-none flex-wrap gap-3 p-0">
           {files.map((file) => (

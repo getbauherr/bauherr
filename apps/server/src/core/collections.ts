@@ -64,6 +64,8 @@ export const coreCollections: CollectionConfig[] = [
       { name: 'costMeasuredAt', type: 'date' },
       { name: 'clientSession', type: 'text' },
       { name: 'context', type: 'json' },
+      { name: 'model', type: 'text' },
+      { name: 'criteriaChecks', type: 'json' },
       { name: 'startedAt', type: 'date' },
       { name: 'finishedAt', type: 'date' },
     ],

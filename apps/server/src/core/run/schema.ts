@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { stageSchema } from '../events'
 import { DOCUMENT_SCOPES } from '../memory'
 import type { Role } from '../lifecycle'
+import { criteriaChecksSchema, storedStepSchema, type CriteriaChecks, type RunStep } from './steps'
 
 export const RUN_STATUSES = ['queued', 'claimed', 'submitted', 'failed', 'released', 'expired'] as const
 export const ROLES = ['builder', 'reviewer', 'verifier'] as const satisfies Role[]
@@ -19,7 +20,7 @@ export const contextSchema = z.object({
 
 export type StoredContext = z.infer<typeof contextSchema>
 export type RunStatus = (typeof RUN_STATUSES)[number]
-export type RunStep = { at: string; text: string }
+export type { RunStep }
 
 export const runRowSchema = z.object({
   id: z.coerce.number(),
@@ -31,11 +32,13 @@ export const runRowSchema = z.object({
   attempt: z.coerce.number().pipe(z.union([z.literal(0), z.literal(1)])),
   leased_by: z.string().nullable(),
   lease_expires_at: z.coerce.date().nullable(),
-  steps: z.array(z.object({ at: z.string(), text: z.string() })),
+  steps: z.array(storedStepSchema),
   result: z.unknown(),
   error: z.string().nullable(),
   cost_usd: z.coerce.number().nullable(),
   context: contextSchema.nullable(),
+  model: z.string().nullable(),
+  criteria_checks: criteriaChecksSchema.nullable(),
 })
 
 export type Run = {
@@ -53,6 +56,8 @@ export type Run = {
   error: string | null
   costUsd: number | null
   context: StoredContext | null
+  model: string | null
+  criteriaChecks: CriteriaChecks
 }
 
 export const toRun = (row: unknown): Run => {
@@ -72,5 +77,7 @@ export const toRun = (row: unknown): Run => {
     error: parsed.error,
     costUsd: parsed.cost_usd,
     context: parsed.context,
+    model: parsed.model,
+    criteriaChecks: parsed.criteria_checks ?? {},
   }
 }

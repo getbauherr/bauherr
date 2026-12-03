@@ -8,6 +8,7 @@ import {
   BACK_TO_BRIEF,
   DECISIONS,
   DROP_CRITERIA,
+  STOPPED_ASK,
   VERIFY_EXITS,
   WORKING_ASK,
   withComment,
@@ -29,7 +30,13 @@ import { unfinishedParts } from './relations/parts'
 import { releaseLive } from './run/leases'
 
 
-const DISCARDING = ['brief', 'question:failed-runs', 'question:verify-rounds', 'question:brief-failed']
+const DISCARDING = [
+  'brief',
+  'question:failed-runs',
+  'question:verify-rounds',
+  'question:brief-failed',
+  'question:stopped',
+]
 
 export class DecisionError extends Error {
   constructor(message: string) {
@@ -67,9 +74,12 @@ const askedOf = (step: Step, state: State): string | null => {
   return canGoBack(state) ? WORKING_ASK : null
 }
 
+const goesBackTooLate = (asked: string, choice: string, state: State): boolean =>
+  (asked === AGENT_ASK || asked === STOPPED_ASK) && choice === BACK_TO_BRIEF && !canGoBack(state)
+
 const choiceOf = (asked: string, choice: string, state: State): DecisionEntry | undefined => {
+  if (goesBackTooLate(asked, choice, state)) return undefined
   if (asked !== AGENT_ASK) return DECISIONS[asked]?.[choice]
-  if (choice === BACK_TO_BRIEF && !canGoBack(state)) return undefined
   if (VERIFY_EXITS.includes(choice) && !state.card?.options.includes(choice)) return undefined
   return DECISIONS[asked]?.[choice] ?? agentEntry(state.card, choice)
 }

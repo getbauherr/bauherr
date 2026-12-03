@@ -25,6 +25,13 @@ export const connect = defineTool({
           '(run printenv CLAUDE_CODE_SESSION_ID). Pass it again when it changes, for example after /clear.',
       )
       .optional(),
+    model: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .describe('The model you run on, such as claude-sonnet-5: shown on the ticket next to your runs.')
+      .optional(),
     instance: z
       .string()
       .trim()
@@ -36,7 +43,7 @@ export const connect = defineTool({
       )
       .optional(),
   }),
-  run: async ({ role, label, capacity: asked, instance, clientSession }, { deps, workspace, keyId }) => {
+  run: async ({ role, label, capacity: asked, instance, clientSession, model }, { deps, workspace, keyId }) => {
     if (!clientSession) {
       throw new ClientSessionMissing(
         'Pass clientSession: run printenv CLAUDE_CODE_SESSION_ID in your shell and call connect again with its value.',
@@ -47,12 +54,13 @@ export const connect = defineTool({
     const at = deps.now.toISOString()
     const result = await deps.payload.db.drizzle.execute(sql`
       INSERT INTO "agent_sessions" ("workspace_id", "public_id", "owner_id", "agent_key_id", "role", "label",
-        "capacity", "client_session", "client_key", "connected_at", "last_seen_at", "updated_at", "created_at")
+        "capacity", "client_session", "client_key", "model", "connected_at", "last_seen_at", "updated_at", "created_at")
       SELECT ${workspace}, ${randomUUID()}, k."owner_id", k."id", ${role}, ${label ?? null}, ${capacity},
-        ${clientSession}, ${clientKey}, ${at}, ${at}, now(), now()
+        ${clientSession}, ${clientKey}, ${model ?? null}, ${at}, ${at}, now(), now()
       FROM "agent_keys" k WHERE k."id" = ${keyId}
       ON CONFLICT ("workspace_id", "owner_id", "client_key") DO UPDATE SET "label" = EXCLUDED."label",
         "capacity" = EXCLUDED."capacity", "client_session" = EXCLUDED."client_session",
+        "model" = coalesce(EXCLUDED."model", "agent_sessions"."model"),
         "connected_at" = EXCLUDED."connected_at",
         "last_seen_at" = EXCLUDED."last_seen_at",
         "disconnected_at" = NULL, "end_reason" = NULL, "updated_at" = now()

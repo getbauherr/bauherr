@@ -10,6 +10,7 @@ export type QuestionReason =
   | 'deploy-stalled'
   | 'agent'
   | 'parked'
+  | 'stopped'
 
 export const REASON_WORDS: Record<BriefReason | QuestionReason, string> = {
   'open-decision': 'This Brief has an open decision.',
@@ -31,6 +32,7 @@ export const REASON_WORDS: Record<BriefReason | QuestionReason, string> = {
   'deploy-stalled': 'The change is merged, but it is not confirmed to be on staging yet. What should the factory do?',
   agent: 'The agent has a question.',
   parked: 'Parked',
+  stopped: 'You stopped the run. What should the factory do?',
 }
 
 export const CHOICE_WORDS: Record<string, Record<string, string>> = {
@@ -39,6 +41,7 @@ export const CHOICE_WORDS: Record<string, Record<string, string>> = {
   'question:brief-failed': { 'retry-brief': 'Retry the Brief', discard: 'Discard' },
   'question:failed-runs': { retry: 'Retry', 'retry-with-guidance': 'Retry with guidance', discard: 'Discard' },
   'question:parked': { resume: 'Resume', discard: 'Discard' },
+  'question:stopped': { retry: 'Retry', 'back-to-brief': 'Back to Brief', discard: 'Discard' },
   'question:reporter-silent': {
     close: 'Close the issue',
     'ask-again': 'Ask the reporter again',
@@ -72,6 +75,7 @@ export const NOTE_PROMPTS: Record<string, string> = {
   'brief/request-changes': 'The agent reads this before it rewrites the Brief.',
   'result/send-back': 'The agent reads this before it starts the next build.',
   'question:agent/back-to-brief': BACK_PROMPT,
+  'question:stopped/back-to-brief': BACK_PROMPT,
   'working/back-to-brief': BACK_PROMPT,
   'question:failed-runs/retry-with-guidance': 'The agent reads this before it tries again.',
   'question:agent/own-answer': 'The agent reads this as your answer.',
@@ -81,6 +85,7 @@ export const NOTE_SAYS: Record<string, string> = {
   'brief/request-changes': 'Say what should change',
   'result/send-back': 'Say what should change',
   'question:agent/back-to-brief': 'Say what is wrong with the Brief',
+  'question:stopped/back-to-brief': 'Say what is wrong with the Brief',
   'working/back-to-brief': 'Say what is wrong with the Brief',
   'question:failed-runs/retry-with-guidance': 'Say what the agent should do differently',
   'question:agent/own-answer': 'Write your answer',

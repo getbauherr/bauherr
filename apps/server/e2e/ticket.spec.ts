@@ -5,10 +5,10 @@ import { inboxRow, openTicket, showInboxList } from './inbox'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
 
+const heading = (page: Page, title: string) => page.getByRole('heading', { name: title, exact: true })
+
 const relationsSection = (page: Page, title: string) =>
-  page
-    .locator('section:not([aria-label="Relations"])')
-    .filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+  page.locator('section:not([aria-label="Relations"])').filter({ has: heading(page, title) })
 
 const STALE = 'The ticket moved while this was open. Reload to see where it is now.'
 
@@ -30,7 +30,8 @@ const open = async (page: Page, title: string) => {
 
 const answer = (page: Page) => page.getByRole('button', { name: 'Answer', exact: true })
 
-const receipt = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text })
+const receipt = (page: Page, text: string) =>
+  page.getByRole('status').filter({ hasText: text }).filter({ hasNotText: 'Nothing to do' })
 
 const decided = async (page: Page, text: string) => {
   await answer(page).click()
@@ -40,7 +41,8 @@ const decided = async (page: Page, text: string) => {
 
 const onActivity = async (page: Page, path: string, text: string) => {
   await page.goto(`${path}?tab=activity`)
-  await expect(page.getByText(text)).toBeVisible()
+  await page.getByText(/^Ticket history/).click()
+  await expect(page.getByLabel('Ticket timeline').getByText(text)).toBeVisible()
 }
 
 const enter = async (page: Page, title: string) => {
@@ -68,8 +70,8 @@ test(
       'true',
     )
     await decided(page, 'Brief approved')
-    const stages = page.getByRole('navigation', { name: 'Stage path' })
-    await expect(stages.locator('[aria-current="step"]')).toContainText('Build')
+    const stages = page.getByRole('navigation', { name: 'Ticket stages' })
+    await expect(stages.locator('[data-current]')).toContainText('Build')
     await page.goto(`${path}?tab=brief`)
     await expect(page.getByText('Stream the file to disk or to object storage?')).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Stream the file' })).toContainText('Disk by you')
@@ -123,7 +125,10 @@ test('answering a question from the agent records the chosen option', async ({ p
   await expect(receipt(page, 'Object storage')).toBeVisible()
   await expect(async () => {
     await page.goto(`${path}?tab=activity`)
-    await expect(page.getByText('The owner answered: Object storage')).toBeVisible({ timeout: 2_000 })
+    await page.getByText(/^Ticket history/).click()
+    await expect(page.getByRole('main').getByText('The owner answered: Object storage').first()).toBeVisible({
+      timeout: 2_000,
+    })
   }).toPass({ timeout: 40_000 })
 })
 
@@ -147,24 +152,25 @@ test('a decision on a card that moved on shows the stale sentence', async ({ pag
   await other.close()
 })
 
-test('the tabs are addressable, the waiting one is tagged and the proof of a criterion opens from its row', async ({
+test('the stages are addressable, the waiting one is tagged and the proof of a criterion opens from its row', async ({
   page,
 }) => {
   const path = await enter(page, 'Result to read')
-  const tabs = page.getByRole('navigation', { name: 'Ticket tabs' })
-  await expect(tabs.getByRole('link', { name: /^Result/ })).toHaveAttribute('aria-current', 'page')
-  await expect(tabs.getByRole('link', { name: 'Result Waits on you' })).toBeVisible()
-  await expect(tabs.getByRole('link', { name: 'Now' })).toHaveCount(0)
+  const stages = page.getByRole('navigation', { name: 'Ticket stages' })
+  await expect(stages.getByRole('link', { name: /\bVerify\b/ })).toHaveAttribute('aria-current', 'page')
+  await expect(stages.getByRole('link', { name: /Verify.*Waits on you/ })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Ticket tabs' })).toHaveCount(0)
   await page.goto(`${path}?tab=now`)
-  await expect(tabs.getByRole('link', { name: /^Result/ })).toHaveAttribute('aria-current', 'page')
+  await expect(stages.getByRole('link', { name: /\bVerify\b/ })).toHaveAttribute('aria-current', 'page')
   await page.goto(`${path}?tab=brief`)
-  await expect(tabs.getByRole('link', { name: 'Brief' })).toHaveAttribute('aria-current', 'page')
+  await expect(page).toHaveURL(/\?stage=brief$/)
+  await expect(stages.getByRole('link', { name: 'Brief' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByText('Exports over 50 MB finish instead of timing out.')).toBeVisible()
-  await tabs.getByRole('link', { name: /^Result/ }).click()
-  await expect(page).toHaveURL(/\?tab=result$/)
+  await stages.getByRole('link', { name: /\bVerify\b/ }).click()
+  await expect(page).toHaveURL(/\?stage=verify$/)
   await expect(page.getByRole('heading', { name: 'What changed' })).toBeVisible()
-  await tabs.getByRole('link', { name: 'Activity' }).click()
-  await expect(page).toHaveURL(/\?tab=activity$/)
+  await page.goto(`${path}?tab=activity`)
+  await page.getByText(/^Ticket history/).click()
   await expect(page.getByText('A Brief was submitted')).toBeVisible()
   await page.goto(path)
   await page.getByRole('button', { name: /^C2 / }).click()
@@ -196,9 +202,9 @@ test('an adopted pull request waiting on its author says so and lists the other 
   const path = await enter(page, 'Adopted pull request waiting on its author')
   await expect(page.getByText('Adopted pull request by dev-sam')).toBeVisible()
   await expect(page.getByText('Waiting on author', { exact: true }).first()).toBeVisible()
-  const stages = page.getByRole('navigation', { name: 'Stage path' })
+  const stages = page.getByRole('navigation', { name: 'Ticket stages' })
   await expect(stages).not.toContainText('Build')
-  await expect(stages.locator('[aria-current="step"]')).toContainText('Verify')
+  await expect(stages.locator('[data-current]')).toContainText('Verify')
   await page.goto(`${path}?tab=activity`)
   await expect(page.getByText('Waiting on the author of the pull request.')).toBeVisible()
   const others = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Other pull requests' }) })
@@ -213,17 +219,15 @@ test('the Result of an adopted pull request says that accepting merges it', asyn
   await expect(page.getByRole('radio', { name: /^Accept/ })).toBeVisible()
 })
 
-test('the run page lists the reported steps oldest first', async ({ page }) => {
-  const path = await enter(page, 'Build with reported steps')
-  await page.goto(`${path}?tab=activity`)
-  await page.getByRole('link', { name: /^Run \d+$/ }).click()
-  await expect(page).toHaveURL(/\/runs\/\d+$/)
-  const steps = page.getByRole('list').filter({ hasText: 'Started from record version 3.' }).getByRole('listitem')
+test('the run timeline lists the reported steps oldest first, with the run facts', async ({ page }) => {
+  await enter(page, 'Build with reported steps')
+  await page.goto(`${new URL(page.url()).pathname}?stage=build`)
+  const steps = page.getByRole('region', { name: 'Run timeline' }).locator('[data-kind="note"]')
   await expect(steps).toHaveCount(4)
   await expect(steps.first()).toContainText('Started from record version 3.')
   await expect(steps.last()).toContainText('Plan step 3 of 4: screenshots of both report pages.')
-  await expect(page.getByRole('heading', { name: 'Context given to the agent' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: /^Cost so far/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Run facts' })).toBeVisible()
+  await expect(page.getByText('Cost so far (Admin)')).toBeVisible()
 })
 
 test('the verify-rounds question shows what the verifier asks and what the builder did', async ({ page }) => {
@@ -236,7 +240,7 @@ test('the verify-rounds question shows what the verifier asks and what the build
   await expect(main.getByText('I kept the chunked export')).toContainText('…')
   await expect(main.getByText('END', { exact: true })).toHaveCount(0)
   await main.getByRole('link', { name: 'Read the full handoff' }).click()
-  await expect(page).toHaveURL(/\/runs\/\d+$/)
+  await expect(page).toHaveURL(/\?stage=build&handoff=1#handoff$/)
   await expect(page.getByText(/did not add the retry the verifier asks for\. END$/)).toBeVisible()
 })
 
@@ -258,8 +262,8 @@ test('an agent question in Build can send the ticket back to Brief with a note',
   await answer(page).click()
   await expect(async () => {
     await page.goto(path)
-    const stages = page.getByRole('navigation', { name: 'Stage path' })
-    await expect(stages.locator('[aria-current="step"]')).toContainText('Brief', { timeout: 2_000 })
+    const stages = page.getByRole('navigation', { name: 'Ticket stages' })
+    await expect(stages.locator('[data-current]')).toContainText('Brief', { timeout: 2_000 })
   }).toPass({ timeout: 40_000 })
   const note = 'Sent back to Brief: Redo the Brief as a redesign with a mockup first.'
   await onActivity(page, path, note)
@@ -304,7 +308,8 @@ test('a free answer and an empty change request use the note field', async ({ pa
   const own = 'The owner answered in their own words: Stream it to object storage in chunks.'
   await expect(async () => {
     await page.goto(`${path}?tab=activity`)
-    await expect(page.getByText(own)).toBeVisible({ timeout: 2_000 })
+    await page.getByText(/^Ticket history/).click()
+    await expect(page.getByRole('main').getByText(own).first()).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 40_000 })
   await openTicket(page, /Brief to comment on \d/)
   await page.getByRole('radio', { name: /^Disk/ }).click()
@@ -320,6 +325,7 @@ test('a free answer and an empty change request use the note field', async ({ pa
   const note = 'The owner asked for changes to the Brief: Name the migration step.'
   await expect(async () => {
     await page.goto(`${new URL(page.url()).pathname}?tab=activity`)
-    await expect(page.getByText(note)).toBeVisible({ timeout: 2_000 })
+    await page.getByText(/^Ticket history/).click()
+    await expect(page.getByText(note).first()).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 40_000 })
 })

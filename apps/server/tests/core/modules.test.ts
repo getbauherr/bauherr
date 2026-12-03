@@ -24,6 +24,8 @@ const run: Run = {
   error: null,
   costUsd: null,
   context: null,
+  model: null,
+  criteriaChecks: {},
 }
 
 const context = (change: Partial<ApplyContext['config']> = {}, rounds = 0): ApplyContext => ({

@@ -4,7 +4,7 @@ The Inbox at `/inbox` lists what waits for you. Decisions are made on the ticket
 
 ## The list
 
-One row per ticket that waits on you: number, title, what waits (Brief, Result, Question, Failed or Session), Product and age. Nothing else is listed: no working tickets, no decided ones. A row opens the ticket on the tab that waits.
+One row per ticket that waits on you: number, title, what waits (Brief, Result, Question, Failed or Session), Product and age. Nothing else is listed: no working tickets, no decided ones. A row opens the ticket on the stage that waits.
 
 A Session row is a ticket whose run is queued while no session of that role is connected. The Product's executor must be Session. The Runner executor never shows it.
 
@@ -16,7 +16,7 @@ The ticket's status chip reads "No reviewer connected". Session rows come after 
 
 ## One decision
 
-A ticket opens on the tab that waits on you, tagged "Waits on you". The chat on the right shows what you decided before and the pending decision as a card: the question, one reason, the Recommended option preselected, the other options and Your own answer. Every `#ref` links to its ticket.
+A ticket opens on the stage that waits on you, tagged "Waits on you" on its step. The chat on the right shows what you decided before and the pending decision as a card: the question, one reason, the Recommended option preselected, the other options and Your own answer. Every `#ref` links to its ticket.
 
 - **Answer**: sends the chosen option. The recommended one is preselected.
 - **Undo, not confirmation**: pressing Answer shows a receipt and a toast with Undo for six seconds. The decision is written when the toast runs out or when you leave the ticket. Undo writes nothing.
@@ -24,7 +24,7 @@ A ticket opens on the tab that waits on you, tagged "Waits on you". The chat on 
 
 ## A Brief with questions
 
-The Brief tab shows the Brief as a document on the left and the factory chat on the right. The Brief reads Goal, Mockups, Flow, Criteria, Plan, Risk, Out of scope and, folded, Shape. The header stays in view.
+The Brief stage shows the Brief as a document on the left and the factory chat on the right. The Brief reads Goal, Mockups, Flow, Criteria, Plan, Risk, Out of scope and, folded, Shape. The header stays in view.
 
 - **One question at a time**: each question names the Brief part it is About as a chip and says why it matters. The counter names the open topics. The chip scrolls the document to that part and highlights it; so does a new question when it arrives.
 - **Options**: the recommended one is preselected, and the last row is Your own answer. The quiet link Approve as it is approves the Brief with the recommended answers.
@@ -40,11 +40,11 @@ The Brief tab shows the Brief as a document on the left and the factory chat on 
 
 ## Dropping a ticket
 
-Drop ticket sits in the header of every tab while the ticket is open and before Ship. It offers Archive, which is recommended and can be restored on the Activity tab, or Discard, which closes the issue as not planned. An optional reason is kept on the ticket. You do not have to answer the Brief's questions first.
+Drop ticket sits in the header of every stage while the ticket is open and before Ship. It offers Archive, which is recommended and can be restored from the ticket history under the stage, or Discard, which closes the issue as not planned. An optional reason is kept on the ticket. You do not have to answer the Brief's questions first.
 
 ## A Result
 
-The Result tab shows the Result as a document on the left and the factory chat on the right: the summary, each criterion on one line, before and after pictures as thumbnails of equal height (a click opens them in the same modal), what was not verified. A question or reply names the criterion it is about as a chip that scrolls to it and opens it. A criterion opens to its proof; Not met criteria and the criterion a question is about start open. Output proof is a terminal panel cut to its last eight lines with Show all.
+The Verify stage shows the Result as a document on the left and the factory chat on the right: the summary, each criterion on one line, before and after pictures as thumbnails of equal height (a click opens them in the same modal), what was not verified. A question or reply names the criterion it is about as a chip that scrolls to it and opens it. A criterion opens to its proof; Not met criteria and the criterion a question is about start open. Output proof is a terminal panel cut to its last eight lines with Show all.
 
 Questions of the verifier come one at a time in the chat. The final card offers Accept (recommended), Send back and Your own answer.
 

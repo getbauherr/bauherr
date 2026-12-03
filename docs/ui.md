@@ -1,10 +1,10 @@
 # UI
 
-The Bauherr UI is served at `/`. A Bauherr or Admin decides on tickets here and sets up Products. This is the short guide.
+The Bauherr UI is served at `/`. A Bauherr or Admin decides on tickets here and sets up Products.
 
 ## Building blocks
 
-Pages are built from shadcn/ui components and assistant-ui. The colours are indigo for actions and selection, emerald for success. The component map, the palette and the type classes are in `DESIGN.md`.
+Pages use shadcn/ui and assistant-ui. Indigo marks actions and selection, emerald success. See `DESIGN.md` for components, palette and type.
 
 ## Shell
 
@@ -20,9 +20,9 @@ A Product owner gets a smaller shell: Requests only.
 
 1. **Connect a project**: add a repository to a Product and switch it on. See Connect a project below.
 2. **Intake**: code selects the issue. The factory may ask the reporter one numbered round of questions.
-3. **Approve the Brief**: a ticket that needs you opens on its Brief tab. Answer the factory's questions one at a time, then approve the Brief, send it back or discard it. A low-risk Brief is approved by the risk rule and never reaches you.
+3. **Approve the Brief**: a ticket that needs you opens on its Brief stage. Answer the factory's questions one at a time, then approve the Brief, send it back or discard it. A low-risk Brief is approved by the risk rule and never reaches you.
 4. **Build and Verify**: agents build, then a reviewer and a verifier check the patch. You are not asked.
-5. **Accept the Result**: the Result tab shows before and after pictures and proof per criterion. Accept it, or send it back with a note. A Product may let the factory accept low-risk Results itself, see [Auto-accept](auto-accept.md).
+5. **Accept the Result**: the Verify stage shows before and after pictures and proof per criterion. Accept it, or send it back with a note. A Product may let the factory accept low-risk Results itself, see [Auto-accept](auto-accept.md).
 6. **Done**: the ticket closes. Production approval is a switch per Product.
 
 ## Pages
@@ -30,16 +30,16 @@ A Product owner gets a smaller shell: Requests only.
 | Path | What you do |
 |---|---|
 | `/` | See the Factory view: tickets by stage, filters, holds and loops. |
-| `/inbox` | See what waits for you, one row per ticket, each linking to the tab that waits. Keys: `j`/`k` move, `Enter` opens. |
+| `/inbox` | See what waits for you, one row per ticket, each linking to the stage that waits. Keys: `j`/`k` move, `Enter` opens. |
 | `/requests` | Follow the requests of one Product, chosen with the switcher by the title. See [Requests](requests.md). |
 | `/requests/<id>` | Read one request: whose turn it is, then its story. |
-| `/tickets/<id>` | Decide one ticket. Tabs Brief, Result and Activity; it opens on the one that waits on you. Drop it from the header. |
+| `/tickets/<id>` | Follow and decide one ticket. The stepper is the navigation (`?stage=`); it opens on the stage that waits on you, else the current one. Stop a run or drop the ticket from the header. |
 | `/memory` | Edit the factory, workspace or product document. `/memory/retro` starts a Retro. |
 | `/releases` | See what is live and ready to release, write the release notes, and release the next version with one button. A release covers everything merged since the last real release; its notes are written when you press the button. Before the repository was read, the page shows the last readiness check, its error and, for an Admin, Check now. |
 | `/insights` | Read time per stage and cost. Choose 7, 30 or 90 days. |
 | `/settings/products/<id>` | Read Repo readiness and set gates, intake and proof for a Product. |
 | `/settings/products/<id>/connect` | Connect a project: import, first look and switch on. |
-| `/runs/<id>` | Read one run: its steps, handoff and links. |
+| `/runs/<id>` | Old link to a run: it redirects to its ticket on the stage of the run. |
 | `/settings/...` | Profile, API keys, General, Products, Connections, Models and budget, People, Health, Audit. |
 
 ## Factory view
@@ -50,9 +50,8 @@ The six stages are fixed: Intake, Brief, Build, Verify, Ship and Done. Each show
 - **Holding up work**: one line per cause that stops several tickets.
 - **Loops**: dashed lines count tickets sent back from Verify and from Ship in the last 7 days.
 - **Order**: drag a card, press `Alt` and an arrow key, or use the card menu. Priority changes inside a stage only.
-- **Someday**: the label `bauherr:someday` parks an issue. The view shows how many are parked and links to them.
+- **Someday**: the label `bauherr:someday` parks an issue; the view links to the parked ones.
 
-The page refreshes from the database on its own.
 
 ## Inbox
 
@@ -60,10 +59,13 @@ A list of what waits on you: ticket number, title, what waits (Brief, Result, Qu
 
 ## Ticket page
 
-The header stays in view. It shows the title and the stage path with the current stage marked. Top right on every tab are the links to the issue and the pull request, and Drop ticket while the ticket is open and before Ship. A state chip stands next to the title only while nothing waits. The tabs are Brief, Result and Activity; the one that waits on you carries "Waits on you" and the ticket opens on it.
+The header stays in view: title, a line about the working run ("builder · Sonnet · started 10:31 · last sign of life 20 s ago"), the stepper, forge links, Stop run and Drop ticket. The stepper (Intake, Brief, Build, Verify, Ship) is the navigation: a reached step is a link (`?stage=`), a later one is not, and "Waits on you" sits on the step. The ticket opens on the stage that waits on you, else on its current stage; a finished one opens on Ship.
 
-- **Brief** and **Result**: the document on the left and the factory chat on the right. The chat holds the card that waits for you and a composer. Chips in the chat scroll to the part they name. Mockups and screenshots are thumbnails that open in a modal.
-- **Activity**: what the factory is doing now, the source issue, Product, relations, time and cost, the verdict, review findings, similar tickets, the events and, for an archived ticket, Restore.
+- **Brief** and **Verify**: the document, the factory chat, and the stage's runs folded under the document.
+- **Build**: the run timeline with Steer this run, a comment to the working agent. Beside it: the plan as "N of M", criteria, constraints, decision log and run facts.
+- **Intake** and **Ship**: the facts of the stage and its runs.
+- Under every stage: the ticket history and, for an archived ticket, Restore.
+- **Stop run** keeps the ticket in its stage and asks: Retry, Back to Brief or Discard.
 
 ### The three cards
 
@@ -97,7 +99,7 @@ The Product page lists what the repository lacks: required checks, CI runs, risk
 
 ## Agent sessions
 
-A Product's executor is `session` or `runner`. For `session`, create an agent key under API keys and add the MCP server to Claude Code. The session connects as builder, reviewer or verifier and pulls runs. With a capacity of 1 to 4 it holds that many runs, one subagent each. API keys lists each session with its live runs.
+A Product's executor is `session` or `runner`. For `session`, create an agent key under API keys and add the MCP server to Claude Code. The session connects as a role and pulls runs. With a capacity of 1 to 4 it holds that many runs, one subagent each. API keys lists each session with its live runs.
 
 ## Memory
 
@@ -107,11 +109,11 @@ A Product's executor is `session` or `runner`. For `session`, create an agent ke
 
 ## Conversations
 
-Conversations are built on assistant-ui. The Thread, Composer, attachments, option lists and cards share one set of parts in `assistant-ui/`. `/conversations` starts a test conversation. Files may be up to 10 MB.
+Conversations use assistant-ui: Thread, Composer, attachments, option lists and cards share one set of parts in `assistant-ui/`. Files: 10 MB at most.
 
 ## Settings
 
-Settings are grouped by scope. Account holds Profile and API keys. Workspace holds General, Products, People and, for an Admin, Connections and Models and budget. Admin holds Health and Audit. Only an Admin edits Product settings. Members read them.
+Settings are grouped by scope: Account holds Profile and API keys. Workspace holds General, Products, People and, for an Admin, Connections and Models and budget. Admin holds Health and Audit. Only an Admin edits Product settings. Members read them.
 
 ## Not in the UI, by design
 

@@ -66,7 +66,7 @@ test('page load: first byte and content of Inbox, Factory board and a ticket', a
   expect(ticket).toBeTruthy()
   await measure(page, 'inbox', '/inbox', TICKETS)
   await measure(page, 'board', '/', TICKETS)
-  await measure(page, 'ticket', ticket!, 'nav[aria-label="Stage path"]')
+  await measure(page, 'ticket', ticket!, 'nav[aria-label="Ticket stages"]')
 })
 
 test('page load with 2,806 tickets in one workspace: Inbox and Factory board', async ({ page }) => {
