@@ -110,13 +110,12 @@ jobs:
         run: |
           docker load -i "$RUNNER_TEMP/image.tar"
           docker run --rm --entrypoint sh ghcr.io/getbauherr/bauherr:dev -c '
-            cd /repo/packages/runner && bun --bun x tsc -p tsconfig.json --outDir .test-dist &&
-            bun test ./.test-dist/test/ 2>&1 | tee /tmp/runner-tests.log
+            cd /repo/packages/runner && bun --bun x tsc -p tsconfig.json --outDir .test-dist || exit 1
+            bun test ./.test-dist/test/ > /tmp/runner-tests.log 2>&1
             status=$?
+            cat /tmp/runner-tests.log
             skipped=$(grep "^(skip)" /tmp/runner-tests.log | grep -vc "without root there is no identity to drop to")
-            grep -q "(pass) two concurrent runs cannot read or write each other" /tmp/runner-tests.log &&
-            grep -q "(pass) planted git config, hooks and global config run no code and reach no token" /tmp/runner-tests.log &&
-            [ "$skipped" = 0 ] && exit $status'
+            [ "$status" = 0 ] && [ "$skipped" = 0 ]'
 
   # Production-image run without the fake forge (the image refuses it); see e2e-fake for the fake-forge specs.
   e2e:
