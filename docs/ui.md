@@ -44,14 +44,13 @@ A Product owner gets a smaller shell: Requests only.
 
 ## Factory view
 
-The six stages are fixed: Intake, Brief, Build, Verify, Ship and Done. Each shows its count, a bar by state, who works there and the median time in the stage. Tickets sit as cards under their stage.
+Six stages: Intake, Brief, Build, Verify, Ship, Done. A busy stage is a column with its count; an empty one is a chip above the board, and a drop column while you drag. Cards never leave their stage.
 
-- **Filters**: All, Waiting on you, Agents working, Stuck and Waiting on others. With several Products, a Product filter joins them.
-- **Holding up work**: one line per cause that stops several tickets.
-- **Loops**: dashed lines count tickets sent back in the last 7 days.
-- **Order**: drag a card, press `Alt` and an arrow key, or use the card menu. Priority changes within a stage only.
+- **Filter**: a popover; active filters are removable chips.
+- **Holding up work**: one line per cause stopping several tickets.
+- **Running**: a bar and "step N of M" of the Brief plan. **Stale** (10 minutes silent): dashed card with Restart, which queues the run again. **Back from**: the stage it was sent back from.
+- **Order**: drag a card, press `Alt` and an arrow key, or use its menu.
 - **Someday**: the label `bauherr:someday` parks an issue; the view links to the parked ones.
-
 
 ## Inbox
 

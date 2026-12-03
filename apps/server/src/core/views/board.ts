@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 import type { Stage } from '../events'
 import type { HeldItem } from '../intake/held'
 import type { StoredCard, WaitingOn } from '../record/store'
+import { backFromOf, progressOf, silentMinutesOf, type Progress } from './card-meta'
 import { classifiedIn } from './classified'
 import { loadLaneAfter, loadLanes, loadLaneTotals, type LaneCursor } from './lanes'
 import { loadRelations, type CardRelations } from './relations'
@@ -31,6 +32,9 @@ export type BoardCard = {
   criteria: { met: number; total: number } | null
   adopted: { pr: number; author: string } | null
   noSession: NoSession | null
+  progress: Progress | null
+  silentMinutes: number | null
+  backFrom: { stage: Stage; at: string } | null
   relations: CardRelations | null
 }
 
@@ -104,6 +108,18 @@ const stateOfCard = (row: TicketRow, noSession: NoSession | null): TicketState =
   return stateOf({ waitingOn: row.waitingOn, stuck: isStuck(row.card), hasRun: row.run !== null })
 }
 
+const backOf = (row: TicketRow): BoardCard['backFrom'] => {
+  const back = backFromOf(row)
+  return back && { stage: back.from, at: back.at.toISOString() }
+}
+
+const liveMeta = (row: TicketRow) => ({
+  run: row.run === null ? null : { role: row.run.role, leasedBy: row.run.leasedBy },
+  progress: progressOf(row.run?.planStep ?? null, row.planSteps),
+  silentMinutes: silentMinutesOf(row.run?.silentMs ?? null),
+  backFrom: backOf(row),
+})
+
 export const toCard = (row: TicketRow): BoardCard => {
   const hasRun = row.run !== null
   const { stage, waitingOn, card, parked, ended } = row
@@ -132,7 +148,6 @@ export const toCard = (row: TicketRow): BoardCard => {
     status,
     detail: detailOf(row),
     enteredAt: row.enteredAt.toISOString(),
-    run: row.run === null ? null : { role: row.run.role, leasedBy: row.run.leasedBy },
     rank: row.rank,
     cardKind: row.card?.card ?? null,
     cardReason: row.card?.reason ?? null,
@@ -141,6 +156,7 @@ export const toCard = (row: TicketRow): BoardCard => {
     criteria: row.criteria.total > 0 ? row.criteria : null,
     adopted: row.adopted,
     noSession,
+    ...liveMeta(row),
     relations: null,
   }
 }

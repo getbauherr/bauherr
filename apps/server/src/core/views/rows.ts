@@ -2,8 +2,20 @@ import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 import { z } from 'zod'
 import { stageSchema, type Stage } from '../events'
+import { MOVE_TYPES, type StageEvent } from './card-meta'
 import { cardSchema, WAITING_ON, type StoredCard, type WaitingOn } from '../record/store'
-import { ago, ENTRY_TABLE, LIVE_RUN_SQL, LIVE_SQL, noSessionSql, scope, TERMINAL_LIST } from './sql'
+import {
+  ago,
+  ENTRY_TABLE,
+  LIVE_RUN_SQL,
+  LIVE_SQL,
+  list,
+  noSessionSql,
+  planStepSql,
+  scope,
+  silentSql,
+  TERMINAL_LIST,
+} from './sql'
 
 export type RowFilter = {
   workspace: number
@@ -41,6 +53,10 @@ const rowSchema = z.object({
   run_queued_at: z.coerce.date().nullable(),
   no_session: z.boolean(),
   step: z.string().nullable(),
+  plan_step: count.nullable(),
+  silent_ms: count.nullable(),
+  plan_steps: count,
+  moves: z.array(z.object({ type: z.string(), at: z.coerce.date() })).nullable(),
   terminal_reason: z.string().nullable(),
   criteria_total: count,
   criteria_met: count,
@@ -87,7 +103,15 @@ export type TicketRow = {
   reporter: string
   createdAt: Date
   changedAt: Date
-  run: { role: 'builder' | 'reviewer' | 'verifier'; leasedBy: string | null; step: string | null } | null
+  planSteps: number
+  moves: StageEvent[]
+  run: {
+    role: 'builder' | 'reviewer' | 'verifier'
+    leasedBy: string | null
+    step: string | null
+    planStep: number | null
+    silentMs: number | null
+  } | null
   noSession: NoSession | null
 }
 
@@ -147,7 +171,12 @@ const toRow = (raw: unknown): TicketRow => {
     reporter: r.reporter,
     createdAt: r.created_at,
     changedAt: r.changed_at,
-    run: r.role === null ? null : { role: r.role, leasedBy: r.leased_by, step: r.step },
+    planSteps: r.plan_steps,
+    moves: r.moves ?? [],
+    run:
+      r.role === null
+        ? null
+        : { role: r.role, leasedBy: r.leased_by, step: r.step, planStep: r.plan_step, silentMs: r.silent_ms },
     noSession: noSessionOf(r),
   }
 }
@@ -168,8 +197,9 @@ export const rowsSql = (filter: RowFilter) => {
       r."waiting_on", r."rank", r."card", r."parked", i."title",
       date_trunc('milliseconds', ev."entered_at") AS entered_at, ev."verify_rounds",
       ev."reporter_round", ev."question_drafted", ev."terminal_type", ev."terminal_at", s."role", s."leased_by",
-      s."created_at" AS run_queued_at, ${noSessionSql(filter.now)} AS no_session,
-      s."steps" -> -1 ->> 'text' AS step, ev."terminal_reason",
+      ev."moves", s."created_at" AS run_queued_at, ${noSessionSql(filter.now)} AS no_session,
+      s."steps" -> -1 ->> 'text' AS step, ${planStepSql} AS plan_step, ${silentSql(filter.now)} AS silent_ms,
+      jsonb_array_length(coalesce(r."data" -> 'plan' -> 'steps', '[]'::jsonb)) AS plan_steps, ev."terminal_reason",
       jsonb_array_length(coalesce(r."data" -> 'criteria', '[]'::jsonb)) AS criteria_total,
       (SELECT count(*) FROM jsonb_array_elements(coalesce(r."data" -> 'criteria', '[]'::jsonb)) c
         WHERE c ->> 'status' = 'met') AS criteria_met,
@@ -195,7 +225,9 @@ export const rowsSql = (filter: RowFilter) => {
         (array_agg(e."data" ->> 'reason' ORDER BY e."id" DESC) FILTER (WHERE e."type" IN (${TERMINAL_LIST})))[1]
           AS terminal_reason,
         max(e."created_at") FILTER (WHERE e."type" IN (${TERMINAL_LIST})) AS terminal_at,
-        max(e."created_at") AS changed_at
+        max(e."created_at") AS changed_at,
+        jsonb_agg(jsonb_build_object('type', e."type", 'at', e."created_at") ORDER BY e."id")
+          FILTER (WHERE e."type" IN (${list(MOVE_TYPES)})) AS moves
       FROM "events" e LEFT JOIN ${ENTRY_TABLE} ON m."type" = e."type" WHERE e."record_id" = r."id"
     ) ev ON true
     WHERE ${scope(filter.workspace, filter.product)} ${only} ${except}

@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import { z } from 'zod'
 import type { Stage } from '../../../core/events'
+import { capacityOf } from '../../../core/views/capacity'
 import { board, relationCounts, type Board, type BoardCard, type BoardScope } from '../../../core/views/board'
 import { holds } from '../../../core/views/holds'
 import { somedayCounts, type SomedayCount } from '../../../core/views/someday'
@@ -86,7 +87,7 @@ export const loadFactory = async (payload: Payload, input: FactoryInput, view: B
   const now = new Date()
   const filter = input.product === undefined ? { workspace: input.workspace, now } : { ...input, now }
   const scoped = view.relation !== undefined || view.group
-  const [lanes, parents, parkedAndHeld, stats, held, someday, products, relations] = await Promise.all([
+  const [lanes, parents, parkedAndHeld, stats, held, someday, products, relations, capacity] = await Promise.all([
     board(payload, filter, LANE_PAGE, scopeOf(view)),
     view.group ? board(payload, filter, undefined, { relation: view.relation, parent: 'with' }) : null,
     scoped ? board(payload, filter, 0) : null,
@@ -95,8 +96,9 @@ export const loadFactory = async (payload: Payload, input: FactoryInput, view: B
     somedayCounts(payload, input),
     productsIn(payload, input.workspace),
     relationCounts(payload, filter),
+    capacityOf(payload, input.workspace, now),
   ])
-  return { lanes, parents, parkedAndHeld: parkedAndHeld ?? lanes, stats, held, someday, products, relations }
+  return { lanes, parents, parkedAndHeld: parkedAndHeld ?? lanes, stats, held, someday, products, relations, capacity }
 }
 
 export const somedayHref = (item: Pick<SomedayCount, 'forge' | 'repo' | 'config'>): string => {

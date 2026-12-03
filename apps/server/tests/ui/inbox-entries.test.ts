@@ -36,6 +36,9 @@ const card = (
   criteria: null,
   adopted: null,
   noSession: null,
+  progress: null,
+  silentMinutes: null,
+  backFrom: null,
   relations: null,
 })
 

@@ -11,6 +11,7 @@ import { seedMockupTicket } from '../tests/core/mockup-scenario'
 import { seedTickets } from '../tests/core/ticket-scenario'
 import { seedBulk } from './seed-bulk'
 import { seedConnect } from './seed-connect'
+import { seedBoardLanes } from './seed-board-lanes'
 import { seedBoardRelations } from './seed-board-relations'
 import { seedSomeday } from './seed-someday'
 import { seedReadiness } from './seed-readiness'
@@ -209,6 +210,7 @@ await seedConnect(payload)
 await seedBulk(payload, user)
 await seedSomeday(payload)
 await seedBoardRelations(payload)
+await seedBoardLanes(payload)
 await seedMemoryEditor(payload, (address, tenant) => user(address, 'bauherr', { tenants: [{ tenant }] }))
 await seedReadiness(payload)
 await seedReleasesCheck(payload)

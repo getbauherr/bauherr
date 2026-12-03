@@ -88,6 +88,7 @@ export const BAUHERR_ACTIONS = [
   '(shell)/tickets/relation-actions.ts#removeTicketRelation',
   '(shell)/tickets/relation-actions.ts#searchRelationCandidates',
   '(shell)/tickets/run-actions.ts#steerRun',
+  '(shell)/tickets/run-actions.ts#restartTicketRun',
   '(shell)/tickets/run-actions.ts#stopTicketRun',
   '(shell)/memory/retro/actions.ts#startRetroAction',
   '(shell)/memory/retro/actions.ts#prepareOpeningAction',

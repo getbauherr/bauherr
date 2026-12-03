@@ -6,6 +6,7 @@ import { summarizeCost, type CostSummary } from './cost-view'
 import { summarize, type TimeSummary } from './insights'
 import { ago, scope } from './sql'
 import { doneTickets } from './time-load'
+import { loadTotals, type Totals } from './totals'
 
 export const RANGES = [7, 30, 90] as const
 export type Range = (typeof RANGES)[number]
@@ -18,6 +19,7 @@ export type InsightsView = {
   cost: CostSummary
   outside: number | null
   autoAccepted: { total: number; sentBack: number }
+  totals: Totals
 }
 
 export type InsightsFilter = { workspace: number; product?: number | undefined; days: Range; now: Date }
@@ -62,5 +64,6 @@ export const insightsPage = async (payload: Payload, filter: InsightsFilter): Pr
     cost: summarizeCost(tickets),
     outside,
     autoAccepted: await autoAcceptedOf(payload, filter, product),
+    totals: await loadTotals(payload, { workspace, now, ...(product === undefined ? {} : { product }) }),
   }
 }

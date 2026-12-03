@@ -4,6 +4,7 @@ import type { ClosedAs, TicketRow } from '../../src/core/views/rows'
 
 type Input = Parameters<typeof requestStatus>[0]
 
+const IDLE = { role: 'builder' as const, leasedBy: null, step: null, planStep: null, silentMs: null }
 const base: Input = {
   stage: 'build',
   waitingOn: 'agents',
@@ -11,7 +12,7 @@ const base: Input = {
   parked: null,
   ended: null,
   closedAs: null,
-  run: { role: 'builder', leasedBy: 'worker', step: null },
+  run: { ...IDLE, leasedBy: 'worker' },
   questionDrafted: false,
 }
 const card = (kind: 'brief' | 'result' | 'question', reason = 'r') => ({ card: kind, reason, options: [], seq: 1 })
@@ -20,7 +21,7 @@ const word = (patch: Partial<Input>, mine = true) => requestStatus({ ...base, ..
 describe('the status words of a request', () => {
   it.each<[string, Partial<Input>, string]>([
     ['intake, being read', { stage: 'intake' }, 'Received'],
-    ['intake, queued', { stage: 'intake', run: { role: 'builder', leasedBy: null, step: null } }, 'Received'],
+    ['intake, queued', { stage: 'intake', run: IDLE }, 'Received'],
     [
       'intake, drafting a question',
       { stage: 'intake', waitingOn: 'reporter', run: null, questionDrafted: true },
@@ -34,8 +35,8 @@ describe('the status words of a request', () => {
       'Plan waiting for approval',
     ],
     ['build', { stage: 'build' }, 'In progress'],
-    ['build, queued', { stage: 'build', run: { role: 'builder', leasedBy: null, step: null } }, 'In progress'],
-    ['verify, reviewing', { stage: 'verify', run: { role: 'reviewer', leasedBy: 'w', step: null } }, 'In progress'],
+    ['build, queued', { stage: 'build', run: IDLE }, 'In progress'],
+    ['verify, reviewing', { stage: 'verify', run: { ...IDLE, role: 'reviewer', leasedBy: 'w' } }, 'In progress'],
     ['verify, waiting for checks', { stage: 'verify', run: null }, 'In progress'],
     ['ship, waiting for deploy', { stage: 'ship', run: null }, 'In progress'],
     ['result card', { stage: 'verify', waitingOn: 'owner', card: card('result'), run: null }, 'Ready to try'],
