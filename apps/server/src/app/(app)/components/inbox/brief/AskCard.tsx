@@ -90,7 +90,7 @@ export function AskCard({ ask }: { ask: AskModel }) {
   }
   const send = () => ready && !chat?.busy && chat?.answer(ask, own ? { own: text.trim() } : { option: picked })
   return (
-    <div className={ROOT}>
+    <div className={ROOT} data-open-decision>
       <Header ask={ask} />
       <div role="radiogroup" aria-label={ask.question} className="grid gap-0.5">
         {ask.options.map((option) => (
