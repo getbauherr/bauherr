@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { expect, it } from 'bun:test'
 import { parse, stringify } from 'yaml'
 import { z } from 'zod'
+import { renderEntry } from '../src/lib/gateway-config'
 import { PRESETS, type Preset } from '../src/lib/providers'
 import { buildConfig } from './helpers/gateway-config'
 
@@ -177,4 +178,12 @@ it('ensureManaged brings an older config up to date, adds claude-* once and list
   expect(managed.llm.models[1].requestHeaders?.remove).toEqual(['x-agw-key', 'x-api-key', 'x-goog-api-key'])
   expect(managed.config.modelCatalog.map((c) => c.file.split('/').pop())).toEqual(['anthropic.json', 'base-costs.json'])
   expect(ensureManaged(cfg, ['anthropic.json', 'base-costs.json'])).toBe(false)
+})
+
+it('a connection without a saved key is left out, so its missing key file cannot stop the gateway loading', () => {
+  const slugs = new Map([[1, 'acme']])
+  for (const preset of ['anthropic', 'openai-compatible'] as const) {
+    const conn = { id: 1, workspace: 1, slug: preset, config: { provider: preset } }
+    expect(renderEntry(conn, slugs), preset).toEqual([])
+  }
 })
