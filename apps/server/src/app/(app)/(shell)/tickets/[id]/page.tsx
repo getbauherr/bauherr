@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation'
 import { mayDecide } from '../../../../../core/decide'
 import { RecordNotFound } from '../../../../../core/record/errors'
 import { ticket, type TicketView } from '../../../../../core/views/ticket'
@@ -6,18 +7,20 @@ import { AutoRefresh } from '../../../components/AutoRefresh'
 import { EmptyState } from '../../../components/EmptyState'
 import { PageFrame } from '../../../components/PageFrame'
 import { PageTitle } from '../../../components/PageTitle'
+import { StageView } from '../../../components/stage/StageView'
 import { ActivityTab } from '../../../components/ticket/ActivityTab'
-import { ChatTabBody } from '../../../components/ticket/ChatTabBody'
 import { DropTicket } from '../../../components/ticket/DropTicket'
 import { TicketHeader } from '../../../components/ticket/TicketHeader'
-import { TicketTabs } from '../../../components/ticket/TicketTabs'
 import { TICKET_TABLES } from '../../../lib/change-tables'
 import { currentWorkspace, payloadClient } from '../../../lib/session'
-import { landingTab, parseTab, waitingTab } from '../../../lib/ticket'
+import { legacyStage, selectStage, showsPanel, stageHref, waitingStage } from '../../../lib/stage'
+import { runFeed } from '../../../../../core/views/run-feed'
 
 export const dynamic = 'force-dynamic'
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; proof?: string }> }
+type Query = { tab?: string; stage?: string; proof?: string; handoff?: string }
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<Query> }
 
 const dropOf = (view: TicketView, relations: TicketRelations | null) => (
   <DropTicket
@@ -44,21 +47,38 @@ export default async function TicketPage({ params, searchParams }: Props) {
     loadTicketRelations(payload, workspace.id, recordId),
   ])
   if (!view) return <EmptyState text="This ticket does not exist." action={GONE} />
-  const { tab, proof } = await searchParams
-  const current = parseTab(tab) ?? landingTab(view)
-  const waits = waitingTab(view)
+  const { tab, stage, proof, handoff } = await searchParams
+  const legacy = legacyStage(tab, view)
+  if (legacy !== null) redirect(`${stageHref(recordId, legacy)}${proof ? `&proof=${encodeURIComponent(proof)}` : ''}`)
+  const selected = selectStage(view, stage)
+  const waits = waitingStage(view)
   const may = mayDecide({ id: String(user.id), role: user.role, workspaceIds: [workspace.id] }, workspace.id)
   const drop = may && view.canArchive ? dropOf(view, relations) : undefined
+  const feed = runFeed(view)
   return (
     <PageFrame>
       <PageTitle>{`#${view.number}`}</PageTitle>
-      <TicketHeader view={view} relations={relations} waits={waits !== null} drop={drop} />
-      <TicketTabs recordId={recordId} current={current} waits={waits} />
-      {current === 'activity' ? (
-        <ActivityTab view={view} relations={relations} may={may} />
-      ) : (
-        <ChatTabBody view={view} workspace={workspace.id} tab={current} proof={proof} may={may} />
-      )}
+      <TicketHeader
+        view={view}
+        relations={relations}
+        waits={waits}
+        selected={selected}
+        now={new Date().toISOString()}
+        may={may}
+        drop={drop}
+      />
+      <StageView
+        view={view}
+        workspace={workspace.id}
+        stage={selected}
+        proof={proof}
+        may={may}
+        admin={user.role === 'admin'}
+        feed={feed}
+        waits={waits}
+        handoff={handoff === '1'}
+      />
+      <ActivityTab view={view} relations={relations} may={may} status={!showsPanel(view, selected, waits)} />
       <AutoRefresh tables={TICKET_TABLES} />
     </PageFrame>
   )

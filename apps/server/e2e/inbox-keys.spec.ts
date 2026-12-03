@@ -46,14 +46,14 @@ test('j and k move the selection and stop at the ends', async ({ page }) => {
   await expect.poll(() => currentId(page)).toBe(first)
 })
 
-test('Enter opens the selected ticket on its waiting tab', async ({ page }) => {
+test('Enter opens the selected ticket on its waiting stage', async ({ page }) => {
   await signIn(page)
   await page.keyboard.press('j')
   const id = await currentId(page)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/tickets/${id}$`))
-  const tabs = page.getByRole('navigation', { name: 'Ticket tabs' })
-  await expect(tabs.getByRole('link').filter({ hasText: 'Waits on you' })).toHaveAttribute('aria-current', 'page')
+  const stages = page.getByRole('navigation', { name: 'Ticket stages' })
+  await expect(stages.getByRole('link').filter({ hasText: 'Waits on you' })).toHaveAttribute('aria-current', 'page')
 })
 
 test('a click on a row opens the ticket', async ({ page }) => {

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { Position, Positions as PositionsView } from '../../../../core/views/positions'
 import type { TicketView } from '../../../../core/views/ticket'
+import { stageHref } from '../../lib/stage'
 import { Section } from './Section'
 
 type SideProps = { label: string; position: Position | null; empty: string; href: string | null; more: string }
@@ -22,7 +23,7 @@ function Side({ label, position, empty, href, more }: SideProps) {
 }
 
 export function Positions({ view, positions }: { view: TicketView; positions: PositionsView }) {
-  const handoffHref = positions.handoffRunId === null ? null : `/runs/${positions.handoffRunId}`
+  const handoffHref = positions.handoffRunId === null ? null : `${stageHref(view.recordId, 'build')}&handoff=1#handoff`
   const rounds = `${positions.rounds} review round${positions.rounds === 1 ? '' : 's'}`
   return (
     <Section title={`Where they differ after ${rounds}`}>

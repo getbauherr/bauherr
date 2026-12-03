@@ -28,8 +28,8 @@ const approved = async (page: Page, path: string) => {
   await expect(receipt).toHaveCount(0, { timeout: 20_000 })
   await expect(async () => {
     await page.goto(path)
-    const stages = page.getByRole('navigation', { name: 'Stage path' })
-    await expect(stages.locator('[aria-current="step"]')).toContainText('Build', { timeout: 2_000 })
+    const stages = page.getByRole('navigation', { name: 'Ticket stages' })
+    await expect(stages.locator('[data-current]')).toContainText('Build', { timeout: 2_000 })
   }).toPass({ timeout: 40_000 })
 }
 

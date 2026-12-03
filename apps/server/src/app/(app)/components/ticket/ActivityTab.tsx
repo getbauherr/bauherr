@@ -5,10 +5,10 @@ import { RestoreControl } from './RestoreControl'
 import { SideColumn } from './SideColumn'
 import { StatusBlock, WorkingCard } from './StatusBlock'
 
-type Props = { view: TicketView; relations: TicketRelations | null; may: boolean }
+type Props = { view: TicketView; relations: TicketRelations | null; may: boolean; status: boolean }
 
-export function ActivityTab({ view, relations, may }: Props) {
-  const quiet = view.stage !== 'intake' && view.card === null
+export function ActivityTab({ view, relations, may, status }: Props) {
+  const quiet = status && view.stage !== 'intake' && view.card === null
   const Status = may && view.canGoBack ? WorkingCard : StatusBlock
   return (
     <div className="grid items-start gap-6 py-4 lg:grid-cols-[minmax(0,1fr)_320px]">

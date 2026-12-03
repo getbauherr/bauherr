@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 import { z } from 'zod'
 import { stageSchema, type Stage } from '../events'
 import { RunNotFound } from '../run/errors'
+import { storedStepSchema } from '../run/steps'
 import { contextSchema, ROLES, type RunStep, type StoredContext } from '../run/schema'
 import { readEvents, readRecord, type StoredRecord } from '../record/store'
 import type { TicketRecord } from '../record/schema'
@@ -20,7 +21,7 @@ const row = z.object({
   role: z.enum(ROLES),
   status: z.string(),
   leased_by: z.string().nullable(),
-  steps: z.array(z.object({ at: z.string(), text: z.string() })),
+  steps: z.array(storedStepSchema),
   error: z.string().nullable(),
   cost_usd: z.coerce.number().nullable(),
   context: contextSchema.nullable(),

@@ -9,6 +9,7 @@ export const HEADLINES: Record<string, string> = {
   'already-done': 'Is #{n} already done?',
   'deploy-stalled': 'Is #{n} on staging?',
   parked: 'Resume #{n}?',
+  stopped: 'Try #{n} again?',
 }
 
 export const RESULT_REASON = 'Verify is finished. Check the proof per criterion before you accept.'
@@ -24,6 +25,7 @@ export const PRIMARY_CHOICE: Record<string, string> = {
   'already-done': 'close-as-done',
   'deploy-stalled': 'check-again',
   parked: 'resume',
+  stopped: 'retry',
 }
 
 export const GHOST_CHOICES = ['discard', 'close', 'not-a-bug']

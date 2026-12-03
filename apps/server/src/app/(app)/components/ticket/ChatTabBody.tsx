@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { listMessages } from '../../../../core/conversations/store'
 import { diffLines, driftOf } from '../../../../core/record/diff'
 import { findSteerConversation } from '../../../../core/steer/store'
@@ -18,7 +19,14 @@ import { Section } from './Section'
 import { StagingNow } from './StagingNow'
 import { TicketConversation } from './TicketConversation'
 
-type Props = { view: TicketView; workspace: number; tab: ChatTab; proof: string | undefined; may: boolean }
+type Props = {
+  view: TicketView
+  workspace: number
+  tab: ChatTab
+  proof: string | undefined
+  may: boolean
+  below?: ReactNode
+}
 
 const FRAME = 'grid gap-4 px-4 py-2'
 
@@ -75,7 +83,7 @@ const resultOf = (view: TicketView, tab: ChatTab, proof: string | undefined) =>
 const intakeOf = (view: TicketView, tab: ChatTab) =>
   tab === 'brief' && view.stage === 'intake' ? <IntakeView view={view} /> : null
 
-export async function ChatTabBody({ view, workspace, tab, proof, may }: Props) {
+export async function ChatTabBody({ view, workspace, tab, proof, may, below }: Props) {
   const payload = await payloadClient()
   const conversation = await findSteerConversation(payload, workspace, view.recordId)
   const steer = conversation === null ? [] : await listMessages(payload, conversation)
@@ -89,7 +97,12 @@ export async function ChatTabBody({ view, workspace, tab, proof, may }: Props) {
       result={resultOf(view, tab, proof)}
       intake={intakeOf(view, tab)}
       before={questionOf(view, waits)}
-      after={tab === 'brief' ? <BriefExtras view={view} waits={waits} may={may} /> : <ResultExtras view={view} />}
+      after={
+        <>
+          {tab === 'brief' ? <BriefExtras view={view} waits={waits} may={may} /> : <ResultExtras view={view} />}
+          {below}
+        </>
+      }
     />
   )
 }
