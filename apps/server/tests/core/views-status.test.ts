@@ -9,7 +9,7 @@ const card = (kind: 'brief' | 'result' | 'question', reason: string) => ({ card:
 
 const base: StatusInput = {
   stage: 'build', waitingOn: 'agents', card: null, parked: null, hasRun: true, reviewer: false, claimed: true,
-  questionDrafted: false, ended: null,
+  noSession: false, questionDrafted: false, ended: null,
 }
 
 describe('stuck', () => {
@@ -44,7 +44,7 @@ describe('state and status', () => {
     expect(status({ stage: 'verify', hasRun: false, claimed: false })).toBe('waiting-for-checks')
     expect(status({ stage: 'verify' })).toBe('verifying')
     expect(status({ stage: 'verify', reviewer: true })).toBe('reviewing')
-    expect(status({ stage: 'verify', reviewer: true, claimed: false })).toBe('reviewing')
+    expect(status({ stage: 'verify', reviewer: true, claimed: false })).toBe('queued')
     expect(status({ stage: 'ship', hasRun: false, claimed: false })).toBe('waiting-for-deploy')
     expect(status({ waitingOn: 'reporter', stage: 'intake', hasRun: false })).toBe('reporter-asked')
     expect(status({ waitingOn: 'reporter', stage: 'intake', hasRun: false, questionDrafted: true })).toBe(
@@ -57,6 +57,25 @@ describe('state and status', () => {
     expect(status({ waitingOn: 'nobody', parked: 'limit' })).toBe('parked')
     expect(status({ waitingOn: 'nobody', stage: 'done', ended: 'accepted' })).toBe('accepted')
     expect(status({ waitingOn: 'nobody', stage: 'done', ended: 'closed' })).toBe('closed')
+  })
+})
+
+describe('a run no session will claim', () => {
+  const status = (extra: Partial<StatusInput>) => statusOf({ ...base, stage: 'verify', reviewer: true, ...extra })
+
+  it('is reviewing only once claimed', () => {
+    expect(status({})).toBe('reviewing')
+    expect(status({ claimed: false })).toBe('queued')
+  })
+
+  it('is waiting for a session when queued and none is connected', () => {
+    expect(status({ claimed: false, noSession: true })).toBe('waiting-for-session')
+    expect(statusOf({ ...base, claimed: false, noSession: true })).toBe('waiting-for-session')
+  })
+
+  it('stays what it was when claimed or when something else comes first', () => {
+    expect(status({ noSession: true })).toBe('reviewing')
+    expect(status({ claimed: false, noSession: true, parked: 'limit' })).toBe('parked')
   })
 })
 

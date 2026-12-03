@@ -5,7 +5,7 @@ import { LIVE_RUN_INDEX } from '../src/migrations/20261119_140000_stage_runs'
 import { readRecord } from '../src/core/record/store'
 import { coreDbOn } from '../tests/core/db'
 import { engineOn } from '../tests/core/harness'
-import { begin, seedScenario, type ScenarioNames } from '../tests/core/scenario'
+import { attendScenario, begin, seedScenario, type ScenarioNames } from '../tests/core/scenario'
 import { seedGrillTickets } from '../tests/core/grill-scenario'
 import { seedMockupTicket } from '../tests/core/mockup-scenario'
 import { seedTickets } from '../tests/core/ticket-scenario'
@@ -177,6 +177,7 @@ if (!seeded.docs.length) {
     new Date(),
   )
   const scenario = await seedScenario(engine, (name) => FACTORY_TITLES[name])
+  await attendScenario(engine)
   for (const title of ['Reorder first', 'Reorder second']) {
     const { record } = await readRecord(payload, await begin(engine))
     await scenario.item(record.source.number, { title })

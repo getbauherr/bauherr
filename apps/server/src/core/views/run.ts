@@ -7,8 +7,8 @@ import { contextSchema, ROLES, type RunStep, type StoredContext } from '../run/s
 import { readEvents, readRecord, type StoredRecord } from '../record/store'
 import type { TicketRecord } from '../record/schema'
 import { loadRunAttachments, type AttachmentView } from './attachments'
-import { AGENT_SILENCE_MS } from './holds'
 import { runHealth, type RunHealth } from './run-health'
+import { AGENT_SILENCE_MS } from './sql'
 import { loadItem, pullNumberOf } from './ticket-parts'
 
 const count = z.coerce.number()

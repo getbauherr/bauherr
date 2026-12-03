@@ -68,7 +68,7 @@ export function TicketHeader({ view, relations, waits, drop }: Props) {
           <Link href="/" className="text-primary hover:underline">Factory</Link>
           <TicketRef recordId={view.recordId} number={view.number} />
           <h1 className="title">{view.title}</h1>
-          {!waits && <StatusChip status={view.status} closedAs={view.closedAs} />}
+          {!waits && <StatusChip status={view.status} closedAs={view.closedAs} noSession={view.noSession} />}
           {relations && <BlockedChip blockers={relations.groups['blocked-by']} />}
           {view.adopted && <span className="small text-muted-foreground">{adoptedLine(view.adopted)}</span>}
         </div>

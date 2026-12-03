@@ -9,6 +9,7 @@ export const STATUS_WORDS: Record<TicketStatus, StatusWord> = {
   'drafting-brief': { word: 'Drafting Brief', tone: 'accent' },
   building: { word: 'Building', tone: 'accent' },
   reviewing: { word: 'Reviewing', tone: 'accent' },
+  'waiting-for-session': { word: 'No session connected', tone: 'warn' },
   verifying: { word: 'Verifying', tone: 'accent' },
   queued: { word: 'Queued', tone: 'neutral', mark: 'clock' },
   'waiting-for-checks': { word: 'Waiting for CI', tone: 'neutral', mark: 'clock' },

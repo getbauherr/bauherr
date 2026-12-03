@@ -9,6 +9,7 @@ import { ticketPath } from './inbox-entries'
 import { SUGGESTIONS } from './inbox-words'
 import { ago } from './format'
 import { INTENT_TOOL, PROPOSAL_TOOL, type Proposal } from './inbox-steer'
+import { noSessionSentence } from './no-session'
 import { CLOSED_WORDS, STATUS_WORDS } from './status-words'
 import { TAB_LABELS, waitingTab, type ChatTab } from './ticket'
 
@@ -21,7 +22,16 @@ export const DECIDED_LIMIT = 8
 export type ThreadSource = DecisionSource &
   Pick<
     TicketView,
-    'title' | 'status' | 'closedAs' | 'events' | 'comments' | 'mockups' | 'noMockup' | 'stage' | 'refinement'
+    | 'title'
+    | 'status'
+    | 'noSession'
+    | 'closedAs'
+    | 'events'
+    | 'comments'
+    | 'mockups'
+    | 'noMockup'
+    | 'stage'
+    | 'refinement'
   >
 
 export type Suggestion = { title: string; prompt: string }
@@ -145,6 +155,9 @@ const timeline = (view: ThreadSource, steer: ConversationMessage[], tab: ChatTab
 const statusMessage = (view: ThreadSource, other: ChatTab | null): ThreadMessageLike => {
   if (other !== null) {
     return assistantText(`status-${view.recordId}`, `Your decision is on the ${TAB_LABELS[other]} tab.`)
+  }
+  if (view.noSession) {
+    return assistantText(`status-${view.recordId}`, noSessionSentence(view.number, view.noSession, true))
   }
   const word = view.closedAs ? CLOSED_WORDS[view.closedAs] : STATUS_WORDS[view.status].word
   return assistantText(`status-${view.recordId}`, `${word}. Nothing needs you right now.`)

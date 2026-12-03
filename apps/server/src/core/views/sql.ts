@@ -29,6 +29,8 @@ export const TERMINAL_EVENTS: EventType[] = [
 
 export const DAY_MS = 86_400_000
 
+export const AGENT_SILENCE_MS = 10 * 60_000
+
 export const list = (values: readonly string[]) => sql.join(values.map((value) => sql`${value}`), sql`, `)
 
 export const ENTRY_TABLE = sql`(VALUES ${sql.join(
@@ -46,3 +48,10 @@ export const scope = (workspace: number, product: number | undefined) =>
   sql`r."workspace_id" = ${workspace} ${product === undefined ? sql`` : sql`AND r."product_id" = ${product}`}`
 
 export const ago = (now: Date, days: number): string => new Date(now.getTime() - days * DAY_MS).toISOString()
+
+export const noSessionSql = (now: Date) => {
+  const since = new Date(now.getTime() - AGENT_SILENCE_MS).toISOString()
+  return sql`coalesce(s."status" = 'queued' AND coalesce(p."executor", 'session') = 'session'
+    AND NOT EXISTS (SELECT 1 FROM "agent_sessions" a WHERE a."workspace_id" = s."workspace_id"
+      AND a."role" = s."role" AND a."disconnected_at" IS NULL AND a."last_seen_at" >= ${since}::timestamptz), false)`
+}

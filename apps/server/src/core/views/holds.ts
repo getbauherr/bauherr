@@ -4,9 +4,8 @@ import { z } from 'zod'
 import { stageSchema, type Stage } from '../events'
 import { loadNotStarted } from '../readiness/not-started'
 import { loadRows } from './rows'
+import { AGENT_SILENCE_MS } from './sql'
 import { isStuck } from './status'
-
-export const AGENT_SILENCE_MS = 10 * 60_000
 
 export type Hold =
   | { kind: 'product-observing'; product: number; name: string; waiting: number }

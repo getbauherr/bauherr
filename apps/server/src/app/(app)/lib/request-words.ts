@@ -34,6 +34,7 @@ export const REQUEST_WORDS: Record<TicketStatus, RequestWords> = {
   'drafting-brief': w({ word: 'Plan being written', tone: 'accent' }, 'The factory is writing the plan.', 'factory'),
   building: w({ word: 'Being built', tone: 'accent' }, 'The change is being built.', 'factory'),
   reviewing: w({ word: 'Being checked', tone: 'accent' }, CHECKING, 'factory'),
+  'waiting-for-session': w({ word: 'Waiting for the team', tone: 'neutral', mark: 'clock' }, WAITING, 'factory'),
   verifying: w({ word: 'Being checked', tone: 'accent' }, CHECKING, 'factory'),
   queued: w({ word: 'Waiting for the team', tone: 'neutral', mark: 'clock' }, WAITING, 'factory'),
   'waiting-for-checks': w({ word: 'Being checked', tone: 'neutral', mark: 'clock' }, CHECKING, 'factory'),

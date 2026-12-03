@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 import { z } from 'zod'
 import { toCard, type BoardCard } from './board'
 import { loadRows, type RowFilter } from './rows'
-import { ago, LIVE_RUN_SQL, LIVE_SQL, scope, STUCK_SQL, TERMINAL_LIST } from './sql'
+import { ago, LIVE_RUN_SQL, LIVE_SQL, noSessionSql, scope, STUCK_SQL, TERMINAL_LIST } from './sql'
 
 export const INBOX_GROUPS = ['you', 'working', 'others', 'done'] as const
 export type InboxGroupId = (typeof INBOX_GROUPS)[number]
@@ -18,15 +18,18 @@ const keyRow = z.object({
   at: z.coerce.date(),
 })
 
-const GROUP = sql`CASE
+const group = (now: Date) => sql`CASE
   WHEN NOT ${LIVE_SQL} THEN 'done'
   WHEN r."parked" IS NOT NULL THEN 'others'
   WHEN ${STUCK_SQL} OR r."waiting_on" = 'owner' THEN 'you'
+  WHEN r."waiting_on" = 'agents' AND ${noSessionSql(now)} THEN 'you'
   WHEN r."waiting_on" = 'agents' AND s."id" IS NOT NULL THEN 'working'
   ELSE 'others' END`
 
-const keys = (filter: RowFilter) => sql`SELECT r."id", ${GROUP} AS grp, date_trunc('milliseconds', r."updated_at") AS at
+const keys = (filter: RowFilter) => sql`SELECT r."id", ${group(filter.now)} AS grp,
+    date_trunc('milliseconds', r."updated_at") AS at
   FROM "records" r
+  JOIN "products" p ON p."id" = r."product_id"
   LEFT JOIN "stage_runs" s ON ${LIVE_RUN_SQL}
   LEFT JOIN LATERAL (
     SELECT e."created_at" AS at, e."data" ->> 'reason' AS reason FROM "events" e
