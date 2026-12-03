@@ -14,7 +14,7 @@ export type DecideInput = {
 }
 
 export const initialForm = (model: DecisionModel): FormState => ({
-  note: '',
+  note: model.missing?.sendBackNote ?? '',
   ticked: model.criteria?.suggested ?? [],
   answers: Object.fromEntries(model.answers.map((answer) => [answer.id, answer.recommended])),
 })

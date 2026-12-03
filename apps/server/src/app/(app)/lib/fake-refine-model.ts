@@ -1,4 +1,4 @@
-import type { RetroModel } from '../../../core/retro/model'
+import { ModelNotConnected, type RetroModel } from '../../../core/retro/model'
 
 type Facts = {
   brief: { criteria: { id: string; text: string }[]; plan: unknown[]; mockup?: string }
@@ -10,6 +10,8 @@ const MANUAL = { kind: 'manual', how: 'Try a bad file' }
 const FACTS = 'Ticket facts:\n'
 const GRILL = 'Where should the export file live'
 const FAIL_ONCE = /FAIL_ONCE/
+const NOT_CONNECTED = /NOT_CONNECTED/
+const QUESTION = 'My question, not an answer'
 const failed = new Set<string>()
 
 const factsOf = (system: string): Facts => JSON.parse(system.slice(system.indexOf(FACTS) + FACTS.length)) as Facts
@@ -43,6 +45,15 @@ const pinReply = (facts: Facts) => ({
   ...(facts.decisions.some((decision) => decision.answer === null) ? { next: NEXT } : {}),
 })
 
+const questionReply = () => ({
+  reply: 'The executor step is the stage where a session carries out the plan and opens the pull request.',
+  status: 'ask',
+  topics: ['scope', 'rollout'],
+  refs: [],
+  patch: {},
+  next: NEXT,
+})
+
 const answerReply = (facts: Facts, said: string) => {
   const answered = facts.decisions.filter((decision) => decision.answer !== null).length
   const last = facts.brief.criteria.at(-1)
@@ -69,12 +80,14 @@ const answerReply = (facts: Facts, said: string) => {
 
 export const fakeRefineModel: RetroModel = (_workspace, system, turns) => {
   const said = turns.at(-1)?.content ?? ''
+  if (NOT_CONNECTED.test(said)) return Promise.reject(new ModelNotConnected('The model gateway is not set up.'))
   if (FAIL_ONCE.test(said) && !failed.has(said)) {
     failed.add(said)
     return Promise.reject(new Error('The fake model is broken.'))
   }
   const facts = factsOf(system)
   if (!facts.decisions.some((decision) => decision.question.startsWith(GRILL))) return reply(SETTLED)
+  if (said.startsWith(QUESTION)) return reply(questionReply())
   if (said.startsWith('Comment on mockup pin')) return reply(pinReply(facts))
   return reply(answerReply(facts, said.replace(/^My answer to question \S+: /, '')))
 }

@@ -89,6 +89,35 @@ test.describe('with the fake model', { tag: '@fake-forge' }, () => {
     await approved(page, path)
   })
 
+  test('a question as your own answer gets an answer before the next question', async ({ page }) => {
+    await enter(page, 'Brief with a question for the factory')
+    await page.getByLabel('Your own answer text').fill('What is the executor step?')
+    await answer(page).click()
+    const chat = page.getByRole('complementary', { name: 'Factory chat' })
+    await expect(chat.getByText(/The executor step is the stage where a session carries out the plan/)).toBeVisible()
+    await expect(chat.getByRole('heading', { name: 'Ship to everyone at once, or behind a setting?' })).toBeVisible()
+  })
+
+  test('without a connected model the factory says so once and recommends Send back', async ({ page }) => {
+    await enter(page, 'Brief without a connected model')
+    await page.getByLabel('Your own answer text').fill('NOT_CONNECTED What is the executor step?')
+    await answer(page).click()
+    const chat = page.getByRole('complementary', { name: 'Factory chat' })
+    await expect(chat.getByText(/The factory cannot talk right now: no model is connected/)).toHaveCount(1)
+    await expect(chat.getByText(/could not refine the Brief with your answer/)).toHaveCount(0)
+    const words = 'NOT_CONNECTED What is the executor step?'
+    await expect(chat.getByText(`${words} (your question, not answered yet)`)).toBeVisible()
+    const headline = 'The factory could not work in 1 of your answers, so the Brief does not reflect it yet.'
+    await expect(chat.getByText(headline)).toBeVisible()
+    const sendBack = page.getByRole('radio', { name: /^Send back \(Recommended\)/ })
+    await expect(sendBack).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('radio', { name: /^Approve Brief \(Recommended\)/ })).toHaveCount(0)
+    const head = 'The factory could not work these answers into the Brief. Rewrite it with all of them:'
+    const note = `${head}\n- You asked, not answered yet: ${words}`
+    await expect(chat.getByLabel('Say what should change')).toHaveValue(note)
+    await expect(chat.getByRole('button', { name: 'Retry' })).toHaveCount(2)
+  })
+
   test('a comment on a mockup pin reaches the factory, which answers with a new version of the mockup', async ({
     page,
   }) => {

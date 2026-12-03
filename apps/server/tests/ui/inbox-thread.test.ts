@@ -71,7 +71,7 @@ describe('thread of a ticket', () => {
 
   it('offers no Retry on a failed refinement once the ticket is closed', () => {
     const from = { kind: 'answer' as const, ref: 'c6', text: 'Yes: required', decisionId: 'd3' }
-    const failed = [{ id: 9, at: '2026-12-02T15:03:52Z', from, reason: 'no gateway' }]
+    const failed = [{ id: 9, at: '2026-12-02T15:03:52Z', from, reason: 'no gateway', unreachable: false }]
     const refinement = { turns: [], failed, topics: null, marks: [], changes: [], pins: [] }
     const view = sourceOf(null, { refinement, closedAs: 'discarded' })
     const [card, status] = threadOf(view, refsOf(), [], 'brief').messages
