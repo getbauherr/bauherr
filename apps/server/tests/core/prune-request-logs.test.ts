@@ -1,5 +1,5 @@
 import pg from 'pg'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { pruneRequestLogs } from '../../src/lib/gateway-usage'
 import { createTestDb, type TestDb } from '../helpers/test-db'
 
