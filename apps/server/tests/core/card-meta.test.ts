@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { backFromOf, backMoveOf, progressOf, silentMinutesOf, type StageEvent } from '../../src/core/views/card-meta'
 
 const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 12, minute))

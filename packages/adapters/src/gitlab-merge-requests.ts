@@ -135,6 +135,13 @@ export class GitlabMergeRequests extends GitlabForgeBase {
   async retargetPullRequest(repo: RepoRef, n: number, base: string) {
     await this.h.json('PUT', `/projects/${enc(repo)}/merge_requests/${n}`, { target_branch: base }, IDEMPOTENT);
   }
+  async markPullRequestReady(repo: RepoRef, n: number) {
+    const title = field(await this.h.json('GET', `/projects/${enc(repo)}/merge_requests/${n}`), 'title');
+    const ready = title.replace(/^\s*(\[draft\]|\(draft\)|draft:)\s*/i, '');
+    if (ready !== title) {
+      await this.h.json('PUT', `/projects/${enc(repo)}/merge_requests/${n}`, { title: ready }, IDEMPOTENT);
+    }
+  }
   async commentOnPullRequest(repo: RepoRef, n: number, body: string) {
     return gitlabNote(await this.h.json('POST', `/projects/${enc(repo)}/merge_requests/${n}/notes`, { body }));
   }

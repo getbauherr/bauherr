@@ -21,6 +21,9 @@ const REVIEW_THREADS_QUERY =
   'query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p){' +
   'reviewThreads(first:100){nodes{id isResolved comments(first:1){nodes{body}}}}}}}';
 
+const READY_MUTATION =
+  'mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){clientMutationId}}';
+
 const reviewThread = (node: unknown): ReviewThread => ({
   id: field(node, 'id'),
   body: field(list(get(node, 'comments', 'nodes'))[0], 'body'),
@@ -119,6 +122,11 @@ export class GithubPulls extends GithubForgeBase {
   }
   async retargetPullRequest(repo: RepoRef, n: number, base: string) {
     await this.h.json('PATCH', `/repos/${repo}/pulls/${n}`, { base }, IDEMPOTENT);
+  }
+  async markPullRequestReady(repo: RepoRef, n: number) {
+    await this.graphql(READY_MUTATION, {
+      id: field(await this.h.json('GET', `/repos/${repo}/pulls/${n}`), 'node_id'),
+    });
   }
   async mergePullRequest(
     repo: RepoRef,

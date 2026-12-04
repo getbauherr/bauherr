@@ -25,6 +25,7 @@ const ROWS: Row[] = [
   ['question:brief-failed', 'retry-brief', ['question.answered']],
   ['question:brief-failed', 'discard', ['question.answered', 'ticket.closed']],
   ['question:failed-runs', 'retry', ['question.answered']],
+  ['question:failed-runs', 'check-again', ['question.answered']],
   ['question:failed-runs', 'retry-with-guidance', ['question.answered', 'owner.note']],
   ['question:failed-runs', 'discard', ['question.answered', 'ticket.closed']],
   ['question:parked', 'resume', ['question.answered']],

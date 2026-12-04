@@ -117,6 +117,9 @@ const briefFailed: Rule = (_r, state) =>
     ? question('brief-failed', ['retry-brief', 'discard'], `Brief rewrite failed: ${state.failure}`.slice(0, 200))
     : null
 
+const mergeRefused: Rule = (_r, state) =>
+  state.mergeRefused ? question('failed-runs', ['check-again', 'discard']) : null
+
 const failedRuns: Rule = (_r, state, config) =>
   state.failedRuns >= config.caps.failedRuns
     ? question('failed-runs', ['retry', 'retry-with-guidance', 'discard'])
@@ -187,6 +190,7 @@ const RULES: Rule[] = [
   runLive,
   blocked,
   briefFailed,
+  mergeRefused,
   failedRuns,
   intake,
   brief,

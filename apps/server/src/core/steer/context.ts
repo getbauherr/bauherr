@@ -1,3 +1,4 @@
+import { plainReason } from '../views/failures'
 import type { TicketView } from '../views/ticket'
 
 const TEXT_MAX = 200
@@ -22,7 +23,12 @@ export const SYSTEM = [
 
 const short = (text: string): string => (text.length > TEXT_MAX ? `${text.slice(0, TEXT_MAX)}...` : text)
 
-export const contextOf = (view: TicketView) => {
+export type ContextSource = Pick<
+  TicketView,
+  'number' | 'title' | 'stage' | 'waitingOn' | 'record' | 'card' | 'decision' | 'failures' | 'events'
+>
+
+export const contextOf = (view: ContextSource) => {
   const { record, card, decision } = view
   return {
     ticket: { number: view.number, title: short(view.title), stage: view.stage, waitingOn: view.waitingOn },
@@ -38,6 +44,10 @@ export const contextOf = (view: TicketView) => {
             recommended: decision.recommended,
           }
         : null,
+    failures: view.failures.map((failure) => ({
+      what: failure.runId === 'merge' ? 'the merge' : `a ${failure.stage} run`,
+      reason: short(plainReason(failure)),
+    })),
     findings: record.findings
       .filter((finding) => finding.status === 'open' || finding.status === 'fixing')
       .slice(-RECENT)

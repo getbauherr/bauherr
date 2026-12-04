@@ -13,6 +13,7 @@ export type State = {
   verifyRounds: number
   extraRounds: number
   failedRuns: number
+  mergeRefused: boolean
   brief: 'none' | 'submitted' | 'approved'
   returned: boolean
   rewriting: boolean
@@ -49,6 +50,7 @@ export const initialState = (): State => ({
   verifyRounds: 0,
   extraRounds: 0,
   failedRuns: 0,
+  mergeRefused: false,
   brief: 'none',
   returned: false,
   rewriting: false,

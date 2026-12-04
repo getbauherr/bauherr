@@ -125,6 +125,16 @@ describe('mergePullRequest and closeIssue', () => {
     expect((await h.items(s.repo)).find((r) => r.kind === 'pr')?.state).toBe('merged')
   })
 
+  it('marks a draft pull request ready before it merges', async () => {
+    const s = await setup()
+    const pull = (await s.fake.forge.listPullRequests(s.repo, 'open'))[0]
+    if (!pull) throw new Error('no pull request')
+    pull.draft = true
+    await s.writer.mergePullRequest(s.target('pr'), s.sha)
+    const merged = await s.fake.forge.getPullRequest(s.repo, pull.number)
+    expect([merged.state, merged.draft]).toEqual(['merged', false])
+  })
+
   it('closes the issue and records it in the mirror', async () => {
     const s = await setup()
     await s.writer.closeIssue(s.target('issue'), 'not_planned')
