@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import type { BoardCard } from '../../src/core/views/board'
 import { backLine, captionOf, sinceOf, staleLine } from '../../src/app/(app)/components/factory/card-caption'
 
