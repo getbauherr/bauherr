@@ -1,11 +1,12 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, mock, spyOn } from 'bun:test'
 import { FakeBackend } from '@bauherr/adapters'
 import { createTestDb, type TestDb } from './helpers/test-db'
 
 let fakeBackend: FakeBackend
-vi.mock('../src/lib/adapters', () => ({ backendFor: () => fakeBackend }))
+const realAdapters = { ...(await import('../src/lib/adapters')) }
+void mock.module('../src/lib/adapters', () => ({ ...realAdapters, backendFor: () => fakeBackend }))
 
 const anyString: unknown = expect.any(String)
 const REPO = 'acme/knowledge'
@@ -72,7 +73,7 @@ describe('chunk', () => {
 describe('search', () => {
   it('finds a repo document with source, path, heading and commit, and skips non-markdown files', async () => {
     const hits = await knowledge.search(payload, withRepo, 'giraffe')
-    expect(hits).toEqual([
+    expect<unknown>(hits).toEqual([
       expect.objectContaining({
         source: REPO,
         path: 'workspace/rules/evidence.md',
@@ -101,8 +102,10 @@ describe('search', () => {
 })
 
 describe('resync', () => {
+  afterEach(() => mock.restore())
+
   it('re-indexes only when the default-branch commit changed', async () => {
-    const getFile = vi.spyOn(fakeBackend.forge, 'getFile')
+    const getFile = spyOn(fakeBackend.forge, 'getFile')
     expect(await knowledge.resync(payload, withRepo)).toBe(false)
     expect(getFile).not.toHaveBeenCalled()
 
@@ -117,7 +120,7 @@ describe('resync', () => {
 
   it('keeps the old index when the forge fails and drops it when the repo is unset', async () => {
     fakeBackend.commit(REPO, 'main', 'extra.md', '# Extra\n\nquokka\n')
-    const fail = vi.spyOn(fakeBackend.forge, 'listFiles').mockRejectedValueOnce(new Error('down'))
+    const fail = spyOn(fakeBackend.forge, 'listFiles').mockRejectedValueOnce(new Error('down'))
     expect(await knowledge.resync(payload, withRepo)).toBe(false)
     fail.mockRestore()
     expect((await knowledge.search(payload, withRepo, 'narwhal')).length).toBe(1)
@@ -161,7 +164,7 @@ describe('repo switch, failure back-off and fencing', () => {
   it('does not refetch a failing repo until the back-off passed', async () => {
     fakeBackend.commit(OTHER, 'main', 'x.md', '# X\n\nx\n')
     const w = await makeWs('backoff', OTHER)
-    const list = vi.spyOn(fakeBackend.forge, 'listFiles').mockRejectedValue(new Error('down'))
+    const list = spyOn(fakeBackend.forge, 'listFiles').mockRejectedValue(new Error('down'))
     await knowledge.resync(payload, w)
     await knowledge.resync(payload, w)
     expect(list).toHaveBeenCalledTimes(1)
@@ -214,7 +217,7 @@ describe('Product docs', () => {
   })
 
   it('indexes README and docs with source, layer, product and logical path', async () => {
-    expect(await sources()).toEqual(
+    expect<unknown>(await sources()).toEqual(
       expect.arrayContaining([`${PA}:README.md`, `${PA}:docs/guide/setup.md`, `${PB}:README.md`]),
     )
     expect(await sources()).not.toContain(`${PA}:src/notes.md`)
@@ -234,7 +237,7 @@ describe('Product docs', () => {
   })
 
   it('re-indexes on a changed commit, not on an unchanged one', async () => {
-    const getFile = vi.spyOn(fakeBackend.forge, 'getFile')
+    const getFile = spyOn(fakeBackend.forge, 'getFile')
     expect(await knowledge.resync(payload, w)).toBe(false)
     expect(getFile).not.toHaveBeenCalled()
     fakeBackend.commit('acme/pb', 'main', 'docs/new.md', '# New\n\nmeerkat novelty\n')
@@ -246,7 +249,7 @@ describe('Product docs', () => {
 
   it('keeps the old index of a failing repo and backs off', async () => {
     fakeBackend.commit('acme/pa', 'main', 'docs/more.md', '# More\n\nlemur more\n')
-    const list = vi.spyOn(fakeBackend.forge, 'listFiles').mockImplementation(async (repo: string) => {
+    const list = spyOn(fakeBackend.forge, 'listFiles').mockImplementation(async (repo: string) => {
       if (repo === 'acme/pa') throw new Error('down')
       return { commit: 'x', paths: [], truncated: false }
     })

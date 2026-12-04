@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { parseEvent, type AppEvent } from '../../src/core/events'
 import { fold, next, type Step } from '../../src/core/lifecycle'
 import { briefed, CONFIG, ev, SAMPLES, start } from './fixtures'

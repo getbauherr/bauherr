@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { RefTextView } from '../src/app/(app)/components/RefTextView'
 import type { TicketRefs } from '../src/core/views/refs'
 

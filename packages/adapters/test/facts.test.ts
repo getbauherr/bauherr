@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { FakeBackend, GithubBackend, GitlabBackend, gitlabPat, patAuth } from '../src/index.js';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
@@ -16,14 +16,14 @@ const gitlab = (handler: (path: string) => Response) =>
     fetch: async (u) => handler(decodeURIComponent(pathOf(u).slice('https://gitlab.test/api/v4'.length))),
   }).forge;
 
-void describe('github repository facts', () => {
-  void it('reads whether a branch is protected', async () => {
+describe('github repository facts', () => {
+  it('reads whether a branch is protected', async () => {
     const forge = (value: boolean) =>
       github((path) => (path === '/repos/o/r/branches/main' ? json({ protected: value }) : missing()));
     assert.equal(await forge(true).isBranchProtected('o/r', 'main'), true);
     assert.equal(await forge(false).isBranchProtected('o/r', 'main'), false);
   });
-  void it('reads the required checks of the branch protection and of the branch rules, each name once', async () => {
+  it('reads the required checks of the branch protection and of the branch rules, each name once', async () => {
     const branch = { protected: true, protection: { required_status_checks: { contexts: ['check', 'e2e'] } } };
     const rules = [{ type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'e2e' }] } }];
     const forge = (ruled: unknown[]) =>
@@ -33,12 +33,12 @@ void describe('github repository facts', () => {
     const lint = [{ type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'lint' }] } }];
     assert.deepEqual(await forge(lint).requiredChecks('o/r', 'main'), ['check', 'e2e', 'lint']);
   });
-  void it('tells an existing file from a missing one', async () => {
+  it('tells an existing file from a missing one', async () => {
     const forge = github((path) => (path === '/repos/o/r/contents/AGENTS.md' ? json({ type: 'file' }) : missing()));
     assert.equal(await forge.fileExists('o/r', 'AGENTS.md', 'main'), true);
     assert.equal(await forge.fileExists('o/r', 'CLAUDE.md', 'main'), false);
   });
-  void it('counts yml and yaml issue forms and skips the chooser config and other files', async () => {
+  it('counts yml and yaml issue forms and skips the chooser config and other files', async () => {
     const names = ['bug.yml', 'idea.yaml', 'config.yml', 'old.md'];
     const entries = [...names.map((name) => ({ type: 'file', name })), { type: 'dir', name: 'x.yml' }];
     const forge = github((path) => (path === '/repos/o/r/contents/.github/ISSUE_TEMPLATE' ? json(entries) : missing()));
@@ -47,8 +47,8 @@ void describe('github repository facts', () => {
   });
 });
 
-void describe('gitlab repository facts', () => {
-  void it('reads protection: yes, no, and unknown when the token may not read it', async () => {
+describe('gitlab repository facts', () => {
+  it('reads protection: yes, no, and unknown when the token may not read it', async () => {
     const answer = (status: number) =>
       gitlab(() => (status === 200 ? json({ name: 'main' }) : new Response('x', { status })));
     assert.equal(await answer(200).isBranchProtected('g/p', 'main'), true);
@@ -56,12 +56,12 @@ void describe('gitlab repository facts', () => {
     assert.equal(await answer(403).isBranchProtected('g/p', 'main'), null);
     await assert.rejects(answer(500).isBranchProtected('g/p', 'main'));
   });
-  void it('tells an existing file from a missing one', async () => {
+  it('tells an existing file from a missing one', async () => {
     const forge = gitlab((path) => (path.includes('/repository/files/AGENTS.md?ref=main') ? json({}) : missing()));
     assert.equal(await forge.fileExists('g/p', 'AGENTS.md', 'main'), true);
     assert.equal(await forge.fileExists('g/p', 'CLAUDE.md', 'main'), false);
   });
-  void it('counts description templates as issue forms', async () => {
+  it('counts description templates as issue forms', async () => {
     const entries = [
       { type: 'blob', name: 'bug.md' },
       { type: 'blob', name: 'x.yml' },
@@ -71,13 +71,13 @@ void describe('gitlab repository facts', () => {
     assert.equal(await forge.countIssueForms('g/p', 'main'), 1);
     assert.equal(await gitlab(missing).countIssueForms('g/p', 'main'), 0);
   });
-  void it('still answers nothing for required checks', async () => {
+  it('still answers nothing for required checks', async () => {
     assert.deepEqual(await gitlab(missing).requiredChecks('g/p', 'main'), []);
   });
 });
 
-void describe('fake repository facts', () => {
-  void it('answers from the default branch files, the protection flag and the required checks', async () => {
+describe('fake repository facts', () => {
+  it('answers from the default branch files, the protection flag and the required checks', async () => {
     const fake = new FakeBackend();
     const { forge } = fake;
     assert.equal(await forge.isBranchProtected('o/r', 'main'), false);

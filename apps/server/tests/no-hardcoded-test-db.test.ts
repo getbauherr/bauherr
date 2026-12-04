@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 import { dbSuffix, testDbName } from './helpers/test-db'
 
 const server = fileURLToPath(new URL('..', import.meta.url))
@@ -24,9 +24,9 @@ it('only helpers/test-db.ts names or creates test databases', () => {
   expect(offenders).toEqual([])
 })
 
-it('derives the suffix from VITEST_DB_SUFFIX, CI, or the repo root', () => {
+it('derives the suffix from BAUHERR_TEST_DB_SUFFIX, CI, or the repo root', () => {
   expect(dbSuffix('/a', { CI: '1' })).toBe('')
-  expect(dbSuffix('/a', { CI: '1', VITEST_DB_SUFFIX: '185' })).toBe('185')
+  expect(dbSuffix('/a', { CI: '1', BAUHERR_TEST_DB_SUFFIX: '185' })).toBe('185')
   expect(dbSuffix('/a', {})).toMatch(/^[0-9a-f]{6}$/)
   expect(dbSuffix('/a', {})).not.toBe(dbSuffix('/b', {}))
   expect(testDbName('session', '')).toBe('bauherr_test_session')

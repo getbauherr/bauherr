@@ -1,6 +1,6 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { enterIssues } from '../../src/core/intake/enter'
 import { readEvents } from '../../src/core/record/store'
 import { firstLook } from '../../src/core/views/first-look'

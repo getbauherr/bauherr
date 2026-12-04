@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { FIELDS, readiness } from '../../src/core/requests/fields'
 import { QuestionsRefused } from '../../src/core/requests/errors'
 import { acceptRound, PROBLEM_QUESTION, problemFirst, type RequestQuestion } from '../../src/core/requests/questions'

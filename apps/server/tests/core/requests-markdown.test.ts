@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { bodyOf, titleOf } from '../../src/core/requests/send'
 import type { Draft } from '../../src/core/requests/store'
 

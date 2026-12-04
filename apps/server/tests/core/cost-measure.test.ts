@@ -1,6 +1,6 @@
 import { sql } from '@payloadcms/db-postgres'
 import pg from 'pg'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test'
 import { z } from 'zod'
 import { measureOutsideRuns, measureRuns, outsideCost } from '../../src/core/cost-store'
 import { claim } from '../../src/core/run/leases'
@@ -8,7 +8,7 @@ import { gatewayRequests } from '../../src/lib/gateway-usage'
 import { createTestDb, type TestDb } from '../helpers/test-db'
 import { openMcp, type Mcp } from './mcp-harness'
 
-vi.mock('../../src/lean', async () => ({
+void mock.module('../../src/lean', async () => ({
   MODULES: (await import('./harness')).TEST_MODULES,
   skillFor: () => Promise.resolve(null),
   tierFor: () => Promise.resolve('standard'),

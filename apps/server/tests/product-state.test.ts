@@ -1,11 +1,11 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, mock } from 'bun:test'
 import { z } from 'zod'
 import { createTestDb, type TestDb } from './helpers/test-db'
 
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('../src/app/(app)/lib/session', () => ({
+void mock.module('next/cache', () => ({ revalidatePath: mock() }))
+void mock.module('../src/app/(app)/lib/session', () => ({
   currentWorkspace: async () => signedIn,
   payloadClient: async () => payload,
   workspacesOf: async () => [],

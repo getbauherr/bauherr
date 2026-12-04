@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { GitlabError } from '../src/index.js';
 import { text } from '../src/wire.js';
 import { fx, setup, API, P } from './gitlab-setup.js';
 import { json } from './helpers.js';
 
-void describe('gitlab tickets', () => {
-  void it('capabilities, get maps issue, relations and close reason', async () => {
+describe('gitlab tickets', () => {
+  it('capabilities, get maps issue, relations and close reason', async () => {
     const { b, ts, calls } = setup(() => fx('issue'));
     assert.deepEqual(b.capabilities, {
       attachments: false,
@@ -41,7 +41,7 @@ void describe('gitlab tickets', () => {
     });
   });
 
-  void it('list sends state and labels, follows Link pagination', async () => {
+  it('list sends state and labels, follows Link pagination', async () => {
     const { ts, calls } = setup((_m, path) =>
       path.includes('page=2')
         ? fx('issues_page2')
@@ -60,7 +60,7 @@ void describe('gitlab tickets', () => {
     assert.deepEqual([q.get('state'), q.get('labels'), q.get('per_page')], ['opened', 'a,b', '100']);
   });
 
-  void it('poll: updated_after only with a cursor, cursor = last updatedAt', async () => {
+  it('poll: updated_after only with a cursor, cursor = last updatedAt', async () => {
     const { ts, calls } = setup(() => fx('issues_page1'));
     const first = await ts.poll(null);
     const again = await ts.poll('2026-10-30T09:00:00.000+00:00');
@@ -73,7 +73,7 @@ void describe('gitlab tickets', () => {
     assert.equal((await setup(() => []).ts.poll('2026-01-01T00:00:00Z')).next, '2026-01-01T00:00:00Z');
   });
 
-  void it('create posts title/description/labels then reads the issue back', async () => {
+  it('create posts title/description/labels then reads the issue back', async () => {
     const { ts, calls } = setup((m) => (m === 'POST' ? { iid: 7 } : fx('issue')));
     await ts.create({ title: 'T', body: 'B', labels: ['a', 'b'] });
     assert.deepEqual(
@@ -86,7 +86,7 @@ void describe('gitlab tickets', () => {
     assert.deepEqual(calls[0]!.body, { title: 'T', description: 'B', labels: 'a,b' });
   });
 
-  void it('comments: system notes dropped, since filters on updated_at, create/update shape', async () => {
+  it('comments: system notes dropped, since filters on updated_at, create/update shape', async () => {
     const { ts, calls } = setup((m) =>
       m === 'GET'
         ? fx('notes')
@@ -114,7 +114,7 @@ void describe('gitlab tickets', () => {
     );
   });
 
-  void it('labels: add_labels / remove_labels (unknown labels are no error)', async () => {
+  it('labels: add_labels / remove_labels (unknown labels are no error)', async () => {
     const { ts, calls } = setup(() => fx('issue'));
     await ts.addLabels('7', ['a', 'b']);
     await ts.removeLabels('7', ['gone', 'c']);
@@ -127,7 +127,7 @@ void describe('gitlab tickets', () => {
     );
   });
 
-  void it('claim resolves the user id, keeps other assignees and verifies it stuck', async () => {
+  it('claim resolves the user id, keeps other assignees and verifies it stuck', async () => {
     const { ts, calls } = setup((m, path) =>
       path.startsWith('/users')
         ? fx('users')
@@ -151,7 +151,7 @@ void describe('gitlab tickets', () => {
     );
   });
 
-  void it('claim throws when the user is unknown or the assignee did not stick', async () => {
+  it('claim throws when the user is unknown or the assignee did not stick', async () => {
     await assert.rejects(setup((_m, path) => (path.startsWith('/users') ? [] : {})).ts.claim('7', 'nobody'), {
       status: 422,
     });
@@ -159,7 +159,7 @@ void describe('gitlab tickets', () => {
     await assert.rejects(notApplied.ts.claim('7', 'bauherr-bot'), { status: 422 });
   });
 
-  void it('latestRelease skips pre-releases', async () => {
+  it('latestRelease skips pre-releases', async () => {
     const { forge } = setup(() => [
       { tag_name: 'v1.1.0-rc.2', _links: { self: 'u2' } },
       { tag_name: 'v1.0.0', _links: { self: 'u1' } },
@@ -167,7 +167,7 @@ void describe('gitlab tickets', () => {
     assert.equal((await forge.latestRelease('g/p'))?.tag, 'v1.0.0');
   });
 
-  void it(
+  it(
     'marks an X.Y.Z-rc.N release as pre-release (GitLab has no flag); tagSha ' +
       'reads the tag commit, null when the tag is gone',
     async () => {
@@ -192,7 +192,7 @@ void describe('gitlab tickets', () => {
     },
   );
 
-  void it('listReleases maps every release; isAncestor holds when the merge base is the base commit', async () => {
+  it('listReleases maps every release; isAncestor holds when the merge base is the base commit', async () => {
     const { forge, calls } = setup((_m, path) => {
       if (path.includes('/releases')) return [{ tag_name: 'v1.0.0', _links: { self: 'u1' }, commit: { id: 'c1' } }];
       if (path.includes('/repository/commits/')) return { id: 'aaa' };
@@ -207,7 +207,7 @@ void describe('gitlab tickets', () => {
     assert.ok(calls.some((c) => c.path.startsWith(`${P}/repository/merge_base?`)));
   });
 
-  void it('release, unassign, userExists', async () => {
+  it('release, unassign, userExists', async () => {
     const { ts, calls } = setup((_m, path) =>
       path.startsWith('/users') ? (path.endsWith('ghost') ? [] : fx('users')) : fx('issue'),
     );
@@ -223,7 +223,7 @@ void describe('gitlab tickets', () => {
     assert.equal(calls.length, 5);
   });
 
-  void it('close adds the reason label; reopen drops it and only reopens a closed issue', async () => {
+  it('close adds the reason label; reopen drops it and only reopens a closed issue', async () => {
     const { ts, calls } = setup((m) => (m === 'GET' ? fx('issue') : {}));
     await ts.close('7', 'duplicate');
     await ts.reopen('7');
@@ -237,7 +237,7 @@ void describe('gitlab tickets', () => {
     assert.equal('state_event' in (opened.calls[1]!.body ?? {}), false);
   });
 
-  void it('relations live in the description: addSubTicket, addBlockedBy, addLink', async () => {
+  it('relations live in the description: addSubTicket, addBlockedBy, addLink', async () => {
     const issues: Record<string, string> = { 1: 'parent', 2: 'child', 3: 'blocker' };
     const { ts, calls } = setup((m, path, body) => {
       const id = /issues\/(\d)/.exec(path)![1]!;
@@ -256,7 +256,7 @@ void describe('gitlab tickets', () => {
     assert.ok(calls.every((c) => c.path.startsWith(`${P}/issues/`)));
   });
 
-  void it('listSubTickets searches the description then filters exactly; frontier drops blocked ones', async () => {
+  it('listSubTickets searches the description then filters exactly; frontier drops blocked ones', async () => {
     const rel = (parent: string, blocked: string[] = []) => {
       const blockedBy = blocked.map((b) => `Blocked by: #${b}`).join('\n');
       return `x\n\n<!-- bauherr:relations -->\nParent: #${parent}\n${blockedBy}\n<!-- /bauherr:relations -->`;
@@ -297,7 +297,7 @@ void describe('gitlab tickets', () => {
     );
   });
 
-  void it('429 is retried after Retry-After, then succeeds; exhausted retries throw GitlabError', async () => {
+  it('429 is retried after Retry-After, then succeeds; exhausted retries throw GitlabError', async () => {
     const sleeps: number[] = [];
     let n = 0;
     const { ts } = setup(

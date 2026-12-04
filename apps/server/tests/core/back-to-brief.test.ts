@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { AGENT_ASK, BACK_TO_BRIEF, DECISIONS } from '../../src/core/decisions'
 import type { AppEvent } from '../../src/core/events'
 import { canGoBack, fold, next, type Step } from '../../src/core/lifecycle'

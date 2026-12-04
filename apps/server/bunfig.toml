@@ -1,0 +1,4 @@
+[test]
+root = "tests"
+preload = ["./tests/bun-preload.ts"]
+timeout = 120000

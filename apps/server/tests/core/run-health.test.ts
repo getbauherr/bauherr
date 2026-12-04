@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { runHealth, type HealthRun } from '../../src/core/views/run-health'
 
 const NOW = new Date('2026-11-23T12:00:00Z')

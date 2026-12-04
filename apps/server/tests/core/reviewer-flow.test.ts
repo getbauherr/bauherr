@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { z } from 'zod'
 import { callTool } from '../../src/core/run/mcp/registry'
 import type { Contexts } from '../../src/core/run/mcp/tool'

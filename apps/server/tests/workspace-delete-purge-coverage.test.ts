@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it } from 'bun:test'
 import { z } from 'zod'
 import { anyRow, queryRows } from './helpers/query-rows'
 import { bootPurgeDb, type PurgeDb } from './helpers/workspace-purge'

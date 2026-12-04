@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { canArchive, fold } from '../../src/core/lifecycle'
 import { ev, fail, inBrief, inBuild, inShip, inVerify, merged, start } from './fixtures'
 

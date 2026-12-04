@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "es2023", "module": "nodenext", "moduleResolution": "nodenext",
     "strict": true, "noUnusedLocals": true, "noUnusedParameters": true, "noImplicitOverride": true, "outDir": "dist", "rootDir": ".", "declaration": true,
-    "skipLibCheck": true, "types": ["node"]
+    "skipLibCheck": true, "types": ["node", "bun"]
   },
   "include": ["src", "test"]
 }

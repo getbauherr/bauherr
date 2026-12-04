@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { CAPS } from '../../src/core/caps'
 import { lifecycleConfig } from '../../src/jobs/engine-deps'
 import { openCoreDb, type CoreDb } from './db'

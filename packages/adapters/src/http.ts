@@ -1,8 +1,10 @@
 export const FORGE_TIMEOUT_MS = 30_000;
 
+export type Fetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+
 /** `fetch` that aborts after `timeoutMs` (unless the caller passed a signal) and throws a plain, retryable Error. */
 export async function timedFetch(
-  doFetch: typeof fetch,
+  doFetch: Fetcher,
   url: string,
   init: RequestInit,
   timeoutMs = FORGE_TIMEOUT_MS,

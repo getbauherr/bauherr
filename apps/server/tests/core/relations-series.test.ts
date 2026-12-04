@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'bun:test'
 import { sql } from '@payloadcms/db-postgres'
 import { relationsHarness } from './relations-harness'
 

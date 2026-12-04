@@ -1,6 +1,6 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, mock, spyOn } from 'bun:test'
 import { fold } from '../../src/core/fold'
 import { commentsOf, postComment, requestConversation, type NewComment } from '../../src/core/requests/comments'
 import { pictureTokenFits } from '../../src/core/requests/markdown'
@@ -109,7 +109,7 @@ describe('the issue comment', () => {
     const { item } = await mirrorSource(e)
     await item(issue.number, { title: 'Export progress' })
     await db.execute(sql`UPDATE "products" SET "state" = 'active' WHERE "id" = ${e.db.product}`)
-    const backend = vi.fn(() => Promise.resolve(fake))
+    const backend = mock(() => Promise.resolve(fake))
     const forge = createWriter(payload(), { backend, now: () => new Date('2026-11-25T10:00:00Z') })
     const deps = { payload: payload(), forge, origin: 'https://bauherr.test', key: 'test-key' }
     return { fake, issue, record, deps }
@@ -146,7 +146,7 @@ describe('the issue comment', () => {
     const comment = await commentOn(record, { text: 'retry me' })
     const event = await postComment(payload(), comment)
     const messageId = event.data.messageId
-    const failing = vi.spyOn(fake.tickets('acme/app'), 'comment').mockRejectedValueOnce(new Error('502 Bad Gateway'))
+    const failing = spyOn(fake.tickets('acme/app'), 'comment').mockRejectedValueOnce(new Error('502 Bad Gateway'))
     await sendToIssue(deps, comment, messageId)
     failing.mockRestore()
     const failed = (await readEvents(payload(), record)).filter((x) => x.type === 'forge.write.failed')

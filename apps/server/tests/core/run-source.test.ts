@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { DISCLOSURE } from '../../src/core/forge/disclosure'
 import { readRecord } from '../../src/core/record/store'
 import { BODY_LIMIT, COMMENT_LIMIT, COMMENTS_LIMIT, loadSource } from '../../src/core/run/source'

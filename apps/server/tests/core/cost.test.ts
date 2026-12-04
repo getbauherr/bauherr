@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { attribute, outsideRuns, type CostRun, type GatewayRequest } from '../../src/core/cost'
 
 const BASE = Date.parse('2026-11-20T10:00:00Z')

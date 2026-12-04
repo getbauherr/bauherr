@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import {
   backoffMs,
   budgetOf,
@@ -28,8 +28,8 @@ const github = (fetch: typeof globalThis.fetch, sleeps: number[] = [], extra = {
 
 const unreachable = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } });
 
-void describe('forge retries', () => {
-  void it('502 then success on a read', async () => {
+describe('forge retries', () => {
+  it('502 then success on a read', async () => {
     const sleeps: number[] = [];
     const { fetch, calls } = answers(new Response('bad gateway', { status: 502 }), json({ ok: true }));
     assert.deepEqual(await github(fetch, sleeps).json('GET', '/x'), { ok: true });
@@ -37,26 +37,26 @@ void describe('forge retries', () => {
     assert.deepEqual(sleeps, [500]);
   });
 
-  void it('backoff doubles with jitter and is capped', () => {
+  it('backoff doubles with jitter and is capped', () => {
     assert.deepEqual([0, 1, 2].map((n) => backoffMs(n, () => 1)), [500, 1000, 2000]);
     assert.equal(backoffMs(0, () => 0), 250);
     assert.equal(backoffMs(20, () => 1), 30_000);
   });
 
-  void it('a 503 honours Retry-After', async () => {
+  it('a 503 honours Retry-After', async () => {
     const sleeps: number[] = [];
     const { fetch } = answers(new Response('', { status: 503, headers: { 'retry-after': '7' } }), json({}));
     await github(fetch, sleeps).json('GET', '/x');
     assert.deepEqual(sleeps, [7000]);
   });
 
-  void it('retries a network error on a read, bounded by maxRetries', async () => {
+  it('retries a network error on a read, bounded by maxRetries', async () => {
     const { fetch, calls } = answers(unreachable, unreachable, unreachable);
     await assert.rejects(github(fetch, [], { maxRetries: 2 }).json('GET', '/x'), /fetch failed/);
     assert.equal(calls.length, 3);
   });
 
-  void it('does not retry a 5xx or a network error of a write that is not idempotent', async () => {
+  it('does not retry a 5xx or a network error of a write that is not idempotent', async () => {
     const down = answers(new Response('boom', { status: 502 }), json({}));
     await assert.rejects(github(down.fetch).json('POST', '/x', {}), /502/);
     assert.equal(down.calls.length, 1);
@@ -65,20 +65,20 @@ void describe('forge retries', () => {
     assert.equal(reset.calls.length, 1);
   });
 
-  void it('retries a write declared idempotent', async () => {
+  it('retries a write declared idempotent', async () => {
     const { fetch, calls } = answers(new Response('boom', { status: 504 }), unreachable, json({ done: true }));
     assert.deepEqual(await github(fetch).json('PATCH', '/x', {}, { idempotent: true }), { done: true });
     assert.deepEqual(calls, ['PATCH', 'PATCH', 'PATCH']);
   });
 
-  void it('retries a rate-limited write of any kind: the forge refused it', async () => {
+  it('retries a rate-limited write of any kind: the forge refused it', async () => {
     const sleeps: number[] = [];
     const { fetch } = answers(new Response('slow', { status: 429, headers: { 'retry-after': '3' } }), json({ ok: 1 }));
     assert.deepEqual(await github(fetch, sleeps).json('POST', '/x', {}), { ok: 1 });
     assert.deepEqual(sleeps, [3000]);
   });
 
-  void it('a used-up primary limit with a far reset throws ForgeRateLimited carrying the reset time', async () => {
+  it('a used-up primary limit with a far reset throws ForgeRateLimited carrying the reset time', async () => {
     const reset = Math.floor(Date.now() / 1000) + 3600;
     const limited = new Response('limit', {
       status: 403,
@@ -91,7 +91,7 @@ void describe('forge retries', () => {
     assert.equal(calls.length, 1);
   });
 
-  void it('tracks the remaining budget per key from the headers', async () => {
+  it('tracks the remaining budget per key from the headers', async () => {
     const headers = { 'x-ratelimit-limit': '5000', 'x-ratelimit-remaining': '812', 'x-ratelimit-reset': '1900000000' };
     const { fetch } = answers(json({}, { headers }));
     await github(fetch, [], { budgetKey: 'conn-1' }).json('GET', '/x');
@@ -101,7 +101,7 @@ void describe('forge retries', () => {
     assert.equal(budget?.resetAt?.getTime(), 1_900_000_000_000);
   });
 
-  void it('GitLab retries a 503 on a read and a 429 on a write', async () => {
+  it('GitLab retries a 503 on a read and a 429 on a write', async () => {
     const sleeps: number[] = [];
     const { fetch, calls } = answers(
       new Response('x', { status: 503 }),
@@ -121,7 +121,7 @@ void describe('forge retries', () => {
     assert.deepEqual(sleeps, [500, 2000]);
   });
 
-  void it('names an outage: 5xx, no answer, git transport failure; not a 404', () => {
+  it('names an outage: 5xx, no answer, git transport failure; not a 404', () => {
     assert.ok(isForgeOutage(Object.assign(new Error('GitHub GET /x -> 502: bad'), { status: 502 })));
     assert.ok(isForgeOutage(unreachable));
     assert.ok(isForgeOutage(new Error('fatal: unable to access https://x/: The requested URL returned error: 503')));

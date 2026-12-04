@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 
 const src = join(fileURLToPath(new URL('..', import.meta.url)), 'src')
 const BUILDS = /\b(?:backendFor|GithubBackend|GitlabBackend|FakeBackend)\b/

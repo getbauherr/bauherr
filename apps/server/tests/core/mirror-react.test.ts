@@ -1,6 +1,6 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { DISCLOSURE } from '../../src/core/forge/disclosure'
 import { reactToOpenRecords } from '../../src/core/mirror/react-run'
 import { appendEvent, createRecord, readEvents, readRecord, type NewEvent } from '../../src/core/record/store'

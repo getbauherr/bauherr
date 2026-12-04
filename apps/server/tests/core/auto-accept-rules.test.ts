@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { autoAcceptedOf, NEEDS_OWNER_LABEL, type AutoAcceptFacts } from '../../src/core/auto-accept'
 import { autoAcceptedText } from '../../src/core/views/labels'
 

@@ -7,7 +7,7 @@ Cut from the lean core on 2026-11-19. The code is at the git tag `legacy-final`.
 - `docs/feature-map.yaml` (2452 lines) lists 118 features in 12 areas (Workflow 19, Quality and security 14, Agent team and sessions 12, Tickets 11, Models and cost 11, and seven smaller ones). It also holds `intro`, `legend` and per-area `notes`, including "Known gaps".
 - Per feature: `id`, `area`, `title`, `summary`, `status` (`live` 104, `no-ui` 13, `hard-to-find` 1, `in-progress` 0), `page`, `pages`, `reach`, `mcp`, `source[]`, `tests[]`, `drive`, `proof` (`screenshot`, `tests`, `recording`, `none`), `gotchas`, `guards`, `debt`.
 - `pnpm --filter server feature-map` renders the YAML into a features page: one table per area (Feature, What it does, Where, Status). Output goes to `docs/features.md` and `docs/site/docs/features.md`. Only the second file is in the tree at the tag.
-- `pnpm verify <feature-id | area | --changed [base]>` picked features by id, area or changed files, sorted their tests into vitest, package, node and e2e sets and ran them.
+- `pnpm verify <feature-id | area | --changed [base]>` picked features by id, area or changed files, sorted their tests into server, package and e2e sets and ran them.
 - `areaOf` mapped changed paths to an area, used to group release items.
 - `guards` and `debt` were empty in all 118 entries (`guards: []` 118 times). The AX skills said to fill them; nothing did.
 - Credits: `docs/references.md` has a table of 15 sources by id. A skill or rule cites an id in its `sources` frontmatter. The feature `credits-page` covers it.

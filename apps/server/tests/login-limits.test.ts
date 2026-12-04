@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest'
+import { expect, it, jest, spyOn } from 'bun:test'
 import { clientIp, loginLimits, UNVERIFIED_IP } from '../src/lib/login-lock'
 
 const xff = (v: string) => new Headers({ 'x-forwarded-for': v })
@@ -37,8 +37,8 @@ it('0 hops: no IP, so the IP limit is off', () => {
 })
 
 it('fewer x-forwarded-for entries than hops (or none) share the unverified key, warned at most every 10 min', () => {
-  vi.useFakeTimers({ now: Date.now() + 24 * 3600_000 })
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  jest.useFakeTimers({ now: Date.now() + 24 * 3600_000 })
+  const warn = spyOn(console, 'warn').mockImplementation(() => {})
   try {
     expect(clientIp(xff('10.0.0.2'), 2)).toBe(UNVERIFIED_IP)
     expect(clientIp(xff('6.6.6.6'), 2)).toBe(UNVERIFIED_IP)
@@ -47,11 +47,11 @@ it('fewer x-forwarded-for entries than hops (or none) share the unverified key, 
     expect(warn.mock.calls[0][0]).toBe(
       'login IP key: request had 1 x-forwarded-for entries, TRUSTED_PROXY_HOPS=2; check the proxy chain',
     )
-    vi.advanceTimersByTime(10 * 60_000)
+    jest.advanceTimersByTime(10 * 60_000)
     clientIp(new Headers(), 1)
     expect(warn).toHaveBeenCalledTimes(2)
   } finally {
     warn.mockRestore()
-    vi.useRealTimers()
+    jest.useRealTimers()
   }
 })

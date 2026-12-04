@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test'
 import { createRecord, readRecord } from '../../src/core/record/store'
 import { loadTicketRefs, resolveMention, type TicketRefs } from '../../src/core/views/refs'
 import { source } from './fixtures'
@@ -20,7 +20,7 @@ beforeAll(async () => {
   await s.item(7001, { kind: 'pr', title: 'Fix it', closes: [number] })
   await s.item(7002, { kind: 'pr', title: 'Unrelated', closes: [] })
   const execute = payload.db.drizzle.execute.bind(payload.db.drizzle)
-  const spy = vi.spyOn(payload.db.drizzle, 'execute').mockImplementation((query) => {
+  const spy = spyOn(payload.db.drizzle, 'execute').mockImplementation((query) => {
     queries += 1
     return execute(query)
   })

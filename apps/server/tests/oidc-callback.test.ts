@@ -1,18 +1,19 @@
 import type { Payload } from 'payload'
 import { NextRequest } from 'next/server'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { createTestDb, type TestDb } from './helpers/test-db'
 
-const claims = vi.hoisted(() => ({ current: {} }))
-vi.mock('../src/lib/oidc', async (orig) => ({
-  ...(await orig<typeof import('../src/lib/oidc')>()),
+const claims: { current: Record<string, unknown> } = { current: {} }
+const realOidc = { ...(await import('../src/lib/oidc')) }
+void mock.module('../src/lib/oidc', () => ({
+  ...realOidc,
   finishLogin: async () => claims.current,
 }))
 
 const o = { overrideAccess: true, depth: 0 } as const
 const iss = 'https://idp.test/realms/x'
 let payload: Payload
-const spyOnWarn = () => vi.spyOn(payload.logger, 'warn')
+const spyOnWarn = () => spyOn(payload.logger, 'warn')
 let testDb: TestDb
 let GET: typeof import('../src/app/(app)/auth/oidc/callback/route').GET
 let warn: ReturnType<typeof spyOnWarn>

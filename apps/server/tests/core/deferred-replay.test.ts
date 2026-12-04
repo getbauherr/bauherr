@@ -1,6 +1,6 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { sendDeferred } from '../../src/core/deferred'
 import { runEffects } from '../../src/core/effects'
 import type { AdvanceDeps } from '../../src/core/engine'
@@ -64,8 +64,7 @@ describe('sendDeferred', () => {
     const tickets = s.fake.tickets(s.repo)
     const [one, two] = s.issues.map((issue) => issue.id)
     const comment = tickets.comment.bind(tickets)
-    const failing = vi
-      .spyOn(tickets, 'comment')
+    const failing = spyOn(tickets, 'comment')
       .mockImplementation((id, body) => (id === one ? Promise.reject(new Error('forge down')) : comment(id, body)))
     await sendDeferred(s.deps, h.ids.product)
     expect(await tickets.listComments(one ?? '')).toEqual([])

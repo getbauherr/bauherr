@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHmac, createVerify, generateKeyPairSync } from 'node:crypto';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import {
   appAuth,
   closeReasonLabel,
@@ -20,8 +20,8 @@ import { bodyOf, json, urlOf } from './helpers.js';
 
 const ORDER = ['triage', 'plan', 'build', 'review', 'release', 'done'];
 
-void describe('body convention', () => {
-  void it('renders, parses and strips', () => {
+describe('body convention', () => {
+  it('renders, parses and strips', () => {
     const stored = renderRelations('text', { parent: '1', blockedBy: ['2', '3'], links: ['https://x/y'] });
     const block = '<!-- bauherr:relations -->\nParent: #1\nBlocked by: #2\nBlocked by: #3\nLink: https://x/y\n';
     assert.ok(stored.endsWith(`${block}<!-- /bauherr:relations -->`));
@@ -30,7 +30,7 @@ void describe('body convention', () => {
       relations: { parent: '1', blockedBy: ['2', '3'], links: ['https://x/y'] },
     });
   });
-  void it('replaces rather than duplicates; empty relations remove the block', () => {
+  it('replaces rather than duplicates; empty relations remove the block', () => {
     const once = renderRelations('t', { parent: '1', blockedBy: [], links: [] });
     assert.equal(
       renderRelations(once, { parent: '2', blockedBy: [], links: [] }).match(/<!-- bauherr:relations -->/g)?.length,
@@ -41,18 +41,18 @@ void describe('body convention', () => {
   });
 });
 
-void describe('stage helpers', () => {
-  void it('labels', () => {
+describe('stage helpers', () => {
+  it('labels', () => {
     assert.equal(stageLabel('plan'), 'bauherr:stage:plan');
     assert.equal(closeReasonLabel('duplicate'), 'bauherr:close-reason:duplicate');
     assert.equal(stageOf(['x', 'bauherr:stage:build'], ORDER), 'build');
     assert.equal(stageOf(['x'], ORDER), null);
   });
-  void it('the later stage wins when a Ticket carries two stage labels', () => {
+  it('the later stage wins when a Ticket carries two stage labels', () => {
     assert.equal(stageOf(['bauherr:stage:release', 'bauherr:stage:review'], ORDER), 'release');
     assert.equal(stageOf(['bauherr:stage:review', 'bauherr:stage:release'], ORDER), 'release');
   });
-  void it('setStage adds before it removes: a failed add keeps the old label', async () => {
+  it('setStage adds before it removes: a failed add keeps the old label', async () => {
     const b = new FakeBackend();
     const ts = b.tickets('a/b');
     const { number } = await ts.create({ title: 't', labels: ['bauherr:stage:review'] });
@@ -64,8 +64,8 @@ void describe('stage helpers', () => {
   });
 });
 
-void describe('http', () => {
-  void it('repeats a GET with If-None-Match and answers a 304 from the stored body', async () => {
+describe('http', () => {
+  it('repeats a GET with If-None-Match and answers a 304 from the stored body', async () => {
     const seen: (string | null)[] = [];
     const responses = [
       new Response(JSON.stringify([{ n: 1 }]), {
@@ -95,7 +95,7 @@ void describe('http', () => {
     assert.deepEqual(await h.json('GET', '/etag-cache'), [{ n: 2 }]);
     assert.deepEqual(seen, [null, 'W/"v1"', 'W/"v1"']);
   });
-  void it('keeps conditional answers apart per token and never conditions writes', async () => {
+  it('keeps conditional answers apart per token and never conditions writes', async () => {
     const seen: (string | null)[] = [];
     const fetch = async (_: unknown, init?: RequestInit) => {
       seen.push(new Headers(init?.headers).get('if-none-match'));
@@ -106,7 +106,7 @@ void describe('http', () => {
     await new Http({ auth: patAuth('token-a'), fetch }).json('POST', '/etag-split', {});
     assert.deepEqual(seen, [null, null, null]);
   });
-  void it('drops the oldest stored answers once their total size passes the byte cap', async () => {
+  it('drops the oldest stored answers once their total size passes the byte cap', async () => {
     const seen = new Map<string, string | null>();
     const big = JSON.stringify({ pad: 'x'.repeat(900_000) });
     const fetch = async (url: unknown, init?: RequestInit) => {
@@ -120,7 +120,7 @@ void describe('http', () => {
     assert.equal(seen.get('https://cap.test/0'), null);
     assert.equal(seen.get('https://cap.test/39'), '"big"');
   });
-  void it('backs off on 429 / 403 with Retry-After, then succeeds', async () => {
+  it('backs off on 429 / 403 with Retry-After, then succeeds', async () => {
     const sleeps: number[] = [];
     const responses = [
       new Response('slow', { status: 429, headers: { 'retry-after': '2' } }),
@@ -135,7 +135,7 @@ void describe('http', () => {
     assert.deepEqual(await h.json('GET', '/x'), { ok: true });
     assert.deepEqual(sleeps, [2000, 5000]);
   });
-  void it('plain 403 (no rate limit) throws immediately; retries are bounded', async () => {
+  it('plain 403 (no rate limit) throws immediately; retries are bounded', async () => {
     let calls = 0;
     const h = new Http({
       auth: patAuth('t'),
@@ -154,7 +154,7 @@ void describe('http', () => {
     await assert.rejects(h2.json('GET', '/x'), /429/);
     assert.equal(calls, 3);
   });
-  void it('follows Link rel=next', async () => {
+  it('follows Link rel=next', async () => {
     const urls: string[] = [];
     const h = new Http({
       auth: patAuth('t'),
@@ -173,7 +173,7 @@ void describe('http', () => {
   });
 });
 
-void describe('github poll request shape', () => {
+describe('github poll request shape', () => {
   const run = async (cursor: string | null) => {
     const urls: string[] = [];
     const b = new GithubBackend({
@@ -206,7 +206,7 @@ void describe('github poll request shape', () => {
     const r = await b.tickets('o/r').poll(cursor);
     return { url: new URL(urls[0]!), r };
   };
-  void it('omits since for null cursor, filters PRs', async () => {
+  it('omits since for null cursor, filters PRs', async () => {
     const { url, r } = await run(null);
     assert.equal(url.searchParams.has('since'), false);
     assert.deepEqual(
@@ -219,16 +219,16 @@ void describe('github poll request shape', () => {
     );
     assert.equal(r.next, '2026-10-29T10:00:00Z');
   });
-  void it('sends since in UTC with trailing Z', async () => {
+  it('sends since in UTC with trailing Z', async () => {
     assert.equal((await run('2026-10-29T12:58:00.000+00:00')).url.searchParams.get('since'), '2026-10-29T12:58:00Z');
     assert.equal((await run('2026-10-29T12:58:00')).url.searchParams.get('since')?.endsWith('Z'), true);
   });
 });
 
-void describe('webhooks.verify', () => {
+describe('webhooks.verify', () => {
   const webhooks = githubWebhooks(new Http({ auth: patAuth('t') }));
   const sig = (body: string, secret: string) => `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
-  void it('accepts valid, rejects tampered / missing', () => {
+  it('accepts valid, rejects tampered / missing', () => {
     assert.equal(webhooks.verify('{"a":1}', sig('{"a":1}', 's'), 's'), true);
     assert.equal(webhooks.verify('{"a":2}', sig('{"a":1}', 's'), 's'), false);
     assert.equal(webhooks.verify('{"a":1}', sig('{"a":1}', 'x'), 's'), false);
@@ -237,10 +237,10 @@ void describe('webhooks.verify', () => {
   });
 });
 
-void describe('appAuth (fake key, fake GitHub)', () => {
+describe('appAuth (fake key, fake GitHub)', () => {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }) as string;
-  void it('signs an RS256 JWT, mints an installation token and caches it until near expiry', async () => {
+  it('signs an RS256 JWT, mints an installation token and caches it until near expiry', async () => {
     let clock = Date.parse('2026-10-29T12:00:00Z');
     const calls: { url: string; auth: string }[] = [];
     const auth = appAuth({
@@ -272,8 +272,8 @@ void describe('appAuth (fake key, fake GitHub)', () => {
   });
 });
 
-void describe('github reopen', () => {
-  void it('PATCHes the issue state to open', async () => {
+describe('github reopen', () => {
+  it('PATCHes the issue state to open', async () => {
     const calls: { method: string; url: string; body: Wire | undefined }[] = [];
     const b = new GithubBackend({
       auth: patAuth('t'),

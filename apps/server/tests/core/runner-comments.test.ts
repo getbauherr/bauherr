@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { postComment, requestConversation } from '../../src/core/requests/comments'
 import { unseenComments } from '../../src/core/requests/handover'
 import { runnerHarness } from './runner-harness'

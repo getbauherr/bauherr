@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { commitChecksUrl, deployOverdue, deploySince, type DeployCheck, type DeployWait } from '../../src/core/deploy'
 import type { AppEvent } from '../../src/core/events'
 import { fold } from '../../src/core/lifecycle'

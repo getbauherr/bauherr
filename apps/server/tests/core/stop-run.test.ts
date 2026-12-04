@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { decide, NotAllowedToDecide } from '../../src/core/decide'
 import { postComment, requestConversation } from '../../src/core/requests/comments'
 import { readEvents, readRecord } from '../../src/core/record/store'
@@ -86,7 +86,7 @@ describe('stopping a run', () => {
     await m.call('heartbeat', { runId: run.runId, leaseToken: run.leaseToken }, m.agent(m.alpha))
     const after = await ticket(payload, { workspace, recordId: record })
     const delivered = (await readEvents(payload, record)).findLast((e) => e.type === 'run.comments.delivered')
-    expect(after.steering[0]?.readAt).toBe(delivered?.createdAt)
+    expect(after.steering[0]?.readAt).toBe(delivered?.createdAt ?? null)
     await m.e.drain()
   })
 })

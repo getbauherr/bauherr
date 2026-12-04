@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { diffLines, driftOf } from '../../src/core/record/diff'
 
 const shape = ['- src/list.ts: query()', '+ src/list.ts: query(limit)', '  src/page.tsx'].join('\n')

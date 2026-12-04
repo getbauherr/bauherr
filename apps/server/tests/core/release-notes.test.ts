@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, mock } from 'bun:test'
 import { forgeText, nothingVisible } from '../../src/core/releases/forge-text'
 import {
   classify,
@@ -49,7 +49,7 @@ describe('release notes', () => {
     const mixed = classify([fact(1), fact(2, { visible: false }), fact(3, { visible: false }), fact(4)])
     expect(mixed.listed.map((entry) => entry.number)).toEqual([1, 4])
     expect(mixed.internal).toBe(2)
-    const ask = vi.fn()
+    const ask = mock()
     const only = classify([fact(5, { visible: false }), fact(6, { visible: false })])
     expect(await generate(only, ask)).toEqual([])
     expect(ask).not.toHaveBeenCalled()

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { INTAKE_LABEL, select, type IntakeItem, type IntakeSettings } from '../../src/core/intake/select'
 
 const item = (extra: Partial<IntakeItem> = {}): IntakeItem => ({

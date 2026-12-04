@@ -1,24 +1,24 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { FakeBackend, GithubBackend, GitlabBackend, closingIssues, gitlabPat, patAuth } from '../src/index.js';
 
 const urlOf = (input: Parameters<typeof fetch>[0]): string =>
   typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 const json = (body: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(body), { status: 200, ...init });
 
-void describe('closingIssues', () => {
-  void it('reads every closing keyword, case-insensitive', () => {
+describe('closingIssues', () => {
+  it('reads every closing keyword, case-insensitive', () => {
     const words = ['close', 'closes', 'closed', 'fix', 'fixes', 'fixed', 'resolve', 'resolves', 'resolved'];
     words.push('CLOSES', 'Fixes');
     for (const word of words) {
       assert.deepEqual(closingIssues(`${word} #12`), [12], word);
     }
   });
-  void it('accepts a colon, several issues, duplicates and prose around them', () => {
+  it('accepts a colon, several issues, duplicates and prose around them', () => {
     assert.deepEqual(closingIssues('Fixes: #3\nand closes #1, resolves #3.'), [1, 3]);
     assert.deepEqual(closingIssues('(fixes #9)'), [9]);
   });
-  void it('ignores other repositories, plain references and glued words', () => {
+  it('ignores other repositories, plain references and glued words', () => {
     assert.deepEqual(closingIssues('closes other/repo#4'), []);
     assert.deepEqual(closingIssues('closes https://github.com/o/r/issues/5'), []);
     assert.deepEqual(closingIssues('see #6, refs #7, prefixes #8, unfixed #9'), []);
@@ -27,7 +27,7 @@ void describe('closingIssues', () => {
   });
 });
 
-void describe('github mirror fields', () => {
+describe('github mirror fields', () => {
   const issue = (association: string, type = 'User') => ({
     number: 1,
     html_url: 'u',
@@ -44,7 +44,7 @@ void describe('github mirror fields', () => {
   });
   const backend = (body: unknown) => new GithubBackend({ auth: patAuth('t'), fetch: async () => json(body) });
 
-  void it('maps author, trust, bot, dates and assignees of an issue', async () => {
+  it('maps author, trust, bot, dates and assignees of an issue', async () => {
     const { changes } = await backend([issue('MEMBER')])
       .tickets('o/r')
       .poll(null);
@@ -65,7 +65,7 @@ void describe('github mirror fields', () => {
       authorIsBot: false,
     });
   });
-  void it('trusts OWNER, MEMBER and COLLABORATOR only', async () => {
+  it('trusts OWNER, MEMBER and COLLABORATOR only', async () => {
     const cases = [
       ['OWNER', true],
       ['COLLABORATOR', true],
@@ -79,13 +79,13 @@ void describe('github mirror fields', () => {
       assert.equal(changes[0]!.authorTrusted, trusted, association);
     }
   });
-  void it('flags a bot author', async () => {
+  it('flags a bot author', async () => {
     const { changes } = await backend([issue('NONE', 'Bot')])
       .tickets('o/r')
       .poll(null);
     assert.equal(changes[0]!.authorIsBot, true);
   });
-  void it('maps a pull request with its closing issues and pages the open list', async () => {
+  it('maps a pull request with its closing issues and pages the open list', async () => {
     const urls: string[] = [];
     const pull = {
       number: 5,
@@ -117,7 +117,7 @@ void describe('github mirror fields', () => {
       ['open', 'updated', 'desc', '30', '2'],
     );
   });
-  void it('reads the update time of a comment', async () => {
+  it('reads the update time of a comment', async () => {
     const b = backend([
       {
         id: 1,
@@ -131,7 +131,7 @@ void describe('github mirror fields', () => {
   });
 });
 
-void describe('gitlab mirror fields', () => {
+describe('gitlab mirror fields', () => {
   const issue = {
     id: 1,
     iid: 1,
@@ -163,18 +163,18 @@ void describe('gitlab mirror fields', () => {
     return { b, paths };
   };
 
-  void it('trusts an author with at least Reporter access and asks once per author', async () => {
+  it('trusts an author with at least Reporter access and asks once per author', async () => {
     const { b, paths } = setup({ 7: 20 });
     const { changes } = await b.tickets('g/p').poll(null);
     assert.equal(changes[0]!.authorTrusted, true);
     await b.tickets('g/p').poll(null);
     assert.equal(paths.filter((p) => p.includes('/members/all/')).length, 1);
   });
-  void it('does not trust a Guest or a non-member', async () => {
+  it('does not trust a Guest or a non-member', async () => {
     assert.equal((await setup({ 7: 10 }).b.tickets('g/p').poll(null)).changes[0]!.authorTrusted, false);
     assert.equal((await setup({}).b.tickets('g/p').poll(null)).changes[0]!.authorTrusted, false);
   });
-  void it('maps the dates, the author and project bots', async () => {
+  it('maps the dates, the author and project bots', async () => {
     const bot = { id: 8, username: 'project_5_bot_abc' };
     const { b } = setup({}, { ...issue, closed_at: '2026-10-03T10:00:00.000Z', author: bot });
     const [t] = (await b.tickets('g/p').poll(null)).changes;
@@ -183,7 +183,7 @@ void describe('gitlab mirror fields', () => {
       ['2026-10-01T10:00:00Z', '2026-10-03T10:00:00Z', 'project_5_bot_abc', true, ['a']],
     );
   });
-  void it('maps a merge request and pages the open list', async () => {
+  it('maps a merge request and pages the open list', async () => {
     const mr = {
       id: 9,
       iid: 3,
@@ -217,8 +217,8 @@ void describe('gitlab mirror fields', () => {
   });
 });
 
-void describe('fake mirror fields', () => {
-  void it('takes trust and bots from its fixture and trusts everyone by default', async () => {
+describe('fake mirror fields', () => {
+  it('takes trust and bots from its fixture and trusts everyone by default', async () => {
     const open = new FakeBackend({ native: true });
     const ts = open.tickets('o/r');
     assert.equal((await ts.get((await ts.create({ title: 'a', author: 'x' })).id)).authorTrusted, true);
@@ -235,7 +235,7 @@ void describe('fake mirror fields', () => {
       ],
     );
   });
-  void it('stamps creation, closing and the comment edit time', async () => {
+  it('stamps creation, closing and the comment edit time', async () => {
     const f = new FakeBackend({ native: true });
     const ts = f.tickets('o/r');
     const t = await ts.create({ title: 'a' });
@@ -254,7 +254,7 @@ void describe('fake mirror fields', () => {
     await ts.reopen(t.id);
     assert.equal((await ts.get(t.id)).closedAt, undefined);
   });
-  void it('pages the open pull requests, newest update first, with closing issues', async () => {
+  it('pages the open pull requests, newest update first, with closing issues', async () => {
     const f = new FakeBackend({ native: true });
     for (const n of [1, 2, 3]) {
       await f.forge.createBranch('o/r', `b${n}`);
@@ -272,7 +272,7 @@ void describe('fake mirror fields', () => {
     );
     assert.deepEqual(await f.forge.listOpenPullRequests('o/r', 3, 1), []);
   });
-  void it('numbers issues and pull requests from one sequence per repository', async () => {
+  it('numbers issues and pull requests from one sequence per repository', async () => {
     const f = new FakeBackend({ native: true });
     const issue = await f.tickets('o/r').create({ title: 'a' });
     await f.forge.createBranch('o/r', 'b');
@@ -280,7 +280,7 @@ void describe('fake mirror fields', () => {
     assert.deepEqual([issue.number, pull.number], [1, 2]);
     assert.equal((await f.tickets('o/other').create({ title: 'x' })).number, 1);
   });
-  void it('hides a ticket from lists and polls until it is shown again', async () => {
+  it('hides a ticket from lists and polls until it is shown again', async () => {
     const f = new FakeBackend({ native: true });
     const ts = f.tickets('o/r');
     const t = await ts.create({ title: 'a' });

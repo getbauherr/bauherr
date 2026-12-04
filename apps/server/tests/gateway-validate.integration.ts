@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 import { AGW_IMAGE, buildConfig } from './helpers/gateway-config'
 
 it('the template with one entry per preset and both budget units passes agentgateway --validate-only', () => {

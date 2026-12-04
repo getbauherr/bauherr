@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test } from 'node:test'
+import { test } from 'bun:test'
 import { CliError, portFree, preflight } from '../src/preflight.js'
 import { projectName, readEnv, renderCompose, writeProject } from '../src/render.js'
 
@@ -11,7 +11,7 @@ const template = readFileSync(new URL('../templates/compose.yaml', import.meta.u
 const settings = { PORT: '3100', GATEWAY_PORT: '4100', PUBLIC_URL: 'http://localhost:3100' }
 const tmp = () => mkdtempSync(join(tmpdir(), 'bauherr-cli-'))
 
-await test('renderCompose pins the image and drops build, container names and host ports', () => {
+test('renderCompose pins the image and drops build, container names and host ports', () => {
   const out = renderCompose(template, '1.2.3')
   assert.match(out, /image: ghcr\.io\/getbauherr\/bauherr:1\.2\.3/)
   assert.doesNotMatch(
@@ -28,7 +28,7 @@ await test('renderCompose pins the image and drops build, container names and ho
   assert.doesNotMatch(out, /"0\.0\.0\.0:|"\$\{GATEWAY_PORT:-4000\}:4000"/)
 })
 
-await test('writeProject creates secrets with mode 600 and keeps them on re-run', () => {
+test('writeProject creates secrets with mode 600 and keeps them on re-run', () => {
   const dir = tmp()
   const first = writeProject(dir, '1.2.3', settings)
   assert.equal(statSync(join(dir, '.env')).mode & 0o777, 0o600)
@@ -50,7 +50,7 @@ await test('writeProject creates secrets with mode 600 and keeps them on re-run'
   assert.ok(statSync(join(dir, 'deploy/db-init.sql')).isFile())
 })
 
-await test('an install without GATEWAY_PORT gets the default on re-render and keeps its other settings', () => {
+test('an install without GATEWAY_PORT gets the default on re-render and keeps its other settings', () => {
   const dir = tmp()
   writeFileSync(
     join(dir, '.env'),
@@ -73,7 +73,7 @@ await test('an install without GATEWAY_PORT gets the default on re-render and ke
   assert.equal(rerender().get('GATEWAY_PORT'), '4010')
 })
 
-await test('preflight reports a busy gateway port with its own flag', async () => {
+test('preflight reports a busy gateway port with its own flag', async () => {
   const ok = { status: 0, missing: false }
   await assert.rejects(
     preflight(3000, { probe: () => ok, free: async (p) => p !== 4000, gatewayPort: 4000 }),
@@ -82,12 +82,12 @@ await test('preflight reports a busy gateway port with its own flag', async () =
   await preflight(3000, { probe: () => ok, free: async () => false, skipPort: true, gatewayPort: 4000 })
 })
 
-await test('projectName differs per install dir', () => {
+test('projectName differs per install dir', () => {
   assert.match(projectName('/a/Bauherr'), /^bauherr-[0-9a-f]{6}$/)
   assert.notEqual(projectName('/a/bauherr'), projectName('/b/bauherr'))
 })
 
-await test('preflight explains missing Docker, unreachable daemon, missing compose and busy port', async () => {
+test('preflight explains missing Docker, unreachable daemon, missing compose and busy port', async () => {
   const ok = { status: 0, missing: false }
   await assert.rejects(preflight(3000, { probe: () => ({ status: null, missing: true }) }), /not installed/)
   await assert.rejects(
@@ -105,7 +105,7 @@ await test('preflight explains missing Docker, unreachable daemon, missing compo
   await preflight(3000, { probe: () => ok, free: async () => false, skipPort: true })
 })
 
-await test('portFree detects a listener', async () => {
+test('portFree detects a listener', async () => {
   const s = createServer()
   await new Promise<void>((r) => s.listen(0, r))
   const { port } = s.address() as { port: number }

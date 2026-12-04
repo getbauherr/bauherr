@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { bumpOf, nextVersion, validVersion } from '../../src/core/releases/version'
 
 const change = (tags: string[], bug = false, breaking = false) => ({ bug, tags, breaking })

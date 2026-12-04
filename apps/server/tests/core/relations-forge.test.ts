@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'bun:test'
 import { relationsHarness } from './relations-harness'
 
 const { h, setup, edges } = relationsHarness('relations_forge')

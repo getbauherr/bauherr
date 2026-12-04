@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { STATUSES } from '../src/core/views/status'
 import { isDimmed, workerOf } from '../src/app/(app)/lib/factory'
 import { STATUS_WORDS } from '../src/app/(app)/lib/status-words'
