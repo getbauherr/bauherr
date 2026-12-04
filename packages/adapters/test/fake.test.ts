@@ -48,6 +48,14 @@ void describe('fake: mergePullRequest', () => {
     assert.equal(merged.mergeSha, mergeSha);
     assert.ok(!(await b.forge.listBranches('o/r')).some((x) => x.name === 'feat'));
   });
+  void it('refuses a draft, merges it once marked ready', async () => {
+    const { b, pr } = await setup();
+    (await b.forge.getPullRequest('o/r', pr.number)).draft = true;
+    await assert.rejects(b.forge.mergePullRequest('o/r', pr.number, { method: 'squash' }), /draft/);
+    await b.forge.markPullRequestReady('o/r', pr.number);
+    await b.forge.mergePullRequest('o/r', pr.number, { method: 'squash' });
+    assert.equal((await b.forge.getPullRequest('o/r', pr.number)).state, 'merged');
+  });
   void it('retargets the PRs stacked on the deleted head branch to the merged PR base', async () => {
     const { b, pr } = await setup();
     await b.forge.createBranch('o/r', 'child', 'feat');

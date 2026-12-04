@@ -25,6 +25,7 @@ import { refinementOf, type RefinementView } from '../refine/view'
 import { commentFilesOf, type CommentFile } from '../conversations/store'
 import { commentsOf, type RequestComment } from '../requests/comments'
 import { activityOf, type EventView } from './activity'
+import { failuresOf, type FailureView } from './failures'
 import { loadShots, pairsOf, type Pair } from '../attachments/pairs'
 import { loadMockups, type AttachmentView } from './attachments'
 import { costOf, type TicketCost } from './cost-view'
@@ -88,6 +89,7 @@ export type TicketView = {
   checksNotStarted: NotStarted | null
   events: EventView[]
   runs: RunView[]
+  failures: FailureView[]
   proofs: ProofGroup[]
   mockups: AttachmentView[]
   refinement: RefinementView
@@ -304,6 +306,7 @@ export const ticket = async (payload: Payload, filter: TicketFilter): Promise<Ti
     source: issue && { repo, number, title: issue.title, body: issue.body, url: issue.url },
     events: activityOf(events),
     runs,
+    failures: failuresOf(events, folded.failedRuns),
     proofs: await loadProofs(payload, stored.id),
     mockups,
     refinement: refinementOf(events),

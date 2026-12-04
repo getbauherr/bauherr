@@ -39,7 +39,12 @@ export const CHOICE_WORDS: Record<string, Record<string, string>> = {
   brief: { approve: 'Approve Brief', 'request-changes': 'Request changes', discard: 'Discard' },
   result: { accept: 'Accept', 'send-back': 'Send back with note', 'drop-criteria': 'Drop criteria' },
   'question:brief-failed': { 'retry-brief': 'Retry the Brief', discard: 'Discard' },
-  'question:failed-runs': { retry: 'Retry', 'retry-with-guidance': 'Retry with guidance', discard: 'Discard' },
+  'question:failed-runs': {
+    retry: 'Retry',
+    'check-again': 'Check again',
+    'retry-with-guidance': 'Retry with guidance',
+    discard: 'Discard',
+  },
   'question:parked': { resume: 'Resume', discard: 'Discard' },
   'question:stopped': { retry: 'Retry', 'back-to-brief': 'Back to Brief', discard: 'Discard' },
   'question:reporter-silent': {

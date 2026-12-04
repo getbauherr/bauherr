@@ -69,6 +69,26 @@ void describe('github review threads', () => {
   });
 });
 
+void describe('github markPullRequestReady', () => {
+  void it('sends the pull request node id to markPullRequestReadyForReview', async () => {
+    const calls: { method: string; url: string; body: Wire | undefined }[] = [];
+    const b = new GithubBackend({
+      auth: patAuth('t'),
+      fetch: async (u, init) => {
+        calls.push({ method: String(init?.method), url: new URL(urlOf(u)).pathname, body: bodyOf(init) });
+        return json(init?.method === 'POST' ? { data: {} } : { node_id: 'PR_1' });
+      },
+    });
+    await b.forge.markPullRequestReady('o/r', 7);
+    assert.deepEqual(
+      calls.map((c) => `${c.method} ${c.url}`),
+      ['GET /repos/o/r/pulls/7', 'POST /graphql'],
+    );
+    assert.match(String(calls[1]!.body?.query), /markPullRequestReadyForReview/);
+    assert.deepEqual(calls[1]!.body?.variables, { id: 'PR_1' });
+  });
+});
+
 void describe('github mergePullRequest', () => {
   const run = async (
     headRepo: string,

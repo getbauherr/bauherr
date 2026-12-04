@@ -100,6 +100,7 @@ const mergePullRequest = async (ctx: Ctx, target: Target, expectedHeadSha: strin
       if (pull.headSha !== expectedHeadSha) {
         throw new HeadMoved(`${row.repo}#${row.number} head is ${pull.headSha}, not ${expectedHeadSha}.`)
       }
+      if (pull.draft) await forge.markPullRequestReady(row.repo, row.number)
       return forge
         .mergePullRequest(row.repo, row.number, { method: 'squash', expectSha: expectedHeadSha })
         .catch((error: unknown) => settleMerge(forge, row.repo, row.number, error))

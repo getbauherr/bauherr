@@ -6,7 +6,12 @@ export const fakePullOps = (
   kit: FakeKit,
 ): Pick<
   Forge,
-  'openPullRequest' | 'getPullRequest' | 'closePullRequest' | 'commentOnPullRequest' | 'retargetPullRequest'
+  | 'openPullRequest'
+  | 'getPullRequest'
+  | 'closePullRequest'
+  | 'commentOnPullRequest'
+  | 'retargetPullRequest'
+  | 'markPullRequestReady'
 > => ({
   openPullRequest: async (repo: RepoRef, pr: NewPullRequest) => {
     const r = kit.repoOf(repo);
@@ -45,6 +50,9 @@ export const fakePullOps = (
   },
   commentOnPullRequest: async (repo: RepoRef, n: number, body: string) => {
     return kit.post(repo, n, body);
+  },
+  markPullRequestReady: async (repo: RepoRef, n: number) => {
+    kit.find(repo, n).draft = false;
   },
   retargetPullRequest: async (repo: RepoRef, n: number, base: string) => {
     const pr = kit.find(repo, n);

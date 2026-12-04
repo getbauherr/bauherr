@@ -104,6 +104,7 @@ export const DECISIONS: Record<string, Record<string, DecisionEntry>> = {
   },
   'question:failed-runs': {
     retry: answer('retry'),
+    'check-again': answer('check-again'),
     'retry-with-guidance': withNote((note) => [
       answered('retry-with-guidance'),
       { type: 'owner.note', data: { note } },

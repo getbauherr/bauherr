@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { advance, MAX_ADVANCE_STEPS } from '../../src/core/engine'
+import { advance } from '../../src/core/engine'
 import { defineModule } from '../../src/core/module'
 import { patchRecord, readRecord } from '../../src/core/record/store'
 import { RunNotClaimed, WrongLeaseToken } from '../../src/core/run/errors'
@@ -78,37 +78,14 @@ describe('advance', () => {
     expect(view.card).toEqual({ card: 'result', reason: 'result', options: [], seq: 13 })
   })
 
-  it('records a failed merge as a failed ship run and tries again', async () => {
+  it('records a refused merge as a failed ship run and asks at once', async () => {
     const id = await atVerify()
-    let calls = 0
-    e.mergeWith.fn = (target) =>
-      ++calls === 1 ? Promise.reject(new Error('conflict')) : Promise.resolve({ sha: `s${target.pr}` })
+    e.mergeWith.fn = () => Promise.reject(new Error('Required review is missing'))
     await e.work(id, 'verifier', { passed: true, patchId: 'p1', headSha: 'h1' })
-    const types = (await e.view(id)).types
-    expect(types.slice(-3)).toEqual(['verify.passed', 'run.failed', 'ship.merged'])
-    e.mergeWith.fn = (target) => Promise.resolve({ sha: `sha-${target.pr}` })
-  })
-
-  it('asks the failed-runs question once when merges keep failing', async () => {
-    const id = await atVerify()
-    e.mergeWith.fn = () => Promise.reject(new Error('conflict'))
-    await e.work(id, 'verifier', { passed: true, patchId: 'p1', headSha: 'h1' })
-    await advance(id, e.deps())
     const view = await e.view(id)
-    expect(count(view.types, 'question.asked')).toBe(1)
-    expect(count(view.types, 'run.failed')).toBe(2)
+    expect(view.types.slice(-3)).toEqual(['verify.passed', 'run.failed', 'question.asked'])
     expect(view).toMatchObject({ waitingOn: 'owner' })
-    expect(view.card).toMatchObject({ card: 'question', reason: 'failed-runs' })
-    e.mergeWith.fn = (target) => Promise.resolve({ sha: `sha-${target.pr}` })
-  })
-
-  it('always terminates, even when every step repeats', async () => {
-    e.config = { ...e.config, caps: { verifyRounds: 2, reporterRounds: 2, failedRuns: 99 } }
-    const id = await atVerify()
-    let calls = 0
-    e.mergeWith.fn = () => Promise.reject(new Error(`attempt ${++calls}`))
-    await e.work(id, 'verifier', { passed: true, patchId: 'p1', headSha: 'h1' })
-    expect(calls).toBe(MAX_ADVANCE_STEPS)
+    expect(view.card).toMatchObject({ card: 'question', reason: 'failed-runs', options: ['check-again', 'discard'] })
     e.mergeWith.fn = (target) => Promise.resolve({ sha: `sha-${target.pr}` })
   })
 

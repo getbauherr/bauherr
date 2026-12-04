@@ -1,6 +1,12 @@
-import type { Forge, RepoRef } from './contracts.js';
+import type { Forge, PullRequest, RepoRef } from './contracts.js';
 import { NotQueueableError } from './contracts.js';
 import type { FakeKit } from './fake-forge-kit.js';
+
+const blockOf = (pr: PullRequest): string | null => {
+  if (pr.state !== 'open') return `PR ${pr.number} is ${pr.state}`;
+  if (pr.draft) return 'Pull Request is still a draft';
+  return pr.mergeable === false ? 'merge commit cannot be cleanly created' : null;
+};
 
 export const fakeMergeOps = (
   kit: FakeKit,
@@ -11,8 +17,8 @@ export const fakeMergeOps = (
     o: { method: 'squash'; deleteBranch?: boolean; expectSha?: string },
   ) => {
     const pr = kit.find(repo, n);
-    if (pr.state !== 'open') throw new Error(`PR ${n} is ${pr.state}`);
-    if (pr.mergeable === false) throw new Error('merge commit cannot be cleanly created');
+    const blocked = blockOf(pr);
+    if (blocked) throw new Error(blocked);
     if (o.expectSha && o.expectSha !== kit.sha(kit.repoOf(repo), pr.head)) throw new Error(`PR ${n} head moved`);
     const mergeSha = kit.b.merge(repo, n);
     if (o.deleteBranch && pr.headRepo === pr.baseRepo) {

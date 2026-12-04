@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { legacyTicketUrl } from '../../src/proxy'
-import { defaultStage, parseStage, showsPanel, stageHref, waitingStage } from '../../src/app/(app)/lib/stage'
+import { defaultStage, panelTab, parseStage, showsPanel, stageHref, waitingStage } from '../../src/app/(app)/lib/stage'
 import { emptyRecord, type TicketRecord } from '../../src/core/record/schema'
 import type { StoredCard } from '../../src/core/record/store'
 import { cardOf, source } from '../helpers/ticket-source'
@@ -35,6 +35,16 @@ describe('stage navigation', () => {
     expect(defaultStage(placed(cardOf('brief', 'open-decision'), 'brief'))).toBe('brief')
     expect(defaultStage(placed(cardOf('result', 'ready'), 'ship', true))).toBe('verify')
     expect(defaultStage(placed(cardOf('question', 'failed-runs'), 'build'))).toBe('build')
+  })
+
+  it('shows Ship when the merge failed, with the question on the Result', () => {
+    const view = {
+      ...placed(cardOf('question', 'failed-runs'), 'verify', true),
+      failures: [{ stage: 'ship' as const, runId: 'merge', reason: 'x' }],
+    }
+    expect(waitingStage(view)).toBe('ship')
+    expect(defaultStage(view)).toBe('ship')
+    expect(panelTab(view, 'ship')).toBe('result')
   })
 
   it('puts a question on Verify late in the run once a Result exists', () => {

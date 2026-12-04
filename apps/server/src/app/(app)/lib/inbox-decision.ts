@@ -4,6 +4,7 @@ import { refLabel } from '../../../core/refine/refs'
 import { changeSentence } from '../../../core/refine/view'
 import { askedCriterion } from './ticket-result'
 import type { DecisionView } from '../../../core/views/decision'
+import { failureSummary } from '../../../core/views/failures'
 import type { TicketView } from '../../../core/views/ticket'
 import { MISSING_REASON, missingHeadline, missingOf, type MissingModel } from './inbox-missing'
 import { GHOST_CHOICES, HEADLINES, OPTIONAL_NOTE, PRIMARY_CHOICE, RESULT_REASON } from './inbox-words'
@@ -11,7 +12,7 @@ import { CHOICE_WORDS, NOTE_PROMPTS, NOTE_SAYS, REASON_WORDS } from './ticket-wo
 
 export type DecisionSource = Pick<
   TicketView,
-  'recordId' | 'number' | 'card' | 'record' | 'decision' | 'acceptedUnmet' | 'refinement'
+  'recordId' | 'number' | 'card' | 'failures' | 'record' | 'decision' | 'acceptedUnmet' | 'refinement'
 >
 
 const SEND_BACK_CHOICE = 'request-changes'
@@ -58,6 +59,7 @@ const reasonOf = (card: StoredCard, view: DecisionSource): string => {
   if (card.card === 'result') return exceptionsOf(view)
   if (card.reason === 'agent') return card.text ?? REASON_WORDS.agent
   if (card.reason === 'parked') return `${REASON_WORDS.parked}: ${card.text ?? ''}`
+  if (card.reason === 'failed-runs') return failureSummary(view.failures) ?? REASON_WORDS['failed-runs']
   return REASON_WORDS[card.reason as keyof typeof REASON_WORDS] ?? card.reason
 }
 
