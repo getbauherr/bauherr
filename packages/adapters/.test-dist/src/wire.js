@@ -1,0 +1,11 @@
+export const wire = (value) => typeof value === 'object' && value !== null ? Object.fromEntries(Object.entries(value)) : {};
+export const text = (value) => (typeof value === 'string' ? value : '');
+export const list = (value) => (Array.isArray(value) ? value : []);
+export const field = (value, key) => text(wire(value)[key]);
+export const get = (value, ...keys) => keys.reduce((at, key) => wire(at)[key], value);
+export const num = (value) => (typeof value === 'number' ? value : 0);
+export const flag = (value) => value === true;
+export const maybeText = (value) => (typeof value === 'string' ? value : undefined);
+export const nullableText = (value) => (typeof value === 'string' ? value : null);
+export const idText = (value) => typeof value === 'number' || typeof value === 'string' ? String(value) : '';
+export const labelName = (label) => (typeof label === 'string' ? label : field(label, 'name'));

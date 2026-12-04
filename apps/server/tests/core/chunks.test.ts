@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { board, laneCursor, laneMore } from '../../src/core/views/board'
 import { INBOX_GROUPS, inboxMore, loadInbox } from '../../src/core/views/inbox'
 import { requestCounts, requestPage, type RequestCursor } from '../../src/core/views/request-list'

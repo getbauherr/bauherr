@@ -1,6 +1,6 @@
 import { FakeBackend, GithubError } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { advance } from '../../src/core/engine'
 import { createWriter } from '../../src/core/forge/writer'
 import { CAPS } from '../../src/core/caps'
@@ -56,7 +56,7 @@ const setup = async () => {
 
 
 const refuse = (s: Awaited<ReturnType<typeof setup>>, status: number, message: string) =>
-  vi.spyOn(s.fake.forge, 'mergePullRequest').mockRejectedValueOnce(
+  spyOn(s.fake.forge, 'mergePullRequest').mockRejectedValueOnce(
     new GithubError(status, 'PUT', `/repos/${s.repo}/pulls/${s.pull.number}/merge`, JSON.stringify({ message })),
   )
 const typesOf = async (id: number) => (await readEvents(h.payload(), id)).map((e) => e.type)

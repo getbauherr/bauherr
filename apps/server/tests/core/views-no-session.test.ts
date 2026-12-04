@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { noSessionSentence } from '../../src/app/(app)/lib/no-session'
 import { rowOf } from '../../src/app/(app)/lib/inbox-entries'
 import { threadOf } from '../../src/app/(app)/lib/inbox-thread'

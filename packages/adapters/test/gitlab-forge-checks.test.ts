@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { GitlabError, MergePendingError } from '../src/index.js';
 import { fx, fxObject, setup, P } from './gitlab-setup.js';
 import { json } from './helpers.js';
 
-void describe('gitlab forge: checks and merging', () => {
-  void it('listChecks maps the latest pipeline jobs; no pipeline gives []', async () => {
+describe('gitlab forge: checks and merging', () => {
+  it('listChecks maps the latest pipeline jobs; no pipeline gives []', async () => {
     const { forge, calls } = setup((_m, path) =>
       path.includes('/jobs') ? fx('jobs') : path.includes('/bridges') ? [] : fx('pipelines'),
     );
@@ -28,13 +28,13 @@ void describe('gitlab forge: checks and merging', () => {
     assert.deepEqual(await setup(() => []).forge.listChecks('g/p', 'none'), []);
   });
 
-  void it('getCommitDate', async () => {
+  it('getCommitDate', async () => {
     const { forge, calls } = setup(() => ({ committed_date: '2026-10-30T09:00:00.000+00:00' }));
     assert.equal(await forge.getCommitDate('g/p', 'abc'), '2026-10-30T09:00:00.000+00:00');
     assert.equal(calls[0]!.path, `${P}/repository/commits/abc`);
   });
 
-  void it('mergePullRequest squashes pinned to expectSha, returns the squash sha and deletes the branch', async () => {
+  it('mergePullRequest squashes pinned to expectSha, returns the squash sha and deletes the branch', async () => {
     let merged = false;
     const { forge, calls } = setup((m, path) => {
       if (m === 'PUT') merged = true;
@@ -61,7 +61,7 @@ void describe('gitlab forge: checks and merging', () => {
     assert.deepEqual(calls[5]!.body, { target_branch: 'main' });
   });
 
-  void it(
+  it(
     'merge: a moved head (409) and a not-mergeable MR (405) surface as ' + 'GitlabError; delete failure is reported',
     async () => {
       for (const status of [409, 405]) {
@@ -86,7 +86,7 @@ void describe('gitlab forge: checks and merging', () => {
     },
   );
 
-  void it('merge: polls until an asynchronous merge completes', async () => {
+  it('merge: polls until an asynchronous merge completes', async () => {
     let gets = 0;
     const sleeps: number[] = [];
     const { forge } = setup((m, path) => {
@@ -98,13 +98,13 @@ void describe('gitlab forge: checks and merging', () => {
     assert.deepEqual(sleeps, [500, 1000, 2000]);
   });
 
-  void it('merge: a fast-forward merge without merge/squash sha falls back to the MR head sha', async () => {
+  it('merge: a fast-forward merge without merge/squash sha falls back to the MR head sha', async () => {
     const ff = { ...fxObject('mr_merged'), squash_commit_sha: null, merge_commit_sha: null };
     const { forge } = setup(() => ff);
     assert.equal((await forge.mergePullRequest('g/p', 196, { method: 'squash' })).mergeSha, 'abc123');
   });
 
-  void it(
+  it(
     'merge: a merge that never completes is a MergePendingError; an already ' + 'merged MR is not re-PUT',
     async () => {
       const { forge, calls } = setup((_m, path) => (path === P ? {} : fx('mr')));
@@ -116,7 +116,7 @@ void describe('gitlab forge: checks and merging', () => {
     },
   );
 
-  void it('merge: squash follows the project squash_option never', async () => {
+  it('merge: squash follows the project squash_option never', async () => {
     let merged = false;
     const { forge, calls } = setup((m, path) => {
       if (m === 'PUT') merged = true;
@@ -126,7 +126,7 @@ void describe('gitlab forge: checks and merging', () => {
     assert.deepEqual(calls.find((c) => c.method === 'PUT')!.body, { squash: false });
   });
 
-  void it(
+  it(
     'rerunFailed retries the pipeline of the failed jobs once; checks without a ' + 'pipeline re-run nothing',
     async () => {
       const { forge, calls } = setup((_m, path) =>
@@ -151,7 +151,7 @@ void describe('gitlab forge: checks and merging', () => {
     },
   );
 
-  void it(
+  it(
     'listChecks: failed pipeline without jobs is red, failed bridge is red, ' +
       'running pipeline without jobs is pending',
     async () => {
@@ -179,13 +179,13 @@ void describe('gitlab forge: checks and merging', () => {
     },
   );
 
-  void it('pagination refuses a Link to another origin and sends no token there', async () => {
+  it('pagination refuses a Link to another origin and sends no token there', async () => {
     const { ts, calls } = setup(() => json([], { headers: { link: '<https://evil.test/x?page=2>; rel="next"' } }));
     await assert.rejects(ts.list(), /another origin/);
     assert.equal(calls.length, 1);
   });
 
-  void it('a null source_project_id (deleted fork) is an unknown head repo, not an error', async () => {
+  it('a null source_project_id (deleted fork) is an unknown head repo, not an error', async () => {
     const { forge } = setup(() => [{ ...fxObject('mr_fork'), source_project_id: null }]);
     const [pr] = await forge.listPullRequests('g/p', 'all');
     assert.equal(pr!.headRepo, '');

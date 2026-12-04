@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 
 const src = join(__dirname, '../src')
 const app = join(src, 'app/(app)')

@@ -1,8 +1,9 @@
 import { FakeBackend, ForgeRateLimited, GithubError, Http, patAuth } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { advance } from '../../src/core/engine'
 import { activeHolds, holdOf, readLimits, saveBudget } from '../../src/core/forge/limits'
+import { fetchStub } from '../helpers/fetch-stub'
 import { createWriter } from '../../src/core/forge/writer'
 import { CAPS } from '../../src/core/caps'
 import { appendEvent, createRecord, readEvents, readRecord, type NewEvent } from '../../src/core/record/store'
@@ -108,7 +109,7 @@ describe('the poller when the budget runs low', () => {
     const http = new Http({
       auth: patAuth('t'),
       budgetKey: String(h.ids.connection),
-      fetch: async () => new Response('{}', { status: 200, headers }),
+      fetch: fetchStub(async () => new Response('{}', { status: 200, headers })),
     })
     await http.json('GET', '/x')
     await saveBudget(h.payload(), h.ids.connection)
@@ -172,7 +173,7 @@ describe('the merge when the forge is unavailable', () => {
   it('waits out a used-up rate limit without a failed run or a question, then merges', async () => {
     const s = await shipSetup()
     const resetAt = new Date(START.getTime() + 10 * MIN)
-    const merge = vi.spyOn(s.fake.forge, 'mergePullRequest').mockRejectedValueOnce(limitedUntil(resetAt))
+    const merge = spyOn(s.fake.forge, 'mergePullRequest').mockRejectedValueOnce(limitedUntil(resetAt))
     await advance(s.record.id, s.depsAt(START))
     expect((await typesOf(s.record.id)).filter((t) => t === 'run.failed' || t === 'question.asked')).toEqual([])
     expect((await readRecord(h.payload(), s.record.id)).parked).toBe(
@@ -190,7 +191,7 @@ describe('the merge when the forge is unavailable', () => {
 
   it('does not count a 5xx outage as a failed run', async () => {
     const s = await shipSetup()
-    vi.spyOn(s.fake.forge, 'getPullRequest').mockRejectedValueOnce(new GithubError(503, 'GET', '/pulls/1', 'down'))
+    spyOn(s.fake.forge, 'getPullRequest').mockRejectedValueOnce(new GithubError(503, 'GET', '/pulls/1', 'down'))
     await advance(s.record.id, s.depsAt(START))
     expect(await typesOf(s.record.id)).not.toContain('run.failed')
     const { parked } = await readRecord(h.payload(), s.record.id)
@@ -201,7 +202,7 @@ describe('the merge when the forge is unavailable', () => {
 
   it('still fails a ship run on an error that is not the forge outage', async () => {
     const s = await shipSetup()
-    vi.spyOn(s.fake.forge, 'mergePullRequest').mockRejectedValueOnce(new GithubError(422, 'PUT', '/merge', 'nope'))
+    spyOn(s.fake.forge, 'mergePullRequest').mockRejectedValueOnce(new GithubError(422, 'PUT', '/merge', 'nope'))
     await advance(s.record.id, s.depsAt(START))
     expect((await typesOf(s.record.id)).filter((t) => t === 'run.failed')).toHaveLength(1)
   })

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { GithubBackend, patAuth } from '../src/index.js';
 import { json, urlOf } from './helpers.js';
 
-void describe('github isAncestor', () => {
+describe('github isAncestor', () => {
   const compare = async (status: string) => {
     const paths: string[] = [];
     const b = new GithubBackend({
@@ -12,21 +12,21 @@ void describe('github isAncestor', () => {
     });
     return { result: await b.forge.isAncestor('o/r', 'base1', 'head1'), paths };
   };
-  void it('is true when head is ahead of or identical to base', async () => {
+  it('is true when head is ahead of or identical to base', async () => {
     assert.equal((await compare('ahead')).result, true);
     assert.equal((await compare('identical')).result, true);
   });
-  void it('is false when head is behind or diverged from base', async () => {
+  it('is false when head is behind or diverged from base', async () => {
     assert.equal((await compare('behind')).result, false);
     assert.equal((await compare('diverged')).result, false);
   });
-  void it('compares base...head', async () => {
+  it('compares base...head', async () => {
     assert.deepEqual((await compare('ahead')).paths, ['/repos/o/r/compare/base1...head1']);
   });
 });
 
-void describe('github listReleases', () => {
-  void it('drops drafts and releases whose tag returns 404', async () => {
+describe('github listReleases', () => {
+  it('drops drafts and releases whose tag returns 404', async () => {
     const paths: string[] = [];
     const releases = [
       {
@@ -70,8 +70,8 @@ void describe('github listReleases', () => {
   });
 });
 
-void describe('github releaseByTag', () => {
-  void it('one request for the tag and one for its commit; a 404 or a draft gives null', async () => {
+describe('github releaseByTag', () => {
+  it('one request for the tag and one for its commit; a 404 or a draft gives null', async () => {
     const paths: string[] = [];
     const release = {
       id: 1,

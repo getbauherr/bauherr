@@ -1,5 +1,5 @@
 import { FakeBackend } from '@bauherr/adapters'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { DISCLOSURE } from '../../src/core/forge/disclosure'
 import { intakeFacts, missingFields, REQUIRED_FIELDS, sectionsOf } from '../../src/core/intake/facts'
 import { loadIntakeFacts } from '../../src/core/intake/facts-store'

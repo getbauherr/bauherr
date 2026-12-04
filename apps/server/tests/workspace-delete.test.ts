@@ -1,7 +1,8 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 import type { Person } from '../src/app/(app)/lib/session'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it } from 'bun:test'
+import { stubGlobal, unstubAllGlobals } from './helpers/stubs'
 import { z } from 'zod'
 import { personOf } from './helpers/person'
 import { anyRow, queryRows } from './helpers/query-rows'
@@ -51,7 +52,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  vi.unstubAllGlobals()
+  unstubAllGlobals()
   delete process.env.GATEWAY_ADMIN_URL
   await payload?.destroy()
   await testDb?.drop(payload)
@@ -83,7 +84,7 @@ it('archive stops the Workspace at once', async () => {
 
   const deleted: string[] = []
   process.env.GATEWAY_ADMIN_URL = 'http://gw.test'
-  vi.stubGlobal('fetch', async (url: string, init?: { method?: string }) => {
+  stubGlobal('fetch', async (url: string, init?: { method?: string }) => {
     const res = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
     if (init?.method === 'DELETE') return (deleted.push(url), res({}))
     return res({
@@ -94,7 +95,7 @@ it('archive stops the Workspace at once', async () => {
     })
   })
   await del.archiveWorkspace(payload, admin, wsB, new Date('2026-11-13T10:00:00Z'))
-  vi.unstubAllGlobals()
+  unstubAllGlobals()
   delete process.env.GATEWAY_ADMIN_URL
 
   expect(deleted.map((u) => u.split('/').pop()).sort()).toEqual(['workspace-beta', 'workspace-beta-session'])

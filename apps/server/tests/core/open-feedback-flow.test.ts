@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { InvalidDecision } from '../../src/core/decide'
 import { readEvents } from '../../src/core/record/store'
 import { failRun } from '../../src/core/submit'

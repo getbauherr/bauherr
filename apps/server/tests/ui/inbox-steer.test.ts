@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, jest, mock } from 'bun:test'
 import { usePendingDecisions, type Staged } from '../../src/app/(app)/components/inbox/use-pending-decisions'
 import { proposalOf, stagedOf } from '../../src/app/(app)/lib/inbox-steer'
 import { threadOf } from '../../src/app/(app)/lib/inbox-thread'
@@ -13,14 +13,19 @@ const drop = {
 }
 
 const setup = (run: (s: Staged) => Promise<string | null> = () => Promise.resolve(null)) => {
-  const deps = { run: vi.fn(run), notify: vi.fn(), onError: vi.fn(), onSettled: vi.fn(), delay: 6000 }
+  const deps = { run: mock(run), notify: mock(), onError: mock(), onSettled: mock(), delay: 6000 }
   return { deps, ...renderHook(() => usePendingDecisions(deps)) }
 }
 
-beforeEach(() => vi.useFakeTimers())
+const advance = async (ms: number) => {
+  jest.advanceTimersByTime(ms)
+  for (let i = 0; i < 5; i++) await Promise.resolve()
+}
+
+beforeEach(() => jest.useFakeTimers())
 afterEach(() => {
   cleanup()
-  vi.useRealTimers()
+  jest.useRealTimers()
 })
 
 describe('an intent from the composer', () => {
@@ -44,14 +49,14 @@ describe('an intent from the composer', () => {
     act(() => result.current.stage(staged))
     expect(deps.run).not.toHaveBeenCalled()
     act(() => result.current.undo(staged.key))
-    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    await act(() => advance(10_000))
     expect(deps.run).not.toHaveBeenCalled()
   })
 
   it('commits the owner call when the toast runs out', async () => {
     const { deps, result } = setup()
     act(() => result.current.stage(stagedOf(target, drop, 1)!))
-    await act(() => vi.advanceTimersByTimeAsync(6000))
+    await act(() => advance(6000))
     expect(deps.run).toHaveBeenCalledTimes(1)
     expect(deps.run.mock.calls[0]?.[0].input).toEqual(drop.input)
   })
@@ -62,12 +67,12 @@ describe('a tool call from the model', () => {
     const { deps, result } = setup()
     const proposal = proposalOf(target, null, drop, 'p1')
     expect(proposal).toMatchObject({ kind: 'decide', input: drop.input })
-    await act(() => vi.advanceTimersByTimeAsync(20_000))
+    await act(() => advance(20_000))
     expect(result.current.staged).toEqual({})
     expect(deps.notify).not.toHaveBeenCalled()
     expect(deps.run).not.toHaveBeenCalled()
     act(() => result.current.stage(stagedOf(target, drop, 1)!))
-    await act(() => vi.advanceTimersByTimeAsync(6000))
+    await act(() => advance(6000))
     expect(deps.run).toHaveBeenCalledTimes(1)
   })
 
@@ -76,8 +81,8 @@ describe('a tool call from the model', () => {
   })
 
   it('reports an undo of a steered write so the thread can say so', () => {
-    const onUndo = vi.fn()
-    const deps = { run: vi.fn(), notify: vi.fn(), onError: vi.fn(), onSettled: vi.fn(), onUndo, delay: 6000 }
+    const onUndo = mock()
+    const deps = { run: mock(), notify: mock(), onError: mock(), onSettled: mock(), onUndo, delay: 6000 }
     const { result } = renderHook(() => usePendingDecisions(deps))
     const staged = stagedOf(target, drop, 1)!
     act(() => result.current.stage(staged))

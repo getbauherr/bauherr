@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { sendDeferred } from '../../src/core/deferred'
 import { DISCLOSURE } from '../../src/core/forge/disclosure'
 import { createWriter } from '../../src/core/forge/writer'

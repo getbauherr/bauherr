@@ -1,4 +1,4 @@
-import { describe, expectTypeOf, it } from 'vitest'
+import { describe, expectTypeOf, it } from 'bun:test'
 import type { ForgeReader, ReadForge, ReadTickets } from '../../src/core/forge/reader'
 
 describe('the read-only forge view', () => {

@@ -1,5 +1,5 @@
 import { FakeBackend } from '@bauherr/adapters'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { AGENTS_FILE_MAX } from '../../src/core/mirror/facts'
 import type { ForgeReader, ReadForge } from '../../src/core/forge/reader'
 import { HOUR, mirrorHarness, readerOf, withTickets } from './mirror-harness'

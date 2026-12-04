@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import {
   decide,
   InvalidDecision,
@@ -63,7 +63,7 @@ describe('the decision table', () => {
   it.each(ROWS)('%s %s appends the specified events', (ask, choice, types) => {
     const input = { note: 'because', patchId: 'p1', headSha: 'h1', question: 'Q', criteria: ['c1'] }
     const events = DECISIONS[ask]?.[choice]?.events(input) ?? []
-    expect(events.map((e) => e.type)).toEqual(types)
+    expect<unknown>(events.map((e) => e.type)).toEqual(types)
   })
 
   it('carries the note and the latest patch where the specification says so', () => {

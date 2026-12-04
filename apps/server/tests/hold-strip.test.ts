@@ -1,12 +1,13 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
-import { HoldStrip } from '../src/app/(app)/components/factory/HoldStrip'
+import { describe, expect, it, mock } from 'bun:test'
 
-vi.mock('../src/app/(app)/components/TicketRef', () => ({
+void mock.module('../src/app/(app)/components/TicketRef', () => ({
   TicketRef: ({ recordId, number }: { recordId: number; number: number }) =>
     createElement('a', { href: `/tickets/${recordId}` }, `#${number}`),
 }))
+
+const { HoldStrip } = await import('../src/app/(app)/components/factory/HoldStrip')
 
 describe('HoldStrip', () => {
   it('renders nothing without holds', () => {

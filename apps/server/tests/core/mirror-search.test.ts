@@ -1,6 +1,6 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { z } from 'zod'
 import type { ItemRow } from '../../src/core/mirror/map'
 import { searchItems, similarItems } from '../../src/core/mirror/search'

@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { z } from 'zod'
 import { appendMessage, createConversation, storeFile } from '../../src/core/conversations/store'
 import { ticket } from '../../src/core/views/ticket'

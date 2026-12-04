@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { parseEvent, type EventType } from '../../src/core/events'
 import { heldUp } from '../../src/core/readiness/held-up'
 import { timeOf, type TimedEvent, type TimedRun } from '../../src/core/views/time-split'

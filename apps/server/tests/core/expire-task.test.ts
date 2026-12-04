@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it } from 'bun:test'
 import { advance } from '../../src/core/engine'
 import { claim } from '../../src/core/run/leases'
 import { readRun } from '../../src/core/run/store'

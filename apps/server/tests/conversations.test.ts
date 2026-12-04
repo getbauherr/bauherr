@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
 import { z } from 'zod'
 import {
   attachmentAdapter,
@@ -13,10 +13,10 @@ import { openCoreDb, type CoreDb } from './core/db'
 
 type Person = { role: string; assignments?: unknown[] }
 type State = { person: Person | null; workspaces: { id: number; slug: string }[]; payload: unknown }
-const state = vi.hoisted((): State => ({ person: null, workspaces: [], payload: null }))
+const state: State = { person: null, workspaces: [], payload: null }
 
-vi.mock('next/headers', () => ({ cookies: () => Promise.resolve({ get: () => undefined }) }))
-vi.mock('../src/app/(app)/lib/session', () => ({
+void mock.module('next/headers', () => ({ cookies: () => Promise.resolve({ get: () => undefined }) }))
+void mock.module('../src/app/(app)/lib/session', () => ({
   WS_COOKIE: 'bauherr-ws',
   getPerson: () => Promise.resolve(state.person),
   workspacesOf: () => Promise.resolve(state.workspaces),
@@ -81,7 +81,7 @@ describe('the conversation, its adapter and its API', () => {
     expect(second).toMatchObject({ text: 'And a second note', files: [] })
     const sent = toThreadMessage(id, first)
     const image = { type: 'image', image: `/api/conversations/${id}/files/${pending.id}` }
-    expect(sent.attachments?.[0]?.content).toEqual([image])
+    expect<unknown>(sent.attachments?.[0]?.content).toEqual([image])
 
     const texts = await rows(
       sql`SELECT "text" FROM "conversation_messages" WHERE "conversation_id" = ${id} ORDER BY "id"`,

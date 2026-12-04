@@ -1,6 +1,6 @@
 import { GithubError } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { resumeParked } from '../../src/core/intake/pacing'
 import { fold } from '../../src/core/fold'
 import { foldOptions } from '../../src/core/lifecycle'
@@ -23,8 +23,7 @@ const stateOf = async (recordId: number) =>
 describe('a Runner run when the forge is down', () => {
   it('is released, not failed, and runs again once the forge answers', async () => {
     const s = await r.toBuild()
-    const open = vi
-      .spyOn(f.fake().forge, 'openPullRequest')
+    const open = spyOn(f.fake().forge, 'openPullRequest')
       .mockRejectedValueOnce(new GithubError(502, 'POST', '/pulls', 'Bad Gateway'))
 
     expect(await r.next()).toBe('released')
@@ -43,7 +42,7 @@ describe('a Runner run when the forge is down', () => {
 
   it('still fails a run on an error that is not the forge', async () => {
     const s = await r.toBuild()
-    vi.spyOn(f.fake().forge, 'openPullRequest').mockRejectedValueOnce(new Error('the title is empty'))
+    spyOn(f.fake().forge, 'openPullRequest').mockRejectedValueOnce(new Error('the title is empty'))
     expect(await r.next()).toBe('failed')
     expect((await stateOf(s.id)).failedRuns).toBe(1)
   })

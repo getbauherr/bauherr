@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { addRelation, removeRelation } from '../../src/core/relations/relate'
 import { isBlocked, openBlockers } from '../../src/core/relations/store'
 import { RELATION_TYPES, RelationRefused, type RelationType } from '../../src/core/relations/types'

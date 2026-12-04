@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { startPool } from '../../src/jobs/runner/pool'
 
 describe('the worker pool', () => {

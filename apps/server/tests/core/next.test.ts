@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import type { AppEvent } from '../../src/core/events'
 import { fold, next, type Config, type Step } from '../../src/core/lifecycle'
 import type { TicketRecord } from '../../src/core/record/schema'

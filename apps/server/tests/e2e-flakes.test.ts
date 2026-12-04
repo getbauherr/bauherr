@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 
 const script = join(__dirname, '../../../.github/scripts/e2e-flakes.sh')
 const fixture = join(__dirname, 'fixtures/pw-report-flaky.json')

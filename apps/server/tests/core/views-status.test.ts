@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { parseEvent } from '../../src/core/events'
 import { labelOf } from '../../src/core/views/labels'
 import { isStuck, statusOf, stateOf, STUCK_REASONS, type StatusInput } from '../../src/core/views/status'

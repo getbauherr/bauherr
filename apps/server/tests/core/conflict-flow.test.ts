@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { contextPack } from '../../src/core/run/pack'
 import { fold } from '../../src/core/lifecycle'
 import { readEvents } from '../../src/core/record/store'

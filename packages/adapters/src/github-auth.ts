@@ -1,6 +1,6 @@
 import { createSign } from 'node:crypto';
 import { GithubError } from './github-error.js';
-import { timedFetch } from './http.js';
+import { timedFetch, type Fetcher } from './http.js';
 import { text, wire } from './wire.js';
 
 export interface GithubAuth {
@@ -15,7 +15,7 @@ export interface AppAuthOptions {
   installationId: string | number;
   privateKeyPem: string;
   baseUrl?: string;
-  fetch?: typeof fetch;
+  fetch?: Fetcher;
   timeoutMs?: number;
   now?: () => number;
 }

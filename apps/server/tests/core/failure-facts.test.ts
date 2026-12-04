@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { questionFacts, type FactSource } from '../../src/app/(app)/lib/question-facts'
 import { failureSummary, plainReason, type FailureView } from '../../src/core/views/failures'
 import { contextOf, type ContextSource } from '../../src/core/steer/context'

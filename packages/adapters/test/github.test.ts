@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { GithubBackend, patAuth } from '../src/index.js';
 import { contractSuite } from './contract.js';
 
@@ -18,34 +18,34 @@ const gh = (method: string, path: string, body?: unknown) =>
   });
 const login: string = ((await (await gh('GET', '/user')).json()) as { login: string }).login;
 
-void describe('github: read-only against getbauherr/bauherr', () => {
+describe('github: read-only against getbauherr/bauherr', () => {
   const ts = backend.tickets(READ_ONLY);
-  void it('frontier of #1 is a list of open, unblocked sub-tickets', async () => {
+  it('frontier of #1 is a list of open, unblocked sub-tickets', async () => {
     const f = await ts.frontier('1');
     assert.ok(Array.isArray(f));
     assert.ok(f.every((s) => s.state === 'open'));
     console.log(`frontier(#1): ${f.map((s) => s.number).join(',') || 'empty'}`);
   });
-  void it('polls since yesterday, no PRs', async () => {
+  it('polls since yesterday, no PRs', async () => {
     const since = new Date(Date.now() - 86_400_000).toISOString();
     const { changes, next } = await ts.poll(since);
     assert.ok(changes.every((c) => c.url.includes('/issues/') && c.updatedAt >= since.replace(/\.\d{3}Z$/, 'Z')));
     assert.ok(changes.length === 0 || next === changes.at(-1)!.updatedAt);
   });
-  void it('null cursor returns every issue incl. closed', async () => {
+  it('null cursor returns every issue incl. closed', async () => {
     const { changes } = await ts.poll(null);
     assert.ok(changes.length > 0);
   });
-  void it('lists pull requests', async () => {
+  it('lists pull requests', async () => {
     const prs = await backend.forge.listPullRequests(READ_ONLY, 'all');
     assert.ok(Array.isArray(prs));
     assert.ok(prs.every((p) => ['open', 'closed', 'merged'].includes(p.state)));
   });
-  void it('tagSha resolves an existing tag and returns null for a missing one', async () => {
+  it('tagSha resolves an existing tag and returns null for a missing one', async () => {
     assert.match((await backend.forge.tagSha(READ_ONLY, 'v0.4.0'))!, /^[0-9a-f]{40}$/);
     assert.equal(await backend.forge.tagSha(READ_ONLY, 'v999.0.0'), null);
   });
-  void it('get() on a sub-ticket reports its parent', async () => {
+  it('get() on a sub-ticket reports its parent', async () => {
     const [child] = await ts.listSubTickets('1');
     if (child) assert.equal((await ts.get(child.id)).parent, '1');
   });

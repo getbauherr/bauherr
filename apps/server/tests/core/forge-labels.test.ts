@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { assertNamespaced, disclosed, DISCLOSURE, hashBody, planStageLabels } from '../../src/core/forge/disclosure'
 import { LabelOutsideNamespace } from '../../src/core/forge/errors'
 

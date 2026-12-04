@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { legacyTicketUrl } from '../../src/proxy'
 import { defaultStage, panelTab, parseStage, showsPanel, stageHref, waitingStage } from '../../src/app/(app)/lib/stage'
 import { emptyRecord, type TicketRecord } from '../../src/core/record/schema'

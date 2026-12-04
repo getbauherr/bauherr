@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { chatHeightOf } from '../../src/app/(app)/components/ticket/use-chat-height'
 
 describe('chatHeightOf', () => {

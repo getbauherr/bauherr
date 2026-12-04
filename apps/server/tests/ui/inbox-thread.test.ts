@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { decisionOf } from '../../src/app/(app)/lib/inbox-decision'
 import { threadOf } from '../../src/app/(app)/lib/inbox-thread'
 import { cardOf, need, criterion, refsOf, source, sourceOf } from '../helpers/ticket-source'

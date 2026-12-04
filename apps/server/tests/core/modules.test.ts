@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { initialState } from '../../src/core/fold'
 import { questionsBody } from '../../src/core/intake/questions'
 import type { ApplyContext } from '../../src/core/module'
@@ -127,7 +127,7 @@ describe('the brief module', () => {
 
   it('writes exactly the brief fields and the record is ready', () => {
     const applied = apply('brief', briefed({ goal: '', criteria: [], risk: null }), result)
-    expect(Object.keys(applied.patch).sort()).toEqual(MODULES.brief?.writes.slice().sort())
+    expect<unknown>(Object.keys(applied.patch).sort()).toEqual(MODULES.brief?.writes.slice().sort())
     expect(applied.events).toEqual([{ type: 'brief.submitted', data: { runId: '9' } }])
     const merged = { ...briefed({ goal: '', criteria: [], risk: null }), ...applied.patch }
     expect(briefReady.safeParse(merged).success).toBe(true)
@@ -141,7 +141,7 @@ describe('the brief module', () => {
 
   it('takes proposed relations into the patch and defaults to none (c1)', () => {
     const relations = [{ type: 'blocked-by', ticket: 843, reason: 'The table must exist first.' }]
-    expect(apply('brief', briefed(), { ...result, relations }).patch.relations).toEqual(relations)
+    expect<unknown>(apply('brief', briefed(), { ...result, relations }).patch.relations).toEqual(relations)
     expect(apply('brief', briefed(), result).patch.relations).toEqual([])
   })
 

@@ -1,7 +1,7 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, beforeEach } from 'vitest'
+import { afterAll, beforeAll, beforeEach } from 'bun:test'
 import { z } from 'zod'
 import type { ForgeReader, ReadTickets } from '../../src/core/forge/reader'
 import { syncSources, type SyncDeps } from '../../src/core/mirror/sync'

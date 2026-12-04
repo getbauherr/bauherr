@@ -1,4 +1,4 @@
-import { timedFetch } from './http.js';
+import { timedFetch, type Fetcher } from './http.js';
 import { IDEMPOTENT_METHODS, sendWithRetry, type RetryKit, type WriteOptions } from './retry.js';
 import { num, wire } from './wire.js';
 
@@ -26,7 +26,7 @@ export class GitlabError extends Error {
 export interface GitlabOptions {
   auth: GitlabAuth;
   baseUrl?: string;
-  fetch?: typeof fetch;
+  fetch?: Fetcher;
   timeoutMs?: number;
   sleep?: (ms: number) => Promise<void>;
   maxRetries?: number;
@@ -37,7 +37,7 @@ export interface GitlabOptions {
 /** Minimal REST client: `Link rel="next"` pagination, backoff on 429 honouring Retry-After. */
 export class GitlabHttp {
   private base: string;
-  private doFetch: typeof fetch;
+  private doFetch: Fetcher;
   private kit: RetryKit;
   constructor(private o: GitlabOptions) {
     this.base = `${(o.baseUrl ?? 'https://gitlab.com').replace(/\/+$/, '')}/api/v4`;

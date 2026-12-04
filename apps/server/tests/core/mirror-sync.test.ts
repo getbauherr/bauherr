@@ -1,6 +1,6 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { itemFromTicket } from '../../src/core/mirror/map'
 import { upsertItem } from '../../src/core/mirror/store'
 import { HOUR, id, mirrorHarness, o, readerOf, withTickets } from './mirror-harness'

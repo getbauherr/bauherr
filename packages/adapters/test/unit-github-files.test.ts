@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { Conflict, GithubBackend, patAuth } from '../src/index.js';
 import { type Wire } from '../src/wire.js';
 import { bodyOf, json, urlOf } from './helpers.js';
 
-void describe('github file requests', () => {
+describe('github file requests', () => {
   type Call = { method: string; url: string; body: Wire | undefined };
   const setup = (reply: (c: Call) => Response) => {
     const calls: Call[] = [];
@@ -25,7 +25,7 @@ void describe('github file requests', () => {
   };
   const b64 = (s: string) => Buffer.from(s).toString('base64');
 
-  void it(
+  it(
     'listFiles resolves the commit, requests the recursive tree, keeps blobs ' + 'and reports truncation',
     async () => {
       const { calls, f } = setup((c) =>
@@ -47,13 +47,13 @@ void describe('github file requests', () => {
     },
   );
 
-  void it('getFile encodes each path segment, pins the ref and decodes base64', async () => {
+  it('getFile encodes each path segment, pins the ref and decodes base64', async () => {
     const { calls, f } = setup(() => json({ encoding: 'base64', content: b64('héllo'), sha: 's1' }));
     assert.deepEqual(await f.getFile('o/r', 'dir x/a#b.md', 'c1'), { content: 'héllo', sha: 's1' });
     assert.equal(calls[0]!.url, '/repos/o/r/contents/dir%20x/a%23b.md?ref=c1');
   });
 
-  void it('getFile falls back to the blob API for files over 1 MB', async () => {
+  it('getFile falls back to the blob API for files over 1 MB', async () => {
     const { calls, f } = setup((c) =>
       c.url.includes('/git/blobs/')
         ? json({ content: b64('big') })
@@ -63,7 +63,7 @@ void describe('github file requests', () => {
     assert.equal(calls[1]!.url, '/repos/o/r/git/blobs/s2');
   });
 
-  void it('putFile PUTs base64 content with branch and sha', async () => {
+  it('putFile PUTs base64 content with branch and sha', async () => {
     const { calls, f } = setup(() => json({ content: { sha: 'n1' } }));
     assert.deepEqual(
       await f.putFile('o/r', { branch: 'b', path: 'd e/f.md', content: 'héllo', message: 'm', expectSha: 'old' }),
@@ -76,7 +76,7 @@ void describe('github file requests', () => {
     });
   });
 
-  void it('putFile maps 409 and 422 to Conflict, other errors pass through', async () => {
+  it('putFile maps 409 and 422 to Conflict, other errors pass through', async () => {
     for (const status of [409, 422]) {
       await assert.rejects(
         setup(() => new Response('x', { status })).f.putFile('o/r', {
@@ -99,7 +99,7 @@ void describe('github file requests', () => {
     );
   });
 
-  void it("expectSha '' pre-checks existence: exists is a Conflict, 404 proceeds, no sha is sent", async () => {
+  it("expectSha '' pre-checks existence: exists is a Conflict, 404 proceeds, no sha is sent", async () => {
     const exists = setup(() => json({}));
     await assert.rejects(
       exists.f.putFile('o/r', { branch: 'b', path: 'p', content: 'c', message: 'm', expectSha: '' }),

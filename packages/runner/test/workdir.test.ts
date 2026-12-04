@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { cloneRepo, commitAndPush, fetchBase, patchId, useToken } from '../src/clone.js';
 import { makeBareRepo } from './helpers.js';
 
@@ -18,7 +18,7 @@ const open = async (base: string, checkout?: string) =>
     ...(checkout ? { checkout } : {}),
   });
 
-void test('commitAndPush never commits the work folder', async () => {
+test('commitAndPush never commits the work folder', async () => {
   const base = makeBareRepo();
   const c = await open(base);
   try {
@@ -34,7 +34,7 @@ void test('commitAndPush never commits the work folder', async () => {
   }
 });
 
-void test('patchId needs the base branch, which fetchBase brings to a branch clone', async () => {
+test('patchId needs the base branch, which fetchBase brings to a branch clone', async () => {
   const base = makeBareRepo();
   const first = await open(base);
   writeFileSync(join(first.dir, 'a.txt'), 'a');
@@ -50,7 +50,7 @@ void test('patchId needs the base branch, which fetchBase brings to a branch clo
   }
 });
 
-void test('useToken replaces the credential the git commands receive, and writes nothing to disk', async () => {
+test('useToken replaces the credential the git commands receive, and writes nothing to disk', async () => {
   const c = await open(makeBareRepo());
   try {
     useToken(c, 'NEW-TOKEN', 'oauth2');

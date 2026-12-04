@@ -1,6 +1,6 @@
 import { ESLint } from 'eslint'
 import { join } from 'node:path'
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import tseslint from 'typescript-eslint'
 import config from '../../../eslint.config.mjs'
 import { repoRoot } from './helpers/comments'

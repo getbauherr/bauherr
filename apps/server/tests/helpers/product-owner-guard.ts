@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import type { Payload, User } from 'payload'
-import { expect } from 'vitest'
+import { expect } from 'bun:test'
 import { z } from 'zod'
 import { cookiesMock } from './cookie-jar'
 import { createTestDb, type TestDb } from './test-db'
@@ -25,6 +27,12 @@ export const o = { overrideAccess: true } as const
 export const PASSWORD = 'pw-123456-guard'
 
 export const notFound = (e: unknown) => /404|NEXT_NOT_FOUND/.test(String((e as { digest?: string })?.digest ?? e))
+
+export const rejectionOf = (promise: Promise<unknown>): Promise<unknown> =>
+  promise.then(
+    () => undefined,
+    (error: unknown) => error,
+  )
 
 export type Guard = {
   payload: Payload
@@ -98,21 +106,29 @@ export const teardownGuard = async (guard: Guard | undefined) => {
 }
 
 export const APP = '../../src/app/'
-const only = <T>(all: Record<string, T>, keep: (f: string) => boolean): Record<string, T> =>
-  Object.fromEntries(Object.entries(all).filter(([f]) => keep(f)))
-export const pageModules = only(import.meta.glob('../../src/app/**/page.tsx'), (f) => f.includes('/(app)/')) as Record<
+const appDir = fileURLToPath(new URL(APP, import.meta.url))
+const scanApp = (pattern: string, keep: (f: string) => boolean): string[] =>
+  [...new Bun.Glob(pattern).scanSync({ cwd: appDir })]
+    .map((f) => `${APP}${f}`)
+    .filter(keep)
+    .sort()
+const lazy = (files: string[]): Record<string, () => Promise<unknown>> =>
+  Object.fromEntries(files.map((f) => [f, () => import(f) as Promise<unknown>]))
+export const pageModules = lazy(scanApp('**/page.tsx', (f) => f.includes('/(app)/'))) as Record<
   string,
   () => Promise<{ default: (p: unknown) => Promise<unknown> }>
 >
-export const routeModules = only(
-  import.meta.glob('../../src/app/**/route.ts'),
-  (f) => !f.includes('/(payload)/'),
-) as Record<string, () => Promise<Record<string, unknown>>>
-export const appModules = only(import.meta.glob('../../src/app/**/*.{ts,tsx}'), (f) => f.includes('/(app)/')) as Record<
+export const routeModules = lazy(scanApp('**/route.ts', (f) => !f.includes('/(payload)/'))) as Record<
   string,
   () => Promise<Record<string, unknown>>
 >
-export const appSources = only(
-  import.meta.glob<string>('../../src/app/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }),
-  (f) => f.includes('/(app)/'),
+export const appModules = lazy(scanApp('**/*.{ts,tsx}', (f) => f.includes('/(app)/'))) as Record<
+  string,
+  () => Promise<Record<string, unknown>>
+>
+export const appSources: Record<string, string> = Object.fromEntries(
+  scanApp('**/*.{ts,tsx}', (f) => f.includes('/(app)/')).map((f) => [
+    f,
+    readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8'),
+  ]),
 )

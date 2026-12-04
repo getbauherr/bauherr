@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
 import { fileURLToPath } from 'node:url'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 
 const script = fileURLToPath(new URL('../../../.github/scripts/wait-health.sh', import.meta.url))
 const STARTED = '2026-11-27T10:00:00.000Z'

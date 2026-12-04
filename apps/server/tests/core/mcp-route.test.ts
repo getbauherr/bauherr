@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
 import { z } from 'zod'
 import type { ItemRow } from '../../src/core/mirror/map'
 import { mintAgentKey, resolveAgentKey } from '../../src/lib/api-key'
@@ -7,7 +7,7 @@ import { upsertItem } from '../../src/core/mirror/store'
 import { TOOLS } from '../../src/core/run/mcp/registry'
 import { openMcp, type Mcp } from './mcp-harness'
 
-vi.mock('../../src/lean', async () => ({
+void mock.module('../../src/lean', async () => ({
   MODULES: (await import('./harness')).TEST_MODULES,
   skillFor: () => Promise.resolve(null),
   tierFor: () => Promise.resolve('standard'),

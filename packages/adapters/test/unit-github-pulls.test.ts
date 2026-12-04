@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { GithubBackend, patAuth } from '../src/index.js';
 import { type Wire } from '../src/wire.js';
 import { bodyOf, json, urlOf } from './helpers.js';
 
-void describe('github reviewPullRequest', () => {
-  void it('posts one COMMENT review with RIGHT-side line comments and lists its body with the comments', async () => {
+describe('github reviewPullRequest', () => {
+  it('posts one COMMENT review with RIGHT-side line comments and lists its body with the comments', async () => {
     const calls: { method: string; url: string; body: Wire | undefined }[] = [];
     const b = new GithubBackend({
       auth: patAuth('t'),
@@ -44,8 +44,8 @@ void describe('github reviewPullRequest', () => {
   });
 });
 
-void describe('github review threads', () => {
-  void it('lists threads over GraphQL and resolves one by id', async () => {
+describe('github review threads', () => {
+  it('lists threads over GraphQL and resolves one by id', async () => {
     const calls: { url: string; body: Wire | undefined }[] = [];
     const b = new GithubBackend({
       auth: patAuth('t'),
@@ -69,8 +69,8 @@ void describe('github review threads', () => {
   });
 });
 
-void describe('github markPullRequestReady', () => {
-  void it('sends the pull request node id to markPullRequestReadyForReview', async () => {
+describe('github markPullRequestReady', () => {
+  it('sends the pull request node id to markPullRequestReadyForReview', async () => {
     const calls: { method: string; url: string; body: Wire | undefined }[] = [];
     const b = new GithubBackend({
       auth: patAuth('t'),
@@ -89,7 +89,7 @@ void describe('github markPullRequestReady', () => {
   });
 });
 
-void describe('github mergePullRequest', () => {
+describe('github mergePullRequest', () => {
   const run = async (
     headRepo: string,
     del: Response = new Response(null, { status: 204 }),
@@ -126,7 +126,7 @@ void describe('github mergePullRequest', () => {
     const res = await b.forge.mergePullRequest('o/r', 7, { method: 'squash', deleteBranch: true, expectSha: 'h' });
     return { calls, res };
   };
-  void it('PUTs a squash merge pinned to the head sha, then deletes a same-repo branch', async () => {
+  it('PUTs a squash merge pinned to the head sha, then deletes a same-repo branch', async () => {
     const { calls, res } = await run('o/r');
     assert.deepEqual(res, { mergeSha: 'm1' });
     assert.deepEqual(
@@ -140,7 +140,7 @@ void describe('github mergePullRequest', () => {
     );
     assert.deepEqual(calls[1]!.body, { merge_method: 'squash', sha: 'h' });
   });
-  void it(
+  it(
     'retargets the PRs stacked on the head branch to the merged PR base before ' + 'it deletes the branch',
     async () => {
       const { calls, res } = await run('o/r', undefined, [8, 9]);
@@ -154,23 +154,23 @@ void describe('github mergePullRequest', () => {
       assert.deepEqual(calls.find((c) => c.method === 'PATCH')!.body, { base: 'main' });
     },
   );
-  void it('keeps the branch and reports it when a stacked PR cannot be retargeted', async () => {
+  it('keeps the branch and reports it when a stacked PR cannot be retargeted', async () => {
     const { calls, res } = await run('o/r', undefined, [8], new Response('no', { status: 422 }));
     assert.equal(res.mergeSha, 'm1');
     assert.match(res.branchDeleteError ?? '', /kept bauherr\/7.*retargeting/);
     assert.ok(!calls.some((c) => c.method === 'DELETE'));
   });
-  void it('never deletes a fork head branch', async () => {
+  it('never deletes a fork head branch', async () => {
     const { calls } = await run('evil/r');
     assert.ok(!calls.some((c) => c.method === 'DELETE'));
   });
-  void it('reports a failed delete without failing the merge, and ignores 404', async () => {
+  it('reports a failed delete without failing the merge, and ignores 404', async () => {
     assert.match((await run('o/r', new Response('boom', { status: 500 }))).res.branchDeleteError ?? '', /500/);
     assert.equal((await run('o/r', new Response('gone', { status: 404 }))).res.branchDeleteError, undefined);
   });
 });
 
-void describe('github pull request mergeable', () => {
+describe('github pull request mergeable', () => {
   const get = async (extra: object) => {
     const b = new GithubBackend({
       auth: patAuth('t'),
@@ -188,7 +188,7 @@ void describe('github pull request mergeable', () => {
     });
     return (await b.forge.getPullRequest('o/r', 7)).mergeable;
   };
-  void it('maps mergeable false, mergeable_state dirty, true and null', async () => {
+  it('maps mergeable false, mergeable_state dirty, true and null', async () => {
     assert.equal(await get({ mergeable: false }), false);
     assert.equal(await get({ mergeable: null, mergeable_state: 'dirty' }), false);
     assert.equal(await get({ mergeable: true, mergeable_state: 'clean' }), true);

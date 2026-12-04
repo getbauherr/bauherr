@@ -1,5 +1,5 @@
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { z } from 'zod'
 import { roleFrom, syncFrom } from '../src/lib/oidc'
 import { assignmentOf, assignmentWords, isBauherr, isProductOwner, resyncRole } from '../src/lib/people'

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { parseEvent, type EventType } from '../../src/core/events'
 import { summarize } from '../../src/core/views/insights'
 import { timeOf, type TimedEvent, type TimedRun } from '../../src/core/views/time-split'
@@ -61,11 +61,11 @@ describe('the time split of one ticket', () => {
       const s = stay(time, stage)
       return s && { total: s.seconds / 60, ...Object.fromEntries(Object.entries(s.split).map(([k, v]) => [k, v / 60])) }
     }
-    expect(minutes('intake')).toEqual({ total: 6, agent: 4, you: 0, ci: 0, queued: 2 })
-    expect(minutes('brief')).toEqual({ total: 44, agent: 12, you: 30, ci: 0, queued: 2 })
-    expect(minutes('build')).toEqual({ total: 65, agent: 60, you: 0, ci: 0, queued: 5 })
-    expect(minutes('verify')).toEqual({ total: 32, agent: 20, you: 0, ci: 10, queued: 2 })
-    expect(minutes('ship')).toEqual({ total: 53, agent: 0, you: 52, ci: 0, queued: 0 })
+    expect<unknown>(minutes('intake')).toEqual({ total: 6, agent: 4, you: 0, ci: 0, queued: 2 })
+    expect<unknown>(minutes('brief')).toEqual({ total: 44, agent: 12, you: 30, ci: 0, queued: 2 })
+    expect<unknown>(minutes('build')).toEqual({ total: 65, agent: 60, you: 0, ci: 0, queued: 5 })
+    expect<unknown>(minutes('verify')).toEqual({ total: 32, agent: 20, you: 0, ci: 10, queued: 2 })
+    expect<unknown>(minutes('ship')).toEqual({ total: 53, agent: 0, you: 52, ci: 0, queued: 0 })
     expect(time.you / 60).toBe(82)
   })
 

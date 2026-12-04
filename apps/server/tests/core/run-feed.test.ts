@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { runFeed, feedOfStage } from '../../src/core/views/run-feed'
 import type { EventView } from '../../src/core/views/activity'
 import type { RunView } from '../../src/core/views/ticket-parts'

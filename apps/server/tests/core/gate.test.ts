@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { briefGate, fingerprint } from '../../src/core/lifecycle'
 import { answered, briefed, decision, source } from './fixtures'
 

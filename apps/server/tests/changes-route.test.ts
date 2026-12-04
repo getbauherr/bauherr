@@ -1,15 +1,15 @@
 import { sql } from '@payloadcms/db-postgres'
 import { z } from 'zod'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
 import { createRecord } from '../src/core/record/store'
 import { openCoreDb, type CoreDb } from './core/db'
 import { source } from './core/fixtures'
 
 type State = { person: { role: string } | null; workspace: number; payload: unknown }
-const state = vi.hoisted((): State => ({ person: null, workspace: 0, payload: null }))
+const state: State = { person: null, workspace: 0, payload: null }
 
-vi.mock('../src/app/(app)/lib/session', () => ({
+void mock.module('../src/app/(app)/lib/session', () => ({
   getPerson: async () => state.person,
   currentWorkspace: async () => ({ user: state.person, workspace: { id: state.workspace }, workspaces: [] }),
   payloadClient: async () => state.payload,

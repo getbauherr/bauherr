@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { FakeBackend } from '../src/index.js';
 import { contractSuite } from './contract.js';
 
@@ -16,8 +16,8 @@ for (const native of [true, false]) {
   });
 }
 
-void describe('fake: releases', () => {
-  void it('lists releases newest first; a commit is its own ancestor, others only when set', async () => {
+describe('fake: releases', () => {
+  it('lists releases newest first; a commit is its own ancestor, others only when set', async () => {
     const b = new FakeBackend();
     b.addRelease('o/r', { tag: 'v1', sha: 'a' });
     b.addRelease('o/r', { tag: 'v2', sha: 'b' });
@@ -32,7 +32,7 @@ void describe('fake: releases', () => {
   });
 });
 
-void describe('fake: mergePullRequest', () => {
+describe('fake: mergePullRequest', () => {
   const setup = async () => {
     const b = new FakeBackend();
     await b.forge.createBranch('o/r', 'feat');
@@ -40,7 +40,7 @@ void describe('fake: mergePullRequest', () => {
     const pr = await b.forge.openPullRequest('o/r', { title: 't', head: 'feat', base: 'main' });
     return { b, pr };
   };
-  void it('squash-merges, records the merge sha and deletes the branch', async () => {
+  it('squash-merges, records the merge sha and deletes the branch', async () => {
     const { b, pr } = await setup();
     const { mergeSha } = await b.forge.mergePullRequest('o/r', pr.number, { method: 'squash', deleteBranch: true });
     const merged = await b.forge.getPullRequest('o/r', pr.number);
@@ -48,7 +48,7 @@ void describe('fake: mergePullRequest', () => {
     assert.equal(merged.mergeSha, mergeSha);
     assert.ok(!(await b.forge.listBranches('o/r')).some((x) => x.name === 'feat'));
   });
-  void it('refuses a draft, merges it once marked ready', async () => {
+  it('refuses a draft, merges it once marked ready', async () => {
     const { b, pr } = await setup();
     (await b.forge.getPullRequest('o/r', pr.number)).draft = true;
     await assert.rejects(b.forge.mergePullRequest('o/r', pr.number, { method: 'squash' }), /draft/);
@@ -56,7 +56,7 @@ void describe('fake: mergePullRequest', () => {
     await b.forge.mergePullRequest('o/r', pr.number, { method: 'squash' });
     assert.equal((await b.forge.getPullRequest('o/r', pr.number)).state, 'merged');
   });
-  void it('retargets the PRs stacked on the deleted head branch to the merged PR base', async () => {
+  it('retargets the PRs stacked on the deleted head branch to the merged PR base', async () => {
     const { b, pr } = await setup();
     await b.forge.createBranch('o/r', 'child', 'feat');
     const child = await b.forge.openPullRequest('o/r', { title: 'c', head: 'child', base: 'feat' });
@@ -66,7 +66,7 @@ void describe('fake: mergePullRequest', () => {
       'main',
     ]);
   });
-  void it('refuses a moved head and a PR that is not open', async () => {
+  it('refuses a moved head and a PR that is not open', async () => {
     const { b, pr } = await setup();
     await assert.rejects(
       b.forge.mergePullRequest('o/r', pr.number, { method: 'squash', expectSha: 'stale' }),
@@ -77,8 +77,8 @@ void describe('fake: mergePullRequest', () => {
   });
 });
 
-void describe('fake: closePullRequest', () => {
-  void it('closes an open PR and leaves a merged one merged', async () => {
+describe('fake: closePullRequest', () => {
+  it('closes an open PR and leaves a merged one merged', async () => {
     const b = new FakeBackend();
     await b.forge.createBranch('o/r', 'feat');
     const pr = await b.forge.openPullRequest('o/r', { title: 't', head: 'feat', base: 'main' });
@@ -87,8 +87,8 @@ void describe('fake: closePullRequest', () => {
   });
 });
 
-void describe('fake: mergeable', () => {
-  void it('setMergeable(false) makes the merge throw; a new commit on the head resets it', async () => {
+describe('fake: mergeable', () => {
+  it('setMergeable(false) makes the merge throw; a new commit on the head resets it', async () => {
     const b = new FakeBackend();
     await b.forge.createBranch('o/r', 'feat');
     b.commit('o/r', 'feat', 'a.txt', 'a');
@@ -102,8 +102,8 @@ void describe('fake: mergeable', () => {
   });
 });
 
-void describe('fake: reopen', () => {
-  void it('reopens a closed ticket, drops the close-reason label, and is idempotent', async () => {
+describe('fake: reopen', () => {
+  it('reopens a closed ticket, drops the close-reason label, and is idempotent', async () => {
     const b = new FakeBackend({ native: false });
     const ts = b.tickets('o/r');
     const t = await ts.create({ title: 't' });
@@ -116,7 +116,7 @@ void describe('fake: reopen', () => {
   });
 });
 
-void describe('fake: merge queue', () => {
+describe('fake: merge queue', () => {
   const setup = async (n: number) => {
     const b = new FakeBackend();
     b.setQueueSupport('o/r', true);
@@ -128,7 +128,7 @@ void describe('fake: merge queue', () => {
     }
     return { b, prs };
   };
-  void it('advanceQueue merges the head entry with a merge sha, in order', async () => {
+  it('advanceQueue merges the head entry with a merge sha, in order', async () => {
     const { b, prs } = await setup(2);
     for (const p of prs) await b.forge.enqueuePullRequest('o/r', p.number, { expectSha: p.headSha });
     assert.equal(b.advanceQueue('o/r'), 1);
@@ -138,7 +138,7 @@ void describe('fake: merge queue', () => {
     assert.equal(b.advanceQueue('o/r'), 2);
     assert.equal(b.advanceQueue('o/r'), null);
   });
-  void it('a failed entry drops out and stays open', async () => {
+  it('a failed entry drops out and stays open', async () => {
     const { b, prs } = await setup(1);
     await b.forge.enqueuePullRequest('o/r', 1, { expectSha: prs[0]!.headSha });
     b.advanceQueue('o/r', { fail: [1] });
@@ -147,7 +147,7 @@ void describe('fake: merge queue', () => {
       ['open', false],
     );
   });
-  void it('enqueuing an already merged PR reports merged with its sha', async () => {
+  it('enqueuing an already merged PR reports merged with its sha', async () => {
     const { b } = await setup(1);
     const sha = b.merge('o/r', 1);
     assert.deepEqual(await b.forge.enqueuePullRequest('o/r', 1, { expectSha: 'x' }), {
@@ -157,8 +157,8 @@ void describe('fake: merge queue', () => {
   });
 });
 
-void describe('fake: train branch', () => {
-  void it(
+describe('fake: train branch', () => {
+  it(
     'resetBranch sets a branch to a commit; mergeIntoBranch merges heads, ' + 'reports a contained head and conflicts',
     async () => {
       const b = new FakeBackend();
@@ -185,8 +185,8 @@ void describe('fake: train branch', () => {
   );
 });
 
-void describe('fake: deleteBranch', () => {
-  void it('removes the branch; deleting it again is fine', async () => {
+describe('fake: deleteBranch', () => {
+  it('removes the branch; deleting it again is fine', async () => {
     const b = new FakeBackend();
     await b.forge.createBranch('o/r', 'epic');
     await b.forge.deleteBranch('o/r', 'epic');
@@ -195,8 +195,8 @@ void describe('fake: deleteBranch', () => {
   });
 });
 
-void describe('fake: author', () => {
-  void it('is the credential user unless the test names one', async () => {
+describe('fake: author', () => {
+  it('is the credential user unless the test names one', async () => {
     const ts = new FakeBackend({ native: true, user: 'octo' }).tickets('o/r');
     assert.equal((await ts.get((await ts.create({ title: 'a' })).id)).author, 'octo');
     assert.equal((await ts.get((await ts.create({ title: 'b', author: 'requester' })).id)).author, 'requester');

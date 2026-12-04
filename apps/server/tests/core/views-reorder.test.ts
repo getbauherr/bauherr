@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { rankChanges, type Ranked } from '../../src/core/views/reorder'
 
 const stage = (...ranks: number[]): Ranked[] => ranks.map((rank, index) => ({ id: index + 1, rank }))

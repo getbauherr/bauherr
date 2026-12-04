@@ -1,6 +1,6 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'bun:test'
 import { NEW_TICKETS_PER_HOUR } from '../../src/core/alerts/receive'
 import { resetAlertLimits, ALERTS_PER_MINUTE } from '../../src/core/alerts/limit'
 import { parseAlerts } from '../../src/core/alerts/parse'

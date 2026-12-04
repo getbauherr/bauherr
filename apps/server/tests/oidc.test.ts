@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
+import { stubEnv, unstubAllEnvs } from './helpers/stubs'
 import { z } from 'zod'
 import {
   claimAt,
@@ -58,14 +59,14 @@ describe('OIDC_BAUHERR_ROLE', () => {
     expect(roleFrom({}, 'r', 'adm', undefined, undefined)).toBe('bauherr')
   })
   it('syncFrom yields no role for unmapped or absent claims when set', () => {
-    vi.stubEnv('OIDC_BAUHERR_ROLE', 'bh')
+    stubEnv('OIDC_BAUHERR_ROLE', 'bh')
     try {
       expect(roleRequired()).toBe(true)
       expect(syncFrom({}).role).toBeUndefined()
       expect(syncFrom({ realm_access: { roles: ['offline_access'] } }).role).toBeUndefined()
       expect(syncFrom({ realm_access: { roles: ['bh'] } }).role).toBe('bauherr')
     } finally {
-      vi.unstubAllEnvs()
+      unstubAllEnvs()
     }
     expect(roleRequired()).toBe(false)
     expect(syncFrom({})).toEqual({})
@@ -141,7 +142,7 @@ describe('oidc strategy', () => {
   })
   const run = (doc: object | null, v = 0) => {
     const headers = new Headers({ cookie: `${SESSION_COOKIE}=${signSession(7, v)}` })
-    const findByID = vi.fn().mockImplementation(async () => (doc ? doc : Promise.reject(new Error('nf'))))
+    const findByID = mock().mockImplementation(async () => (doc ? doc : Promise.reject(new Error('nf'))))
     return oidcStrategy.authenticate({ payload: stubPayload({ findByID }), headers })
   }
   it('accepts a valid session', async () =>
@@ -211,13 +212,13 @@ describe('oidc strategy against the database', () => {
 
 describe('http issuer for the e2e fake provider', () => {
   const missingIssuer = async (extra: Record<string, string>) => {
-    vi.resetModules()
+    delete require.cache[require.resolve('../src/lib/oidc')]
     const vars = { OIDC_ISSUER: 'http://localhost:4010', OIDC_CLIENT_ID: 'x', PUBLIC_URL: 'http://a' }
-    vi.stubEnv('OIDC_CLIENT_SECRET', 's')
-    for (const [k, v] of Object.entries({ ...vars, ...extra })) vi.stubEnv(k, v)
+    stubEnv('OIDC_CLIENT_SECRET', 's')
+    for (const [k, v] of Object.entries({ ...vars, ...extra })) stubEnv(k, v)
     return (await import('../src/lib/oidc')).oidcMissing()
   }
-  afterAll(() => vi.unstubAllEnvs())
+  afterAll(() => unstubAllEnvs())
 
   it('is refused by default and in production', async () => {
     expect(await missingIssuer({})).toBe('OIDC_ISSUER')

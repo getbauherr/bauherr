@@ -17,8 +17,8 @@
     "pretypecheck": "bun run gen:migrations",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.core.json --noEmit",
     "pretest": "bun run gen:migrations && bun run tokens",
-    "test": "vitest run",
-    "test:gateway": "vitest run --config vitest.integration.config.ts",
+    "test": "bun scripts/test.ts",
+    "test:gateway": "bun test --parallel ./tests/gateway-validate.integration.ts",
     "gen:migrations": "bun scripts/gen-migrations.ts",
     "migrate": "bun run gen:migrations && payload migrate",
     "tokens": "bun scripts/tokens.ts",
@@ -70,20 +70,20 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@happy-dom/global-registrator": "^21.0.4",
     "@tailwindcss/postcss": "4.3.4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
+    "@types/bun": "^1.4.5",
     "@types/node": "^24",
     "@types/pg": "^8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "axe-core": "^4.14.1",
     "esbuild": "0.28.2",
-    "jsdom": "^31.0.1",
     "postcss": "8.5.32",
     "tailwindcss": "4.3.4",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.0",
-    "vitest": "^5.0.5"
+    "typescript": "^5.9.0"
   }
 }

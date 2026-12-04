@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { decide } from '../../src/core/decide'
 import { DISCLOSURE } from '../../src/core/forge/disclosure'
 import type { Finding } from '../../src/core/record/schema'
@@ -232,7 +232,7 @@ describe('the whole flow on the fake forge', () => {
     expect(view).toMatchObject({ stage: 'ship', waitingOn: 'owner' })
     expect(view.card).toMatchObject({ card: 'result' })
     const types = await r.events(s.id)
-    expect(types).toEqual(expect.arrayContaining(['build.submitted', 'verify.passed', 'ship.merged']))
+    expect<unknown>(types).toEqual(expect.arrayContaining(['build.submitted', 'verify.passed', 'ship.merged']))
     const [pull] = await r.pulls(s.repo)
     expect(pull?.state).toBe('merged')
     const [reviewer, verifier] = r.seen.slice(-2)

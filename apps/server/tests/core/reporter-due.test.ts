@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { fold } from '../../src/core/lifecycle'
 import { reporterDue } from '../../src/core/intake/timing'
 import { ev } from './fixtures'

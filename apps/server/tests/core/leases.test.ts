@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { setRank } from '../../src/core/record/store'
 import { RunConflict, RunNotClaimed, WrongLeaseToken } from '../../src/core/run/errors'
 import { z } from 'zod'
@@ -128,7 +128,7 @@ describe('heartbeat and release', () => {
     await expect(release(db.payload, run.id, 'nope', t0)).rejects.toThrow(WrongLeaseToken)
     const after = await readRun(db.payload, run.id)
     expect(after).toMatchObject({ status: 'claimed', steps: [] })
-    expect(after.leaseExpiresAt).toEqual(claimed?.run.leaseExpiresAt)
+    expect<unknown>(after.leaseExpiresAt).toEqual(claimed?.run.leaseExpiresAt)
   })
 
   it('refuses a run that is not claimed', async () => {

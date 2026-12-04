@@ -1,6 +1,6 @@
 import { sql } from '@payloadcms/db-postgres'
 import { FakeBackend } from '@bauherr/adapters'
-import { vi } from 'vitest'
+import { mock } from 'bun:test'
 import { createWriter } from '../../src/core/forge/writer'
 import { createRecord } from '../../src/core/record/store'
 import { mirrorHarness, readerOf } from './mirror-harness'
@@ -23,7 +23,7 @@ export const relationsHarness = (suite: string) => {
       type: 'bug',
     })
     const writer = createWriter(h.payload(), {
-      backend: vi.fn(async () => fake),
+      backend: mock(async () => fake),
       now: () => new Date('2026-11-19T12:00:00Z'),
     })
     const sync = () => h.sync({ [repo]: readerOf(fake) })

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, mock } from 'bun:test'
 import { CASES } from '../src/modules/intake/eval/cases'
 import { z } from 'zod'
 import { evaluateIntake, settle } from '../src/modules/intake/eval/run'
@@ -42,7 +42,7 @@ describe('the Intake eval', () => {
   })
 
   it('stops naming the missing variable and calls no model', async () => {
-    const ask = vi.fn(async () => ({ actual: 'accepted', fixTurn: false }))
+    const ask = mock(async () => ({ actual: 'accepted', fixTurn: false }))
     await expect(evaluateIntake({ ...configured, BAUHERR_EVAL_GATEWAY_KEY: undefined }, CASES, ask)).rejects.toThrow(
       /BAUHERR_EVAL_GATEWAY_KEY/,
     )
@@ -55,7 +55,7 @@ describe('the fix turn', () => {
   const schema = z.object({ outcome: z.string() })
   const agent = (written: Array<Record<string, unknown>>) => {
     let index = 0
-    const fix = vi.fn(async () => {
+    const fix = mock(async () => {
       index = 1
       return null
     })

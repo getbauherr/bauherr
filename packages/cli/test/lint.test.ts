@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { test } from 'node:test'
+import { test } from 'bun:test'
 import { avoidTerms, formatFindings, lintPack } from '../src/lint.js'
 
 const CONTEXT = '**Bauherr**:\nA person.\n_Avoid_: Project owner, owner (bare), Operator\n'
@@ -24,12 +24,12 @@ const fixture = (files: Record<string, string> = {}) => {
 const msgs = (o: ReturnType<typeof fixture>) =>
   lintPack(o).map((f) => `${f.file.replace(/^.*\/pack\//, '')}:${f.line}: ${f.msg}`)
 
-await test('a clean pack has no findings, and an empty stacks folder is fine', () => {
+test('a clean pack has no findings, and an empty stacks folder is fine', () => {
   const o = fixture({ 'stacks/.gitkeep.md': '' })
   assert.deepEqual(msgs(o), [])
 })
 
-await test('size caps: too many lines and too many bytes', () => {
+test('size caps: too many lines and too many bytes', () => {
   const o = fixture({ 'roles/big.md': 'x\n'.repeat(41), 'rules/fat.md': `${'y'.repeat(4001)}\n` })
   assert.deepEqual(msgs(o), [
     'roles/big.md:41: The role profile has 41 lines; the cap for a role profile is 40. Split it or cut it.',
@@ -37,7 +37,7 @@ await test('size caps: too many lines and too many bytes', () => {
   ])
 })
 
-await test('cited paths: a missing pack path and a broken relative link are found, Product paths are not', () => {
+test('cited paths: a missing pack path and a broken relative link are found, Product paths are not', () => {
   const o = fixture({
     'rules/b.md':
       'Read `rules/nope.md`, [x](../skills/gone/SKILL.md), `docs/ui.md`, `.bauherr/plan.md`, ' +
@@ -49,7 +49,7 @@ await test('cited paths: a missing pack path and a broken relative link are foun
   ])
 })
 
-await test('Avoid terms: only unqualified multi-word terms are checked', () => {
+test('Avoid terms: only unqualified multi-word terms are checked', () => {
   assert.deepEqual(avoidTerms('_Avoid_: Project owner, owner (bare), Operator, Depends on, Screen state (x, y)\n'), [
     'Project owner',
     'Depends on',
@@ -58,7 +58,7 @@ await test('Avoid terms: only unqualified multi-word terms are checked', () => {
   assert.deepEqual(msgs(o), ['rules/b.md:1: It uses "Project owner", which ' + o.contextFile + ' lists under Avoid.'])
 })
 
-await test('stack names are found in the core and allowed under stacks/', () => {
+test('stack names are found in the core and allowed under stacks/', () => {
   const o = fixture({
     'roles/x.md': 'Write TypeScript or Next.js, not JavaScripty things.\n',
     'stacks/laravel/rules/l.md': 'Use PHP and Laravel.\n',
@@ -69,6 +69,6 @@ await test('stack names are found in the core and allowed under stacks/', () => 
   ])
 })
 
-await test('formatFindings prints file:line: sentence', () => {
+test('formatFindings prints file:line: sentence', () => {
   assert.equal(formatFindings([{ file: 'pack/a.md', line: 3, msg: 'Bad.' }]), 'pack/a.md:3: Bad.')
 })

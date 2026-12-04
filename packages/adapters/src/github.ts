@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
 import type { GithubAuth } from './github-auth.js';
 import { GithubError } from './github-error.js';
-import { timedFetch } from './http.js';
+import { timedFetch, type Fetcher } from './http.js';
 import { IDEMPOTENT_METHODS, sendWithRetry, type RetryKit, type WriteOptions } from './retry.js';
 
 export interface GithubOptions {
   auth: GithubAuth;
   baseUrl?: string;
-  fetch?: typeof fetch;
+  fetch?: Fetcher;
   timeoutMs?: number;
   sleep?: (ms: number) => Promise<void>;
   maxRetries?: number;
@@ -69,7 +69,7 @@ const settle = async (
  */
 export class Http {
   private base: string;
-  private doFetch: typeof fetch;
+  private doFetch: Fetcher;
   private kit: RetryKit;
   get authKind() {
     return this.o.auth.kind;

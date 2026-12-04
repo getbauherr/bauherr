@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
 import {
   APP,
   type Guard,
@@ -12,8 +12,8 @@ import {
   teardownGuard,
 } from './helpers/product-owner-guard'
 
-vi.mock('next/headers', async () => nextHeadersMock())
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
+void mock.module('next/headers', () => nextHeadersMock())
+void mock.module('next/cache', () => ({ revalidatePath: mock(), revalidateTag: mock() }))
 
 let guard: Guard
 let workspace: number

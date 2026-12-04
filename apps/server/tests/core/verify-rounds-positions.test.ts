@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { patchRecord, readRecord } from '../../src/core/record/store'
 import { positionsOf } from '../../src/core/views/positions'
 import { ticket } from '../../src/core/views/ticket'

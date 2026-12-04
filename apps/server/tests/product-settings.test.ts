@@ -1,11 +1,14 @@
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, mock } from 'bun:test'
 import { setupOf } from '../src/app/(app)/lib/product-setup'
 import { createTestDb, type TestDb } from './helpers/test-db'
 
 let payload: Payload
 const o = { overrideAccess: true } as const
-vi.mock('../src/app/(app)/lib/session', () => ({ payloadClient: async () => payload, workspacesOf: async () => [] }))
+void mock.module('../src/app/(app)/lib/session', () => ({
+  payloadClient: async () => payload,
+  workspacesOf: async () => [],
+}))
 
 let testDb: TestDb
 beforeAll(async () => {

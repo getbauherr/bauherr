@@ -1,6 +1,6 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { createWriter } from '../../src/core/forge/writer'
 import type { Stage } from '../../src/core/events'
 import { NotAllowedToChangeMemory } from '../../src/core/memory'
@@ -96,7 +96,7 @@ const packOf = async (stage: Stage) => {
 
 describe('opening a Retro', () => {
   it('starts at once without asking the model, and a second start opens the same Retro', async () => {
-    const model = vi.fn(fakeRetroModel)
+    const model = mock(fakeRetroModel)
     const quick = { ...converse, model }
     const input = { product: e.db.product, ...range }
     const first = await startRetro(e.db.payload, quick, bauherr(), input)
@@ -225,7 +225,7 @@ describe('opening tickets', () => {
     await decideTicket(e.db.payload, bauherr(), id, 't2', 'keep')
     const productBefore = await issues('acme/app')
     const factoryBefore = await issues(FACTORY_REPO)
-    vi.spyOn(fake.tickets('acme/app'), 'create').mockRejectedValueOnce(new Error('forge down'))
+    spyOn(fake.tickets('acme/app'), 'create').mockRejectedValueOnce(new Error('forge down'))
     await expect(applyRetro(e.db.payload, deps(), bauherr(), id)).rejects.toThrow('forge down')
     expect(await issues(FACTORY_REPO)).toBe(factoryBefore + 1)
     await applyRetro(e.db.payload, deps(), bauherr(), id)

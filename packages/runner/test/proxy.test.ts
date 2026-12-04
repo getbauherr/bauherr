@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { startProxy } from '../src/proxy.js';
 import { startStubGateway } from './helpers.js';
 
-await test('proxy injects key and run headers, drops client auth, streams body', async () => {
+test('proxy injects key and run headers, drops client auth, streams body', async () => {
   const gw = await startStubGateway('hi');
   const proxy = await startProxy({
     gatewayUrl: gw.url,
@@ -37,7 +37,7 @@ await test('proxy injects key and run headers, drops client auth, streams body',
   await assert.rejects(fetch(`${proxy.url}/v1/messages`), 'proxy is closed');
 });
 
-await test('proxy: upstream 429 budget_exceeded fires callback once, later requests answered locally', async () => {
+test('proxy: upstream 429 budget_exceeded fires callback once, later requests answered locally', async () => {
   const gw = await startStubGateway('x', 0, true);
   let fired = 0;
   const proxy = await startProxy({

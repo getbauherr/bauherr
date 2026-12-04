@@ -1,10 +1,11 @@
+import type { Fetcher } from './http.js';
 const PATHS = ['', '/api/health', '/health', '/api/version', '/version'];
 const PRIVATE_HOST = /^(localhost|.*\.local|.*\.internal|\[.*\]|\d+\.\d+\.\d+\.\d+|[^.]*)$/i;
 const SHORT = 7;
 
 /** True when a public https address answers with the commit at one of the usual version paths. */
 export const probeCommit = async (
-  fetcher: typeof fetch,
+  fetcher: Fetcher,
   o: { url: string; sha: string },
   timeoutMs = 5000,
 ): Promise<boolean> => {

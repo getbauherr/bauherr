@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { pullDescription, pullTitle } from '../../src/core/forge/pull-description'
 import { emptyRecord } from '../../src/core/record/schema'
 import { criterion, source } from './fixtures'

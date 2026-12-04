@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, mock } from 'bun:test'
 import { AskCard } from '../../src/app/(app)/components/inbox/brief/AskCard'
 import { BriefChatContext, type BriefChat } from '../../src/app/(app)/components/inbox/brief/brief-chat'
 import { briefOf } from '../../src/app/(app)/lib/inbox-brief'
@@ -9,10 +9,10 @@ import { NO_REFINEMENT } from '../../src/core/refine/view'
 import { emptyRecord, type TicketRecord } from '../../src/core/record/schema'
 import { cardOf, need, refsOf, source, sourceOf } from '../helpers/ticket-source'
 
-vi.mock('../../src/app/(app)/(shell)/tickets/refine-actions', () => ({
-  answerBriefQuestion: vi.fn(),
-  commentOnMockup: vi.fn(),
-  retryRefinement: vi.fn(),
+void mock.module('../../src/app/(app)/(shell)/tickets/refine-actions', () => ({
+  answerBriefQuestion: mock(),
+  commentOnMockup: mock(),
+  retryRefinement: mock(),
 }))
 
 afterEach(cleanup)
@@ -53,14 +53,14 @@ const brief = () => cardOf('brief', 'open-decision', ['approve', 'request-change
 const view = () => sourceOf(brief(), { record: recordOf() })
 const thread = () => threadOf(view(), refsOf(), [], 'brief')
 
-const chatOf = (answer = vi.fn(), approveAsIs = vi.fn()): BriefChat => ({
+const chatOf = (answer = mock(), approveAsIs = mock()): BriefChat => ({
   busy: false,
   sending: null,
   flash: null,
   answer,
-  retry: vi.fn(),
-  comment: vi.fn(),
-  focus: vi.fn(),
+  retry: mock(),
+  comment: mock(),
+  focus: mock(),
   approveAsIs,
   approval: null,
 })
@@ -121,7 +121,7 @@ describe('ask card', () => {
   const ask = () => need(need(thread().brief).asks[0])
 
   it('answers with the recommended option by default and writes nothing until Answer', () => {
-    const answer = vi.fn()
+    const answer = mock()
     render(createElement(BriefChatContext.Provider, { value: chatOf(answer) }, createElement(AskCard, { ask: ask() })))
     expect(answer).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Answer' }))
@@ -129,7 +129,7 @@ describe('ask card', () => {
   })
 
   it('needs text for an own answer and sends it trimmed', () => {
-    const answer = vi.fn()
+    const answer = mock()
     render(createElement(BriefChatContext.Provider, { value: chatOf(answer) }, createElement(AskCard, { ask: ask() })))
     fireEvent.click(screen.getByRole('radio', { name: 'Your own answer' }))
     const send = screen.getByRole<HTMLButtonElement>('button', { name: 'Answer' })
@@ -140,9 +140,9 @@ describe('ask card', () => {
   })
 
   it('names the open topics instead of a count and keeps Approve as it is on every question', () => {
-    const approveAsIs = vi.fn()
+    const approveAsIs = mock()
     const named = { ...ask(), topics: ['scope', 'rollout'] }
-    const chat = chatOf(vi.fn(), approveAsIs)
+    const chat = chatOf(mock(), approveAsIs)
     render(createElement(BriefChatContext.Provider, { value: chat }, createElement(AskCard, { ask: named })))
     expect(screen.getByText('2 open topics: scope, rollout')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Approve as it is' }))

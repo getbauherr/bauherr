@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { z } from 'zod'
 import { receiveUpload } from '../../src/core/attachments/store'
 import { readRecord } from '../../src/core/record/store'
@@ -92,7 +92,7 @@ describe('a Brief with a state table', () => {
     expect(refused.problems[0]?.message).toContain('step "deploy" has no row for given-up')
     const complete = { ...BRIEF, stateTable: rows }
     expect(await m.call('submit', { ...ids, result: complete }, m.agent(m.alpha))).toEqual({ status: 'accepted' })
-    expect((await readRecord(m.e.db.payload, record)).record.stateTable).toEqual(rows)
+    expect<unknown>((await readRecord(m.e.db.payload, record)).record.stateTable).toEqual(rows)
   })
 })
 

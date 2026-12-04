@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, mock } from 'bun:test'
 import { DecisionForm, type DecisionAction } from '../../src/app/(app)/components/ticket/DecisionForm'
 
-vi.mock('../../src/app/(app)/(shell)/tickets/actions', () => ({
-  decideTicket: vi.fn(() => Promise.resolve({})),
+void mock.module('../../src/app/(app)/(shell)/tickets/actions', () => ({
+  decideTicket: mock(() => Promise.resolve({})),
 }))
 
 afterEach(cleanup)

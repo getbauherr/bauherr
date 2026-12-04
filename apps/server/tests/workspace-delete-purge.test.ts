@@ -1,6 +1,6 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, mock, spyOn } from 'bun:test'
 import { z } from 'zod'
 import { anyRow, countRow, queryRows } from './helpers/query-rows'
 import { bootPurgeDb, type PurgeDb } from './helpers/workspace-purge'
@@ -172,7 +172,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  vi.restoreAllMocks()
+  mock.restore()
   await payload?.destroy()
   await db?.testDb?.drop(payload)
 })
@@ -221,7 +221,7 @@ it('an error rolls the whole purge back and the next run retries', async () => {
   )
   await rows(sql`CREATE TRIGGER purge_fail BEFORE DELETE ON "workspaces" FOR EACH ROW EXECUTE FUNCTION purge_fail()`)
   await expect(del.purgeWorkspace(payload, wsA, after)).rejects.toThrow('DELETE FROM "workspaces"')
-  const err = vi.spyOn(payload.logger, 'error')
+  const err = spyOn(payload.logger, 'error')
   expect(await del.purgeDueWorkspaces(payload, after)).toEqual([])
   expect(err).toHaveBeenCalled()
   expect(await counts()).toEqual(before)
@@ -232,7 +232,7 @@ it('an error rolls the whole purge back and the next run retries', async () => {
 
 it('purges every row of the archived Workspace and none of the other; people and audit rows stay', async () => {
   const people = await count(sql`SELECT count(*)::int AS n FROM "bauherren"`)
-  const err = vi.spyOn(payload.logger, 'error')
+  const err = spyOn(payload.logger, 'error').mockClear()
   expect(await del.purgeDueWorkspaces(payload, after)).toEqual([wsA])
 
   const now = await counts()

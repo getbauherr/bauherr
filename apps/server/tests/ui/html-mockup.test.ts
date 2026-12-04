@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, mock } from 'bun:test'
+import { stubGlobal, unstubAllGlobals } from '../helpers/stubs'
 import { ImageGallery } from '../../src/app/(app)/components/ticket/ImageGallery'
 import { MOCKUP_SANDBOX_POLICY, sandboxedDoc } from '../../src/app/(app)/components/ticket/mockup-doc'
 
@@ -9,11 +10,11 @@ const mockup = { id: 4, caption: 'Run page', html: true }
 const picture = { id: 5, caption: 'Run page, new' }
 
 const respondWith = (body: string) =>
-  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(body, { status: 200 }))))
+  stubGlobal('fetch', mock(() => Promise.resolve(new Response(body, { status: 200 }))))
 
 afterEach(() => {
   cleanup()
-  vi.unstubAllGlobals()
+  unstubAllGlobals()
 })
 
 describe('sandboxedDoc', () => {
@@ -53,7 +54,7 @@ describe('HTML mockup thumbnail', () => {
 describe('mockup pins', () => {
   it('posts a comment at the clicked place and closes the modal', async () => {
     respondWith(PAGE)
-    const onComment = vi.fn()
+    const onComment = mock()
     render(createElement(ImageGallery, { images: [mockup], pinning: { pins: [], onComment } }))
     fireEvent.click(screen.getByRole('button', { name: 'Run page' }))
     const dialog = screen.getByRole('dialog')
