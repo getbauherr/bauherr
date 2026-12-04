@@ -71,6 +71,22 @@ export const coreCollections: CollectionConfig[] = [
     ],
   },
   {
+    slug: 'run_model_cost',
+    admin: { useAsTitle: 'model' },
+    access: { read: readable, create: closed, update: closed, delete: closed },
+    fields: [
+      { name: 'run', type: 'relationship', relationTo: 'stage_runs', required: true, index: true },
+      { name: 'model', type: 'text', required: true },
+      { name: 'connection', type: 'text' },
+      { name: 'day', type: 'text', required: true, index: true },
+      { name: 'requests', type: 'number', required: true, defaultValue: 0 },
+      { name: 'failed', type: 'number', required: true, defaultValue: 0 },
+      { name: 'cost', type: 'number' },
+      { name: 'inputTokens', type: 'number', required: true, defaultValue: 0 },
+      { name: 'outputTokens', type: 'number', required: true, defaultValue: 0 },
+    ],
+  },
+  {
     slug: 'proofs',
     admin: { useAsTitle: 'criterion' },
     access: { read: readable, create: closed, update: closed, delete: closed },

@@ -16,6 +16,8 @@ const request = (minutes: number, cost: number | null, extra: Partial<GatewayReq
   outputTokens: 20,
   session: 's1',
   run: null,
+  model: 'claude-sonnet-5-5',
+  failed: false,
   ...extra,
 })
 
@@ -25,14 +27,14 @@ describe('attributing gateway requests to runs', () => {
       [session(1, 's1', 0, 10)],
       [request(1, 0.5), request(9, 0.25), request(10, 4), request(-1, 4), request(5, 8, { session: 's2' })],
     )
-    expect(measured.get(1)).toEqual({ costUsd: 0.75, inputTokens: 200, outputTokens: 40 })
+    expect(measured.get(1)).toMatchObject({ costUsd: 0.75, inputTokens: 200, outputTokens: 40 })
   })
 
   it('splits a request evenly over the runs the session held at that moment', () => {
     const runs = [session(1, 's1', 0, 20), session(2, 's1', 10, 30)]
     const measured = attribute(runs, [request(5, 1), request(15, 1), request(25, 1)])
-    expect(measured.get(1)).toEqual({ costUsd: 1.5, inputTokens: 150, outputTokens: 30 })
-    expect(measured.get(2)).toEqual({ costUsd: 1.5, inputTokens: 150, outputTokens: 30 })
+    expect(measured.get(1)).toMatchObject({ costUsd: 1.5, inputTokens: 150, outputTokens: 30 })
+    expect(measured.get(2)).toMatchObject({ costUsd: 1.5, inputTokens: 150, outputTokens: 30 })
   })
 
   it('counts the tokens of an unpriced request but leaves the cost of that run unmeasured', () => {
@@ -41,7 +43,7 @@ describe('attributing gateway requests to runs', () => {
       request(2, null),
       request(3, 0.5, { session: 's2' }),
     ])
-    expect(measured.get(1)).toEqual({ costUsd: null, inputTokens: 200, outputTokens: 40 })
+    expect(measured.get(1)).toMatchObject({ costUsd: null, inputTokens: 200, outputTokens: 40 })
     expect(measured.get(2)?.costUsd).toBe(0.5)
   })
 
@@ -55,7 +57,7 @@ describe('attributing gateway requests to runs', () => {
       request(99, 0.4, { session: null, run: '7' }),
       request(99, 0.1, { session: null, run: '8' }),
     ])
-    expect(measured.get(7)).toEqual({ costUsd: 0.4, inputTokens: 100, outputTokens: 20 })
+    expect(measured.get(7)).toMatchObject({ costUsd: 0.4, inputTokens: 100, outputTokens: 20 })
     expect(measured.has(1)).toBe(false)
   })
 })
@@ -74,5 +76,54 @@ describe('cost outside runs', () => {
       ],
     )
     expect(Object.fromEntries(days)).toEqual({ '2026-11-20': 0.75, '2026-11-21': 0.125 })
+  })
+
+  it('counts a failed request in the model requests and failed count and keeps its cost', () => {
+    const measured = attribute([session(1, 's1', 0, 10)], [
+      request(1, 0.5),
+      request(2, 0.25, { failed: true }),
+      request(3, null, { failed: true }),
+    ])
+    expect(measured.get(1)).toMatchObject({ costUsd: 0.75 })
+    expect(measured.get(1)?.models).toEqual([
+      {
+        model: 'claude-sonnet-5-5',
+        connection: null,
+        requests: 3,
+        failed: 2,
+        costUsd: 0.75,
+        inputTokens: 300,
+        outputTokens: 60,
+      },
+    ])
+  })
+
+  it('splits the model rows of a run so they add up to the run cost, per model and connection', () => {
+    const runs = [session(1, 's1', 0, 20), session(2, 's1', 10, 30)]
+    const measured = attribute(runs, [
+      request(5, 1, { model: 'ws-alpha/openrouter/qwen3-coder' }),
+      request(15, 1),
+      request(16, 2, { model: 'sub/claude-opus-5-5' }),
+    ])
+    for (const id of [1, 2]) {
+      const found = measured.get(id)
+      const sum = found?.models.reduce((total, row) => total + (row.costUsd ?? 0), 0)
+      expect(sum).toBeCloseTo(found?.costUsd ?? -1)
+    }
+    expect(measured.get(1)?.models.map((row) => [row.connection, row.model])).toEqual([
+      ['openrouter', 'qwen3-coder'],
+      [null, 'claude-sonnet-5-5'],
+      [null, 'claude-opus-5-5'],
+    ])
+  })
+
+  it('marks the model of an unpriced request as unpriced, never as zero', () => {
+    const measured = attribute([session(1, 's1', 0, 10)], [
+      request(1, 0.5),
+      request(2, null, { model: 'greenpt-large' }),
+    ])
+    expect(measured.get(1)?.costUsd).toBeNull()
+    expect(measured.get(1)?.models.find((row) => row.model === 'greenpt-large')?.costUsd).toBeNull()
+    expect(measured.get(1)?.models.find((row) => row.model === 'claude-sonnet-5-5')?.costUsd).toBe(0.5)
   })
 })

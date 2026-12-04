@@ -170,6 +170,7 @@ export const PURGE_ORDER: { table: string; where: (ws: number) => ReturnType<typ
     'conversation_files',
     'conversation_messages',
     'conversations',
+    'run_model_cost',
     'stage_runs',
     'memory_document_versions',
     'retro_messages',

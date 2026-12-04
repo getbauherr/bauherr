@@ -12,6 +12,7 @@ import { live, purgeDueWorkspaces } from '../lib/workspace-delete'
 import { engineDeps } from './engine-deps'
 import { afterSync, intakeSweepTask } from './intake'
 import { measureCostTask } from './measure-cost'
+import { pruneRequestLogsTask } from './prune-request-logs'
 import { runAgentTask } from './runner'
 
 export const STALE_JOB_MS = 60 * 60_000
@@ -133,4 +134,5 @@ export const TASKS = [
   advanceReleasesTask(scheduled('0 * * * * *')),
   runAgentTask(),
   measureCostTask,
+  pruneRequestLogsTask,
 ]
