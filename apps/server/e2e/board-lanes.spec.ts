@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { pickUp } from './sort'
 import { email } from './user'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
@@ -25,39 +24,34 @@ const card = (page: Page, title: string) =>
 const grip = (page: Page, title: string) =>
   card(page, title).getByRole('button', { name: new RegExp(`^Drag #\\d+ ${title}$`) })
 
-const dropColumn = (page: Page, stage: string) => page.locator(`[data-drop-lane="${stage}"]`)
+const emptyLane = (page: Page, stage: string) => page.locator(`[data-empty-lane="${stage}"]`)
 
-test('lanes without cards are chips above the board, not columns', async ({ page }) => {
+test('every stage is a column in lifecycle order, empty ones too', async ({ page }) => {
   await enter(page)
   const board = page.getByRole('region', { name: 'Factory board' })
-  await expect(board.getByRole('heading', { level: 2 })).toHaveText([/^Brief/, /^Build/])
-  const chips = board.getByRole('list', { name: 'Empty stages' }).getByRole('listitem')
-  await expect(chips).toHaveText([/^Intake\s*0$/, /^Verify\s*0$/, /^Ship\s*0$/, /^Done\s*0 this week$/])
-  await expect(dropColumn(page, 'intake')).toHaveCount(0)
+  await expect(board.getByRole('heading', { level: 2 })).toHaveText([
+    /^Intake\s*0$/,
+    /^Brief/,
+    /^Build/,
+    /^Verify\s*0$/,
+    /^Ship\s*0$/,
+    /^Done\s*0 this week$/,
+  ])
+  for (const stage of ['intake', 'verify', 'ship', 'done']) await expect(emptyLane(page, stage)).toBeVisible()
 })
 
-test('dragging a card turns every empty lane into a drop column that keeps the card in its stage', async ({ page }) => {
+test('a card dropped on an empty lane stays in its stage and the lanes do not move', async ({ page }) => {
   await enter(page)
+  const before = (await emptyLane(page, 'verify').boundingBox())!
   await grip(page, BRIEF_TITLE).hover()
   await page.mouse.down()
   const from = (await grip(page, BRIEF_TITLE).boundingBox())!
   await page.mouse.move(from.x + from.width / 2, from.y + 40, { steps: 4 })
-  for (const stage of ['intake', 'verify', 'ship', 'done']) await expect(dropColumn(page, stage)).toBeVisible()
-  const target = (await dropColumn(page, 'verify').boundingBox())!
-  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 })
-  await expect(dropColumn(page, 'verify')).toHaveClass(/border-primary/)
+  expect(await emptyLane(page, 'verify').boundingBox()).toEqual(before)
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2, { steps: 12 })
   await page.mouse.up()
   await expect(page.getByText('A card stays in its stage', { exact: false }).first()).toBeVisible()
-  await expect(dropColumn(page, 'verify')).toHaveCount(0)
   await expect(page.getByRole('region', { name: /^Brief/ }).getByRole('link', { name: BRIEF_TITLE })).toBeVisible()
-})
-
-test('picking a card up with the keyboard shows the empty lanes and Escape hides them', async ({ page }) => {
-  await enter(page)
-  await pickUp(page, grip(page, BRIEF_TITLE))
-  await expect(dropColumn(page, 'intake')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(dropColumn(page, 'intake')).toHaveCount(0)
 })
 
 test('the Filter popover filters and its chip removes the filter', async ({ page }) => {

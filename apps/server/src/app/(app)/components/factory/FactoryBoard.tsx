@@ -4,7 +4,6 @@ import { laneCursor } from '../../../../core/views/board'
 import { blockingFirst, rolesOf, type BoardView } from '../../lib/board-relations'
 import { LANE_PAGE, STAGE_NAMES, type Show } from '../../lib/factory'
 import { BoardDndProvider } from './board-dnd'
-import { EmptyChips } from './EmptyChips'
 import { EmptyLane } from './EmptyLane'
 import { countLabel, countOf } from './lane-count'
 import { ParentBands } from './ParentBands'
@@ -50,16 +49,8 @@ function FlatLanes({ lanes, stats, show, view, product }: Flat) {
     const count = countOf({ stat, cards, held, parked, total })
     return { stat, cards, held, parked, total, count }
   })
-  const empty = entries
-    .filter((entry) => entry.count === 0)
-    .map(({ stat, count }) => ({
-      stage: stat.stage,
-      name: STAGE_NAMES[stat.stage],
-      count: countLabel(stat.stage, count),
-    }))
   return (
     <BoardDndProvider>
-      <EmptyChips chips={empty} />
       <div className={LANES}>
         {entries.map(({ stat, cards, held, parked, total, count }) =>
           count === 0 ? (
