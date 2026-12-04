@@ -111,7 +111,7 @@ jobs:
           docker load -i "$RUNNER_TEMP/image.tar"
           docker run --rm --entrypoint sh ghcr.io/getbauherr/bauherr:dev -c '
             cd /repo/packages/runner || exit 1
-            bun test ./test/ > /tmp/runner-tests.log 2>            bun test --parallel ./test/ > /tmp/runner-tests.log 2>&11
+            bun test ./test/ > /tmp/runner-tests.log 2>&1
             status=$?
             cat /tmp/runner-tests.log
             skipped=$(grep "^(skip)" /tmp/runner-tests.log | grep -vc "without root there is no identity to drop to")
