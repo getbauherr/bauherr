@@ -1,5 +1,7 @@
 import type { Payload } from 'payload'
 import { holdForRecordError, holdOfRecord } from './forge/limits'
+import type { BranchUpdate } from './forge/branch-update'
+import { isFixableRefusal } from './forge/merge-refusal'
 import { MergePending } from './forge/merge-pending'
 import { stackBaseOf, stackedOnRecord } from './forge/stack'
 import { mirrorItem, runEffects, type ForgePort } from './effects'
@@ -72,19 +74,27 @@ const project = async (ctx: Ctx, waitingOn: WaitingOn, card: Raised | null, stag
   await setCard(ctx.deps.payload, ctx.stored.id, raised(ctx, card, ctx.seq))
 }
 
-const bringUp = async (ctx: Ctx, retarget: boolean): Promise<'ready' | 'restart'> => {
+type Change = Exclude<BranchUpdate, { kind: 'current' }>
+
+const changeOf = (update: BranchUpdate | null, patchSha: string, moved: boolean): Change | null => {
+  if (update?.kind !== 'current') return update
+  return moved && update.headSha !== patchSha ? { kind: 'updated', headSha: update.headSha } : null
+}
+
+const bringUp = async (ctx: Ctx, retarget: boolean, moved = false): Promise<'ready' | 'restart'> => {
   const { forge } = ctx.deps
   const patch = ctx.state.patch
   if (forge === undefined || patch === null || ctx.state.adopted) return 'ready'
   const itemId = await mirrorItem(ctx.deps.payload, ctx.stored, 'pr', patch.pr)
   if (itemId === null) return 'ready'
   const update = await forge.updatePullRequestBranch({ recordId: ctx.stored.id, itemId }, retarget).catch(() => null)
-  if (update === null || update.kind === 'current') return 'ready'
-  if (update.kind === 'updated') {
-    await append(ctx, { type: 'pull.updated', data: { patchId: patch.id, headSha: update.headSha } })
+  const change = changeOf(update, patch.headSha, moved)
+  if (change === null) return 'ready'
+  if (change.kind === 'updated') {
+    await append(ctx, { type: 'pull.updated', data: { patchId: patch.id, headSha: change.headSha } })
     return 'restart'
   }
-  await append(ctx, { type: 'pull.conflicted', data: { patchId: patch.id, base: update.base } })
+  await append(ctx, { type: 'pull.conflicted', data: { patchId: patch.id, base: change.base } })
   await runEffects(ctx.deps, ctx.stored.id, [{ kind: 'status' }])
   return 'restart'
 }
@@ -143,15 +153,16 @@ const cardStep = async (step: Extract<Step, { kind: 'card' }>, ctx: Ctx): Promis
   return 'stop'
 }
 
-const mergeFailure = async (ctx: Ctx, error: unknown): Promise<AppEvent | MergePending> => {
+const mergeFailure = async (ctx: Ctx, error: unknown): Promise<AppEvent | MergePending | null> => {
   if (error instanceof MergePending) return error
+  if (isFixableRefusal(error) && (await bringUp(ctx, false, true)) === 'restart') return null
   const held = await holdForRecordError(ctx.deps.payload, ctx.stored.id, error, ctx.deps.now)
   if (held) return new MergePending(held.message)
   const reason = error instanceof Error && error.message.trim() !== '' ? error.message : 'merge failed'
   return { type: 'run.failed', data: { stage: 'ship', runId: 'merge', reason } }
 }
 
-const attemptMerge = async (ctx: Ctx): Promise<AppEvent | MergePending> => {
+const attemptMerge = async (ctx: Ctx): Promise<AppEvent | MergePending | null> => {
   const pr = ctx.state.patch?.pr
   const headSha = ctx.state.verdict?.headSha
   if (pr === undefined || headSha === undefined) return mergeFailure(ctx, new Error('no verified patch to merge'))
@@ -181,7 +192,7 @@ const mergeStep = async (ctx: Ctx): Promise<Outcome> => {
     return 'stop'
   }
   if (ctx.stored.parked !== null) await setParked(ctx.deps.payload, ctx.stored.id, null)
-  await append(ctx, result)
+  if (result !== null) await append(ctx, result)
   return 'repeat'
 }
 

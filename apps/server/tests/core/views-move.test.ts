@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { board } from '../../src/core/views/board'
 import { moveInStage } from '../../src/app/(app)/lib/reorder'
 import type { Engine } from './harness'

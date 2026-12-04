@@ -1,4 +1,4 @@
-import type { RetroModel } from '../../../core/retro/model'
+import { ModelNotConnected, type RetroModel } from '../../../core/retro/model'
 
 type Facts = {
   brief: { criteria: { id: string; text: string }[]; plan: unknown[]; mockup?: string }
@@ -10,6 +10,7 @@ const MANUAL = { kind: 'manual', how: 'Try a bad file' }
 const FACTS = 'Ticket facts:\n'
 const GRILL = 'Where should the export file live'
 const FAIL_ONCE = /FAIL_ONCE/
+const NOT_CONNECTED = /NOT_CONNECTED/
 const failed = new Set<string>()
 
 const factsOf = (system: string): Facts => JSON.parse(system.slice(system.indexOf(FACTS) + FACTS.length)) as Facts
@@ -69,6 +70,7 @@ const answerReply = (facts: Facts, said: string) => {
 
 export const fakeRefineModel: RetroModel = (_workspace, system, turns) => {
   const said = turns.at(-1)?.content ?? ''
+  if (NOT_CONNECTED.test(said)) return Promise.reject(new ModelNotConnected('The model gateway is not set up.'))
   if (FAIL_ONCE.test(said) && !failed.has(said)) {
     failed.add(said)
     return Promise.reject(new Error('The fake model is broken.'))

@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { z } from 'zod'
 import { ProofRefused, RunNotClaimed, RunNotFound, WrongLeaseToken } from '../../src/core/run/errors'
 import { RECORD_IMAGE_MAX, RUN_IMAGE_MAX } from '../../src/core/attachments/image'

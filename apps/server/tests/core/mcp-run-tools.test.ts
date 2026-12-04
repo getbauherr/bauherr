@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { z } from 'zod'
 import { readEvents, readRecord } from '../../src/core/record/store'
 import { ProofRefused, RunNotClaimed } from '../../src/core/run/errors'

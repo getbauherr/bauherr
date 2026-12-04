@@ -1,5 +1,5 @@
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it } from 'bun:test'
 import { personOf } from './helpers/person'
 import { createTestDb, type TestDb } from './helpers/test-db'
 

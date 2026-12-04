@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import {
   INBOX_PAGE,
   mergeRows,
@@ -35,6 +35,10 @@ const card = (
   closedAs: null,
   criteria: null,
   adopted: null,
+  noSession: null,
+  progress: null,
+  silentMinutes: null,
+  backFrom: null,
   relations: null,
 })
 
@@ -44,6 +48,8 @@ describe('inbox rows', () => {
     expect(waitsOf(card(1, 'result'))).toBe('Result')
     expect(waitsOf(card(1, 'question', 'verify-rounds'))).toBe('Question')
     expect(waitsOf(card(1, 'question', 'failed-runs'))).toBe('Failed')
+    const noSession = { role: 'reviewer', since: '2026-11-27T10:00:00.000Z' }
+    expect(waitsOf({ ...card(1, null), noSession })).toBe('Session')
   })
 
   it('link to the ticket and carry its number, Product and age', () => {
@@ -53,6 +59,7 @@ describe('inbox rows', () => {
       title: 'Ticket 7',
       product: 'App',
       waits: 'Result',
+      sentence: null,
       since: '2026-11-27T10:00:00.000Z',
       href: '/tickets/7',
     })
@@ -75,7 +82,7 @@ describe('inbox rows', () => {
 })
 
 describe('inbox paging', () => {
-  const cursor = { updatedAt: '2026-11-27T10:00:00.000Z', id: 1 }
+  const cursor = { updatedAt: '2026-11-27T10:00:00.000Z', id: 1, blocked: false }
   const chunk = (count: number): InboxChunk => ({
     cards: Array.from({ length: count }, (_, i) => card(i + 1)),
     total: count + 10,

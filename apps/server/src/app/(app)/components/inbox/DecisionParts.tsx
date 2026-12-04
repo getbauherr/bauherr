@@ -69,13 +69,13 @@ export function OpenAnswers({ answers, chosen, onChange }: AnswersProps) {
   )
 }
 
-type NoteProps = { spec: NoteSpec; value: string; onChange: (value: string) => void }
+type NoteProps = { spec: NoteSpec; value: string; focus: boolean; onChange: (value: string) => void }
 
-export function NoteField({ spec, value, onChange }: NoteProps) {
+export function NoteField({ spec, value, focus, onChange }: NoteProps) {
   return (
     <div className="grid gap-1">
       <Textarea
-        autoFocus
+        autoFocus={focus}
         aria-label={spec.say}
         value={value}
         placeholder={`${spec.say}. ${spec.prompt}`}

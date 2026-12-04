@@ -151,7 +151,9 @@ Start Claude Code and say:
 Connect to the factory as builder and work until told to stop.
 ```
 
-The session calls `connect` with a role (builder, reviewer or verifier), then loops on `next_work`. It shows as working, idle or offline. Agent keys cannot decide a card. The tools are `connect`, `next_work`, `heartbeat`, `search`, `attach_proof`, `fetch_file`, `ask`, `submit`, `release` and `decide`.
+The session calls `connect` with a role (builder, reviewer or verifier), then loops on `next_work`. It shows as working, idle or offline. Agent keys cannot decide a card. `connect` takes the model the session runs on. The tools are `connect`, `next_work`, `heartbeat`, `search`, `attach_proof`, `fetch_file`, `ask`, `submit`, `release` and `decide`. `ask` takes a question with 2 to 4 plain options (notes to the agent; options that promise a factory action such as waive, drop, accept or pass are refused) and an optional `suggestion` `{choice, criteria?}` with `choice` `drop-criteria` (needs `criteria` ids), `accept-anyway` or `back-to-brief`: the card shows it as the recommended option, prefilled, and one click runs it through `decide`. A suggestion the ticket's stage does not allow is refused with the same rules as `decide`.
+
+`heartbeat` takes `step` (a sentence, or `{text, kind, planStep?, output?, status?, files?}` with `kind` thinking, read, edit, command, test, error, question, steer or note; `output` keeps its last 4 KB) and `criteria` (`[{id, status}]`, `met` or `open`: the builder's own check, which the verifier confirms later). The ticket shows the typed steps as the run timeline, `planStep` as the plan's "N of M" and `criteria` as ticked boxes.
 
 To work several tickets from one session, connect with a capacity of 1 to 4. For each run the session starts one subagent from `pack/agents/bauherr-builder.md` on the tier the context pack names, in its own worktree. A run that stops heartbeating is requeued.
 

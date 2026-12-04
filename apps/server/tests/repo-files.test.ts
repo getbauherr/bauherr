@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { LIB_ALLOWLIST } from '../../../eslint.config.mjs'
 import { repoRoot } from './helpers/comments'
 

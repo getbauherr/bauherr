@@ -1,6 +1,6 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'bun:test'
 import { DISCLOSURE } from '../../src/core/forge/disclosure'
 import { createWriter } from '../../src/core/forge/writer'
 import { createConversation, storeFile } from '../../src/core/conversations/store'

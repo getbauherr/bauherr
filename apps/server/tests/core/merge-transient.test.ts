@@ -1,6 +1,6 @@
 import { FakeBackend, GithubError } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { advance } from '../../src/core/engine'
 import { createWriter } from '../../src/core/forge/writer'
 import { CAPS } from '../../src/core/caps'
@@ -70,7 +70,7 @@ describe('the merge when the forge answers with a transient error', () => {
     const s = await setup()
     await s.verified(s.pull.number, s.headSha)
     const merge = s.fake.forge.mergePullRequest.bind(s.fake.forge)
-    vi.spyOn(s.fake.forge, 'mergePullRequest').mockImplementationOnce(async (...args) => {
+    spyOn(s.fake.forge, 'mergePullRequest').mockImplementationOnce(async (...args) => {
       await merge(...args)
       throw new GithubError(502, 'PUT', `/repos/${s.repo}/pulls/${s.pull.number}/merge`, 'Server Error')
     })
@@ -83,7 +83,7 @@ describe('the merge when the forge answers with a transient error', () => {
   it('neither fails nor asks while the pull request is open after "Merge already in progress"', async () => {
     const s = await setup()
     await s.verified(s.pull.number, s.headSha)
-    const merge = vi.spyOn(s.fake.forge, 'mergePullRequest').mockRejectedValueOnce(
+    const merge = spyOn(s.fake.forge, 'mergePullRequest').mockRejectedValueOnce(
       new GithubError(405, 'PUT', `/repos/${s.repo}/pulls/${s.pull.number}/merge`, MERGE_IN_PROGRESS),
     )
     await advance(s.record.id, s.deps)
@@ -99,7 +99,7 @@ describe('the merge when the forge answers with a transient error', () => {
   it.each([422, 404])('keeps a %i as a failed ship run', async (status) => {
     const s = await setup()
     await s.verified(s.pull.number, s.headSha)
-    vi.spyOn(s.fake.forge, 'mergePullRequest').mockRejectedValueOnce(
+    spyOn(s.fake.forge, 'mergePullRequest').mockRejectedValueOnce(
       new GithubError(status, 'PUT', `/repos/${s.repo}/pulls/${s.pull.number}/merge`, 'nope'),
     )
     await advance(s.record.id, s.deps)

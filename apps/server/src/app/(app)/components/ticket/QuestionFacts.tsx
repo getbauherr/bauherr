@@ -43,6 +43,18 @@ function DeployChecks({ view, card }: Props) {
   )
 }
 
+function PullLink({ view, card }: Props) {
+  const merge = card.reason === 'failed-runs' && view.failures.at(-1)?.runId === 'merge'
+  if (!merge || view.pullRequest === null) return null
+  return (
+    <p className="m-0">
+      <a href={view.pullRequest.url} target="_blank" rel="noreferrer" className="underline">
+        {`Open pull request #${view.pullRequest.number} at the forge`}
+      </a>
+    </p>
+  )
+}
+
 export function QuestionFacts({ view, card }: Props) {
   return (
     <div className="grid gap-4 empty:hidden p-4">
@@ -50,6 +62,7 @@ export function QuestionFacts({ view, card }: Props) {
       <Facts view={view} card={card} />
       {view.positions && <Positions view={view} positions={view.positions} />}
       <DeployChecks view={view} card={card} />
+      <PullLink view={view} card={card} />
     </div>
   )
 }

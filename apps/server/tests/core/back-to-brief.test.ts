@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { AGENT_ASK, BACK_TO_BRIEF, DECISIONS } from '../../src/core/decisions'
 import type { AppEvent } from '../../src/core/events'
 import { canGoBack, fold, next, type Step } from '../../src/core/lifecycle'
@@ -106,11 +106,12 @@ describe('where the way back is offered', () => {
     expect(canGoBack(fold(inVerify))).toBe(true)
   })
 
-  it('is a fixed action of the agent card and the working ticket, not of the factory cards', () => {
+  it('is a fixed action of the agent card, the stopped run and the working ticket, not of the factory cards', () => {
     const fixed = [BACK_TO_BRIEF, 'own-answer', 'drop-criteria', 'accept-anyway']
     expect(Object.keys(DECISIONS[AGENT_ASK] ?? {})).toEqual(fixed)
     expect(Object.keys(DECISIONS.working ?? {})).toEqual([BACK_TO_BRIEF])
-    const factory = Object.entries(DECISIONS).filter(([ask]) => ask !== AGENT_ASK && ask !== 'working')
+    const fixedAsks = [AGENT_ASK, 'question:stopped', 'working']
+    const factory = Object.entries(DECISIONS).filter(([ask]) => !fixedAsks.includes(ask))
     expect(factory.filter(([, choices]) => BACK_TO_BRIEF in choices)).toEqual([])
   })
 })

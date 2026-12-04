@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { decisionOf } from '../../src/app/(app)/lib/inbox-decision'
 import { threadOf } from '../../src/app/(app)/lib/inbox-thread'
 import { cardOf, need, criterion, refsOf, source, sourceOf } from '../helpers/ticket-source'
@@ -36,6 +36,18 @@ describe('thread of a ticket', () => {
     expect(thread.messages.at(-1)?.id).toBe(`ask-${thread.decision?.key}`)
   })
 
+  it('keeps the card where it was asked and puts later messages after it', () => {
+    const asked = { ...event(1, 'factory', 'Brief ready'), at: '2026-11-27T10:00:00.000Z' }
+    const steer = [
+      { id: 1, role: 'user' as const, text: 'Before', createdAt: '2026-11-27T09:00:00.000Z', files: [] },
+      { id: 2, role: 'user' as const, text: 'After', createdAt: '2026-11-27T11:00:00.000Z', files: [] },
+      { id: 3, role: 'assistant' as const, text: 'Reply', createdAt: '2026-11-27T11:00:01.000Z', files: [] },
+    ]
+    const source = sourceOf(cardOf('brief', 'one-way-door', [], 1), { events: [asked] })
+    const thread = threadOf(source, refsOf(), steer, 'brief')
+    expect(thread.messages.map((m) => m.id)).toEqual(['steer-1', `ask-${thread.decision?.key}`, 'steer-2', 'steer-3'])
+  })
+
   it('suggests a question for a card and none beside a Brief, whose chat asks its own', () => {
     expect(threadOf(sourceOf(brief), refsOf(), [], 'brief').suggestions).toEqual([])
     const card = cardOf('result', 'ready', ['accept', 'send-back'])
@@ -71,7 +83,7 @@ describe('thread of a ticket', () => {
 
   it('offers no Retry on a failed refinement once the ticket is closed', () => {
     const from = { kind: 'answer' as const, ref: 'c6', text: 'Yes: required', decisionId: 'd3' }
-    const failed = [{ id: 9, at: '2026-12-02T15:03:52Z', from, reason: 'no gateway' }]
+    const failed = [{ id: 9, at: '2026-12-02T15:03:52Z', from, reason: 'no gateway', unreachable: false }]
     const refinement = { turns: [], failed, topics: null, marks: [], changes: [], pins: [] }
     const view = sourceOf(null, { refinement, closedAs: 'discarded' })
     const [card, status] = threadOf(view, refsOf(), [], 'brief').messages

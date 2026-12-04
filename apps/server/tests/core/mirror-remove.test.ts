@@ -1,6 +1,6 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { deleteProductMirror, deleteSourceMirror } from '../../src/core/mirror/store'
 import { id, mirrorHarness, o, readerOf } from './mirror-harness'
 

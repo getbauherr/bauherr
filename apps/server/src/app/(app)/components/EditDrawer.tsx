@@ -14,7 +14,7 @@ export function EditDrawer({ children }: { children: ReactNode }) {
       <Button asChild variant="outline">
         <summary className="list-none [&::-webkit-details-marker]:hidden">Edit</summary>
       </Button>
-      <Card className="gap-4">{children}</Card>
+      <Card className="mx-4 mb-4 gap-4 px-6">{children}</Card>
     </details>
   )
 }

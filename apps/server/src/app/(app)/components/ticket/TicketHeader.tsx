@@ -1,39 +1,17 @@
 import { ArrowUpRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { STAGES, type Stage } from '../../../../core/events'
+import type { Stage } from '../../../../core/events'
+import { isLive } from '../../../../core/views/run-feed'
 import type { TicketRelations } from '../../../../core/views/ticket-relations'
 import type { TicketView } from '../../../../core/views/ticket'
-import { STAGE_NAMES } from '../../lib/factory'
-import { adoptedLine } from '../../lib/ticket'
+import { ROLE_WORDS, adoptedLine, clock } from '../../lib/ticket'
+import { stageHref, stepsOf } from '../../lib/stage'
 import { BlockedChip } from './BlockedChip'
 import { StatusChip } from '../StatusChip'
-import { TicketRef } from '../TicketRef'
-
-const STEP = ['text-ok', 'font-medium text-foreground', undefined]
-
-const PATH: Stage[] = STAGES.filter((stage) => stage !== 'done')
-
-const ADOPTED_PATH: Stage[] = PATH.filter((stage) => stage !== 'intake' && stage !== 'build')
-
-function StagePath({ stage, steps }: { stage: Stage; steps: Stage[] }) {
-  const at = stage === 'done' ? steps.length : steps.indexOf(stage)
-  return (
-    <nav aria-label="Stage path">
-      <ol className="small m-0 flex list-none flex-wrap items-center gap-2 p-0 text-muted-foreground">
-        {steps.map((entry, index) => (
-          <li key={entry} aria-current={index === at ? 'step' : undefined} className="flex items-center gap-2">
-            {index > 0 && <span aria-hidden>›</span>}
-            <span className={STEP[Math.sign(index - at) + 1]}>
-              {index < at ? `✓ ${STAGE_NAMES[entry]}` : STAGE_NAMES[entry]}
-              {index < at && <span className="sr-only"> (done)</span>}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </nav>
-  )
-}
+import { BackToBrief } from '../stage/BackToBrief'
+import { StopRun } from '../stage/StopRun'
+import { Ticking } from '../stage/Ticking'
+import { StageStepper } from './StageStepper'
 
 const FORGE = 'small text-primary inline-flex items-center gap-1 hover:underline'
 
@@ -58,26 +36,65 @@ function ForgeLinks({ view }: { view: TicketView }) {
   )
 }
 
-type Props = { view: TicketView; relations: TicketRelations | null; waits: boolean; drop?: ReactNode }
+type Props = {
+  view: TicketView
+  relations: TicketRelations | null
+  waits: Stage | null
+  selected: Stage
+  now: string
+  may: boolean
+  drop?: ReactNode
+}
 
-export function TicketHeader({ view, relations, waits, drop }: Props) {
+function RunMeta({ view, now }: { view: TicketView; now: string }) {
+  const run = view.runs.findLast(isLive)
+  if (!run) return null
+  const role = (ROLE_WORDS[run.role] ?? run.role).toLowerCase()
+  const parts = [role, ...(run.model ? [run.model] : [])]
+  const state =
+    run.status === 'claimed' && run.startedAt ? (
+      <>
+        started {clock(run.startedAt)} · <Ticking since={run.beatAt} now={now} />
+      </>
+    ) : (
+      <>queued {clock(run.beatAt)}</>
+    )
   return (
-    <div className="bg-background sticky top-0 z-20 grid gap-3 pb-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <Link href="/" className="text-primary hover:underline">Factory</Link>
-          <TicketRef recordId={view.recordId} number={view.number} />
-          <h1 className="title">{view.title}</h1>
-          {!waits && <StatusChip status={view.status} closedAs={view.closedAs} />}
-          {relations && <BlockedChip blockers={relations.groups['blocked-by']} />}
-          {view.adopted && <span className="small text-muted-foreground">{adoptedLine(view.adopted)}</span>}
+    <span className="small text-muted-foreground">
+      {parts.join(' · ')} · {state}
+    </span>
+  )
+}
+
+export function TicketHeader({ view, relations, waits, selected, now, may, drop }: Props) {
+  const live = view.runs.some(isLive)
+  return (
+    <div className="bg-background sticky top-(--hold-bar,0px) z-20 grid gap-3 pb-2">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <div className="grid min-w-0 gap-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <h1 className="title">{view.title}</h1>
+            {waits === null && <StatusChip status={view.status} closedAs={view.closedAs} noSession={view.noSession} />}
+            {relations && <BlockedChip blockers={relations.groups['blocked-by']} />}
+            {view.adopted && <span className="small text-muted-foreground">{adoptedLine(view.adopted)}</span>}
+          </div>
+          <RunMeta view={view} now={now} />
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <ForgeLinks view={view} />
+          {may && view.canGoBack && view.card === null && <BackToBrief recordId={view.recordId} />}
+          {may && live && <StopRun recordId={view.recordId} />}
           {drop}
         </div>
       </div>
-      {view.closedAs === null && <StagePath stage={view.stage} steps={view.adopted ? ADOPTED_PATH : PATH} />}
+      {view.closedAs === null && (
+        <StageStepper
+          stage={view.stage}
+          steps={stepsOf(view)}
+          working={live}
+          links={{ href: (stage) => stageHref(view.recordId, stage), selected, waits }}
+        />
+      )}
     </div>
   )
 }

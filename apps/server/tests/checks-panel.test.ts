@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { ChecksPanel } from '../src/app/(app)/components/ticket/ChecksPanel'
 import type { CheckView } from '../src/core/views/ticket-parts'
 

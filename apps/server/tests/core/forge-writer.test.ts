@@ -1,6 +1,6 @@
 import { FakeBackend } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { DISCLOSURE, disclosed } from '../../src/core/forge/disclosure'
 import { ProductObserving, WrongItemKind } from '../../src/core/forge/errors'
 import { createWriter } from '../../src/core/forge/writer'
@@ -25,7 +25,7 @@ const setup = async () => {
     source: { forge: 'github', repo, number: issue.number, reporter: 'jo', external: false, backlog: false },
     type: 'bug',
   })
-  const backend = vi.fn(async () => fake)
+  const backend = mock(async () => fake)
   const now = () => new Date('2026-11-19T12:00:00Z')
   const writer = createWriter(h.payload(), { backend, now })
   const target = (kind: 'issue' | 'pr') => ({ recordId: record.id, itemId: pick(kind) })
@@ -125,6 +125,16 @@ describe('mergePullRequest and closeIssue', () => {
     expect((await h.items(s.repo)).find((r) => r.kind === 'pr')?.state).toBe('merged')
   })
 
+  it('marks a draft pull request ready before it merges', async () => {
+    const s = await setup()
+    const pull = (await s.fake.forge.listPullRequests(s.repo, 'open'))[0]
+    if (!pull) throw new Error('no pull request')
+    pull.draft = true
+    await s.writer.mergePullRequest(s.target('pr'), s.sha)
+    const merged = await s.fake.forge.getPullRequest(s.repo, pull.number)
+    expect([merged.state, merged.draft]).toEqual(['merged', false])
+  })
+
   it('closes the issue and records it in the mirror', async () => {
     const s = await setup()
     await s.writer.closeIssue(s.target('issue'), 'not_planned')
@@ -163,7 +173,7 @@ describe('openIssue', () => {
   it('opens one issue with the disclosure line on top and the reference at the end, and mirrors it', async () => {
     const s = await setup()
     const before = (await issuesOf(s)).length
-    const list = vi.spyOn(s.fake.tickets(s.repo), 'list')
+    const list = spyOn(s.fake.tickets(s.repo), 'list')
     const issue = await s.writer.openIssue(at(), issueInput)
     expect(list).not.toHaveBeenCalled()
     expect(issue.title).toBe('Prevent by a check: x')
@@ -181,7 +191,7 @@ describe('openIssue', () => {
     })
     await h.sync({ [s.repo]: readerOf(s.fake) })
     const before = (await issuesOf(s)).length
-    const list = vi.spyOn(s.fake.tickets(s.repo), 'list')
+    const list = spyOn(s.fake.tickets(s.repo), 'list')
     const found = await s.writer.openIssue(at(), issueInput)
     await s.writer.openIssue(at(), issueInput)
     expect(list).not.toHaveBeenCalled()
@@ -221,8 +231,8 @@ describe('a failed call', () => {
   it('leaves forge.write.failed with the reason and rethrows', async () => {
     const s = await setup()
     const tickets = s.fake.tickets(s.repo)
-    vi.spyOn(tickets, 'addLabels').mockRejectedValue(new Error('forge said no'))
-    vi.spyOn(s.fake, 'tickets').mockReturnValue(tickets)
+    spyOn(tickets, 'addLabels').mockRejectedValue(new Error('forge said no'))
+    spyOn(s.fake, 'tickets').mockReturnValue(tickets)
     await expect(s.writer.setStageLabel(s.target('issue'), 'brief')).rejects.toThrow('forge said no')
     const failed = (await readEvents(h.payload(), s.record.id)).find((e) => e.type === 'forge.write.failed')
     if (failed?.type !== 'forge.write.failed') throw new Error('no failed event')

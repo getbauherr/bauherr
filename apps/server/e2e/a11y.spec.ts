@@ -84,9 +84,9 @@ const insightsTicket = async (page: Page) => {
 const withHoldStrip = (url: string) => async (page: Page) => {
   await inFactory(url)(page)
   await page.goto(url)
-  const strip = page.getByRole('region', { name: 'Holding up work' })
-  await expect(strip).toContainText('session is connected')
-  await expect(strip.getByRole('link', { name: 'Connect a session' }).first()).toBeVisible()
+  const bar = page.getByRole('region', { name: 'No session connected' })
+  await expect(bar).toContainText('is connected')
+  await expect(bar.getByRole('link', { name: 'First time? Set up the connection' }).first()).toBeVisible()
   return url
 }
 
@@ -106,13 +106,6 @@ const inTickets =
     const href = await ticketHref(page, new RegExp(title))
     return `${href}${query}`
   }
-
-const runOf = (title: string) => async (page: Page) => {
-  await page.goto(await inTickets(title, '?tab=activity')(page))
-  const href = await page.locator('main a[href^="/runs/"]').last().getAttribute('href')
-  expect(href, 'a run link on the ticket').toBeTruthy()
-  return href!
-}
 
 const signedOut: Record<string, string> = {
   '/login': '/login',
@@ -154,6 +147,10 @@ const routes: Record<string, Target | Record<string, Target>> = {
     'Brief tab': inTickets('Result to read', '?tab=brief'),
     'Result tab': inTickets('Result to read', '?tab=result'),
     'Activity tab': inTickets('Result to read', '?tab=activity'),
+    'Build stage with the run timeline': inTickets('Build with reported steps', '?stage=build'),
+    'Build stage, queued': inTickets('Build waiting for an agent', '?stage=build'),
+    'Build stage, failed': inTickets('Build that failed', '?stage=build'),
+    'Ship stage': inTickets('Result to read', '?stage=ship'),
     'question card': inTickets('Question to read'),
     'build in progress with the way back': inTickets('Build with reported steps', '?tab=activity'),
     'deploy that did not finish': inTickets('Deploy that did not finish'),
@@ -162,12 +159,6 @@ const routes: Record<string, Target | Record<string, Target>> = {
     'adopted, waiting on the author': inTickets('Adopted pull request waiting on its author', '?tab=activity'),
     'adopted, Result card': inTickets('Adopted pull request with a result'),
     'time and cost': insightsTicket,
-  },
-  '/runs/[id]': {
-    claimed: runOf('Build with reported steps'),
-    queued: runOf('Build waiting for an agent'),
-    failed: runOf('Build that failed'),
-    'claimed, no step': runOf('Build that has not reported'),
   },
   '/settings': '/settings',
   '/settings/api-key': '/settings/api-key',

@@ -2,13 +2,9 @@ import type { Criterion, Finding, TicketRecord } from '../../../core/record/sche
 import type { TicketView } from '../../../core/views/ticket'
 import type { StatusWord } from './status-words'
 
-export const TABS = ['brief', 'result', 'activity'] as const
-export type Tab = (typeof TABS)[number]
-export type ChatTab = Exclude<Tab, 'activity'>
+export type ChatTab = 'brief' | 'result'
 
-export const TAB_LABELS: Record<Tab, string> = { brief: 'Brief', result: 'Result', activity: 'Activity' }
-
-export const parseTab = (raw: string | undefined): Tab | null => TABS.find((tab) => tab === raw) ?? null
+export const TAB_LABELS: Record<ChatTab, string> = { brief: 'Brief', result: 'Verify' }
 
 type Placed = Pick<TicketView, 'card' | 'stage' | 'record'>
 
@@ -19,15 +15,6 @@ export const waitingTab = ({ card, stage, record }: Placed): ChatTab | null => {
   if (card.card !== 'question') return card.card
   return LATE.includes(stage) && record.result !== null ? 'result' : 'brief'
 }
-
-export const landingTab = (view: Placed): Tab => {
-  const waits = waitingTab(view)
-  if (waits !== null) return waits
-  return view.stage === 'intake' || view.stage === 'brief' || view.record.result === null ? 'brief' : 'result'
-}
-
-export const ticketHref = (recordId: number, tab: Tab | null = null): string =>
-  tab === null ? `/tickets/${recordId}` : `/tickets/${recordId}?tab=${tab}`
 
 export const VERIFY_WORDS: Record<Criterion['verify']['kind'], string> = {
   test: 'Test',

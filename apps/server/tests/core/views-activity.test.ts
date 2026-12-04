@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import type { AppEvent } from '../../src/core/events'
 import type { StoredEvent } from '../../src/core/record/store'
 import { activityOf } from '../../src/core/views/activity'

@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { agentEnv } from '../src/agent.js';
 import { cloneRepo } from '../src/clone.js';
 import {
@@ -40,18 +40,18 @@ const runAsRunUser = (cwd: string, script: string): Promise<string> =>
     child.on('exit', () => resolve(Buffer.concat(chunks).toString()));
   });
 
-await test('without root there is no identity to drop to', { skip: asRoot }, () => {
+test.skipIf(asRoot)('without root there is no identity to drop to', () => {
   assert.equal(runIdentity(tmpdir()), undefined);
   assert.equal(claimIdentity(tmpdir()), undefined);
 });
 
-await test('the dockerfile creates the run user the runner drops to', () => {
-  const dockerfile = readFileSync(new URL('../../../../Dockerfile', import.meta.url), 'utf8');
+test('the dockerfile creates the run user the runner drops to', () => {
+  const dockerfile = readFileSync(new URL('../../../Dockerfile', import.meta.url), 'utf8');
   assert.ok(dockerfile.includes(`seq 0 ${RUN_SLOTS - 1}`));
   assert.ok(dockerfile.includes(`$((${FIRST_RUN_UID}+i))`));
 });
 
-await test('every run claims its own identity and an unclaimed path is refused', { skip: !asRoot }, () => {
+test.skipIf(!asRoot)('every run claims its own identity and an unclaimed path is refused', () => {
   const roots = ['/x/a', '/x/b'];
   const ids = roots.map((r) => claimIdentity(r)!);
   try {
@@ -66,7 +66,7 @@ await test('every run claims its own identity and an unclaimed path is refused',
   releaseIdentity('/x/c');
 });
 
-await test('a spawned agent is the run user and gets only the allowlist', { skip: !asRoot }, async () => {
+test.skipIf(!asRoot)('a spawned agent is the run user and gets only the allowlist', async () => {
   const secret = mkdtempSync(join(tmpdir(), 'secret-'));
   const file = join(secret, 'payload_secret');
   writeFileSync(file, 'hunter2');
@@ -87,7 +87,7 @@ await test('a spawned agent is the run user and gets only the allowlist', { skip
   for (const name of names) assert.ok(allowed.includes(name), name);
 });
 
-await test('files the worker hands over are owned by the run user', { skip: !asRoot }, async () => {
+test.skipIf(!asRoot)('files the worker hands over are owned by the run user', async () => {
   const root = mkdtempSync(join(tmpdir(), 'hand-'));
   chmodSync(root, 0o777);
   handOver(root);
@@ -99,7 +99,7 @@ await test('files the worker hands over are owned by the run user', { skip: !asR
   assert.equal(readFileSync(join(root, '.bauherr', 'context.json'), 'utf8'), '{}\n');
 });
 
-await test('agent-written files are read without following symlinks and capped', async () => {
+test('agent-written files are read without following symlinks and capped', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'read-'));
   const folder = join(dir, '.bauherr');
   mkdirSync(folder);
@@ -117,7 +117,7 @@ await test('agent-written files are read without following symlinks and capped',
   assert.equal(await readAgentFile(join(swapped, '.bauherr', 'plain.json')), null);
 });
 
-await test('two concurrent runs cannot read or write each other', { skip: !asRoot }, async () => {
+test.skipIf(!asRoot)('two concurrent runs cannot read or write each other', async () => {
   const [a, b] = await Promise.all(['o/n', 'o/n'].map((repo) =>
     cloneRepo({ baseUrl: makeBareRepo(), repo, defaultBranch: 'main', token: 'T', branch: 'bauherr/1-r' }),
   ));
@@ -136,7 +136,7 @@ await test('two concurrent runs cannot read or write each other', { skip: !asRoo
   }
 });
 
-await test('leftover processes of a run are killed before its uid is reused', { skip: !asRoot }, async () => {
+test.skipIf(!asRoot)('leftover processes of a run are killed before its uid is reused', async () => {
   const c = await cloneRepo({ baseUrl: makeBareRepo(), repo: 'o/n', defaultBranch: 'main', token: 'T', branch: 'b' });
   try {
     const out = await runAsRunUser(c.dir, 'sleep 300 >/dev/null 2>&1 & echo $!');

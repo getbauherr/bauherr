@@ -28,8 +28,8 @@ const approved = async (page: Page, path: string) => {
   await expect(receipt).toHaveCount(0, { timeout: 20_000 })
   await expect(async () => {
     await page.goto(path)
-    const stages = page.getByRole('navigation', { name: 'Stage path' })
-    await expect(stages.locator('[aria-current="step"]')).toContainText('Build', { timeout: 2_000 })
+    const stages = page.getByRole('navigation', { name: 'Ticket stages' })
+    await expect(stages.locator('[data-current]')).toContainText('Build', { timeout: 2_000 })
   }).toPass({ timeout: 40_000 })
 }
 
@@ -50,8 +50,10 @@ test.describe('with the fake model', { tag: '@fake-forge' }, () => {
     await expect(page.locator('#ref-c4')).toContainText('A failed export tells the owner why.')
     await expect(page.locator('#ref-c4').getByText('added by your answer')).toBeVisible()
     await expect(chat.getByText('2 open topics: scope, rollout')).toBeVisible()
-    await chat.getByRole('button', { name: 'C3' }).click()
-    await expect(page.locator('#ref-c3')).toHaveAttribute('data-focused', 'true')
+    await expect(async () => {
+      await chat.getByRole('button', { name: 'C3' }).click()
+      await expect(page.locator('#ref-c3')).toHaveAttribute('data-focused', 'true', { timeout: 1_000 })
+    }).toPass({ timeout: 15_000 })
 
     await expect(chat.getByRole('heading', { name: 'Ship to everyone at once, or behind a setting?' })).toBeVisible()
     await answer(page).click()
@@ -82,11 +84,31 @@ test.describe('with the fake model', { tag: '@fake-forge' }, () => {
     await page.reload()
     await expect(chat.getByText(/The factory could not refine the Brief with your answer/)).toBeVisible()
 
-    await chat.getByRole('button', { name: 'Retry' }).click()
+    await chat.getByRole('button', { name: 'Retry' }).first().click()
     await expect(chat.getByText(`Noted: ${words}. Adjusted the Brief to match.`)).toBeVisible()
     await expect(chat.getByText(/The factory could not refine/)).toHaveCount(0)
     await chat.getByRole('button', { name: 'Approve as it is' }).click()
     await approved(page, path)
+  })
+
+  test('without a connected model the factory says so once and recommends Send back', async ({ page }) => {
+    await enter(page, 'Brief without a connected model')
+    await page.getByLabel('Your own answer text').fill('NOT_CONNECTED What is the executor step?')
+    await answer(page).click()
+    const chat = page.getByRole('complementary', { name: 'Factory chat' })
+    await expect(chat.getByText(/The factory cannot talk right now: no model is connected/)).toHaveCount(1)
+    await expect(chat.getByText(/could not refine the Brief with your answer/)).toHaveCount(0)
+    const words = 'NOT_CONNECTED What is the executor step?'
+    await expect(chat.getByText(`${words} (your question, not answered yet)`)).toBeVisible()
+    const headline = 'The factory could not work in 1 of your answers, so the Brief does not reflect it yet.'
+    await expect(chat.getByText(headline)).toBeVisible()
+    const sendBack = page.getByRole('radio', { name: /^Send back \(Recommended\)/ })
+    await expect(sendBack).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('radio', { name: /^Approve Brief \(Recommended\)/ })).toHaveCount(0)
+    const head = 'The factory could not work these answers into the Brief. Rewrite it with all of them:'
+    const note = `${head}\n- You asked, not answered yet: ${words}`
+    await expect(chat.getByLabel('Say what should change')).toHaveValue(note)
+    await expect(chat.getByRole('button', { name: 'Retry' })).toHaveCount(2)
   })
 
   test('a comment on a mockup pin reaches the factory, which answers with a new version of the mockup', async ({
@@ -131,6 +153,7 @@ test('Drop ticket discards a Brief without answering its questions', async ({ pa
   await dialog.getByRole('button', { name: 'Discard ticket' }).click()
   await expect(dialog).toHaveCount(0)
   await page.goto(`${path}?tab=activity`)
+  await page.getByText(/^Ticket history/).click()
   await expect(page.getByText('The owner discarded the ticket: Not for us')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Drop ticket' })).toHaveCount(0)
   await page.goto('/inbox')

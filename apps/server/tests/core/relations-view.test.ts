@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { relationsByRecord, type RelationEdge, type RelationItem } from '../../src/core/views/relations'
 
 const item = (id: number, over: Partial<RelationItem> = {}): [number, RelationItem] => [

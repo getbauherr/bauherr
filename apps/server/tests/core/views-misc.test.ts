@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test'
 import { advance } from '../../src/core/engine'
 import { appendEvent } from '../../src/core/record/store'
 import { RecordNotFound } from '../../src/core/record/errors'
@@ -154,7 +154,7 @@ describe('ticket', () => {
     const waiting = await view(s.names.resultCard)
     expect(waiting).toMatchObject({ status: 'result-ready', ended: null, closedAs: null, facts: null })
     expect(waiting.number).toBe(waiting.record.source.number)
-    expect(waiting.title).toBe(waiting.source?.title)
+    expect<unknown>(waiting.title).toBe(waiting.source?.title)
     const intake = await view(s.names.reporterAsked)
     expect(intake).toMatchObject({ status: 'reporter-asked', stage: 'intake' })
     expect(intake.facts?.rounds).toEqual([])
@@ -289,7 +289,7 @@ describe('firstLook', () => {
   })
 
   it('makes a fixed number of queries', async () => {
-    const execute = vi.spyOn(s.e.db.payload.db.drizzle, 'execute')
+    const execute = spyOn(s.e.db.payload.db.drizzle, 'execute')
     await look()
     const calls = execute.mock.calls.length
     execute.mockRestore()

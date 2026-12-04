@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { DISCLOSURE } from '../../src/core/forge/disclosure'
 import { fold } from '../../src/core/lifecycle'
 import {

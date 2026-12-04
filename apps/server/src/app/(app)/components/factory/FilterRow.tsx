@@ -1,10 +1,8 @@
 import Link from 'next/link'
-import { cn } from '@/lib/utils'
 import { RELATION_FILTERS, RELATION_LABELS, type BoardView, type RelationFilter } from '../../lib/board-relations'
 import { filterHref, SHOW_LABELS, SHOWS, type Show } from '../../lib/factory'
-import { Button } from '../ui/button'
-import { NativeSelect } from '../ui/native-select'
-import { Input } from '../ui/input'
+import { X } from '../icons'
+import { FilterPopover, type FilterOption } from './FilterPopover'
 
 type Props = {
   show: Show
@@ -15,64 +13,82 @@ type Props = {
   relationCounts: Record<RelationFilter, number>
 }
 
-const CHIP = cn(
-  'inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5',
-  'outline-none focus-visible:ring-2 focus-visible:ring-ring',
-)
+const ALL = 'all'
 
-export function FilterRow({ show, product, counts, products, view, relationCounts }: Props) {
+export function FilterButton({ show, product, counts, products, view, relationCounts }: Props) {
+  const options: FilterOption[] = [
+    ...SHOWS.map((value) => ({
+      key: value,
+      label: SHOW_LABELS[value],
+      count: counts[value],
+      href: filterHref(value, product, view),
+      active: value === show,
+    })),
+    ...RELATION_FILTERS.map((value) => ({
+      key: value,
+      label: RELATION_LABELS[value],
+      count: relationCounts[value],
+      href: filterHref(show, product, { ...view, relation: view.relation === value ? undefined : value }),
+      active: view.relation === value,
+    })),
+    {
+      key: 'group',
+      label: 'Group by parent',
+      href: filterHref(show, product, { ...view, group: !view.group }),
+      active: view.group,
+    },
+  ]
+  const choices = [
+    { value: ALL, label: 'All', href: filterHref(show, undefined, view) },
+    ...products.map((entry) => ({
+      value: String(entry.id),
+      label: entry.name,
+      href: filterHref(show, entry.id, view),
+    })),
+  ]
+  const flags = [show !== 'all', view.relation !== undefined, view.group, product !== undefined]
+  const activeCount = flags.filter(Boolean).length
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <nav aria-label="Filter tickets" className="flex flex-wrap items-center gap-2">
-        {SHOWS.map((value) => (
+    <FilterPopover
+      options={options}
+      products={products.length > 1 ? choices : []}
+      product={product === undefined ? ALL : String(product)}
+      activeCount={activeCount}
+    />
+  )
+}
+
+type Chip = { key: string; label: string; href: string }
+
+export function FilterChips({ show, product, products, view }: Omit<Props, 'counts' | 'relationCounts'>) {
+  const chips: Chip[] = []
+  if (show !== 'all') chips.push({ key: 'show', label: SHOW_LABELS[show], href: filterHref('all', product, view) })
+  if (view.relation) {
+    const href = filterHref(show, product, { ...view, relation: undefined })
+    chips.push({ key: 'relation', label: RELATION_LABELS[view.relation], href })
+  }
+  if (view.group) {
+    const href = filterHref(show, product, { ...view, group: false })
+    chips.push({ key: 'group', label: 'Grouped by parent', href })
+  }
+  const named = products.find((entry) => entry.id === product)
+  if (named) chips.push({ key: 'product', label: named.name, href: filterHref(show, undefined, view) })
+  if (!chips.length) return null
+  return (
+    <ul aria-label="Active filters" className="m-0 flex list-none flex-wrap gap-2 p-0">
+      {chips.map((chip) => (
+        <li key={chip.key}>
           <Link
-            key={value}
-            href={filterHref(value, product, view)}
+            href={chip.href}
             scroll={false}
-            aria-current={value === show ? 'true' : undefined}
-            className={cn(CHIP, value === show && 'border-primary bg-accent')}
+            aria-label={`Remove filter ${chip.label}`}
+            className="small inline-flex h-7 items-center gap-1 rounded-full bg-accent px-2.5 font-medium text-primary"
           >
-            {SHOW_LABELS[value]} <span className="mono text-muted-foreground">{counts[value]}</span>
+            {chip.label}
+            <X className="size-3" />
           </Link>
-        ))}
-      </nav>
-      <nav aria-label="Relations" className="flex flex-wrap items-center gap-2">
-        {RELATION_FILTERS.map((value) => {
-          const active = view.relation === value
-          return (
-            <Link
-              key={value}
-              href={filterHref(show, product, { ...view, relation: active ? undefined : value })}
-              scroll={false}
-              aria-current={active ? 'true' : undefined}
-              className={cn(CHIP, active && 'border-primary bg-accent')}
-            >
-              {RELATION_LABELS[value]} <span className="mono text-muted-foreground">{relationCounts[value]}</span>
-            </Link>
-          )
-        })}
-        <Link
-          href={filterHref(show, product, { ...view, group: !view.group })}
-          scroll={false}
-          aria-current={view.group ? 'true' : undefined}
-          className={cn(CHIP, view.group && 'border-primary bg-accent')}
-        >
-          Group by parent
-        </Link>
-      </nav>
-      {products.length > 1 && (
-        <form action="/" method="get" className="ml-auto flex items-center gap-2">
-          {show !== 'all' && <Input type="hidden" name="show" value={show} />}
-          {view.relation && <Input type="hidden" name="relation" value={view.relation} />}
-          {view.group && <Input type="hidden" name="group" value="parent" />}
-          <label htmlFor="factory-product" className="small text-muted-foreground">Product</label>
-          <NativeSelect id="factory-product" name="product" defaultValue={product ?? ''} className="h-8">
-            <option value="">All</option>
-            {products.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-          </NativeSelect>
-          <Button type="submit" variant="outline" size="sm">Show</Button>
-        </form>
-      )}
-    </div>
+        </li>
+      ))}
+    </ul>
   )
 }

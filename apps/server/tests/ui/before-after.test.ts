@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { BeforeAfter, missingOf } from '../../src/app/(app)/components/ticket/BeforeAfter'
 import type { ScreenPair } from '../../src/core/views/ticket'
 

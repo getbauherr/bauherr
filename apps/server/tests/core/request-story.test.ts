@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { DISCLOSURE } from '../../src/core/forge/disclosure'
 import { liveVersionOf } from '../../src/core/releases/live'
 import { appendEvent, readRecord, setCard } from '../../src/core/record/store'

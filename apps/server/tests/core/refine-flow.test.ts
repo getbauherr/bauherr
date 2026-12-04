@@ -1,10 +1,12 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { archive, discard } from '../../src/core/archive'
 import { decide, InvalidDecision } from '../../src/core/decide'
 import { answerDecision, pinFrom, retryFrom } from '../../src/core/refine/answer'
 import { addMockupVersion, latestHtmlMockup } from '../../src/core/refine/mockup'
 import { mirrorRefined } from '../../src/core/refine/mirror'
+import { messageOf } from '../../src/core/refine/context'
+import { ModelNotConnected } from '../../src/core/retro/model'
 import { refineTurn, type RefineDeps } from '../../src/core/refine/turn'
 import { refinementOf } from '../../src/core/refine/view'
 import { readEvents, readRecord } from '../../src/core/record/store'
@@ -114,6 +116,45 @@ describe('a refinement turn after an answer', () => {
     const out = await refineTurn(f.h.payload(), reply({ status: 'done' }), input)
     expect(out).toMatchObject({ kind: 'refined', status: 'done' })
     expect(refinementOf(await readEvents(f.h.payload(), s.id)).failed).toEqual([])
+  })
+
+  it('marks a turn as unreachable when no model is connected, and not otherwise', async () => {
+    const s = await briefCard()
+    const down: RefineDeps = {
+      model: () => Promise.reject(new ModelNotConnected('The model gateway is not set up.')),
+      writesMockups: async () => true,
+    }
+    await refine(s.id, down)
+    const [failed] = refinementOf(await readEvents(f.h.payload(), s.id)).failed
+    expect(failed).toMatchObject({ unreachable: true })
+    const plain = await briefCard()
+    await refine(plain.id, { model: () => Promise.reject(new Error('timeout')), writesMockups: async () => true })
+    expect(refinementOf(await readEvents(f.h.payload(), plain.id)).failed[0]).toMatchObject({ unreachable: false })
+  })
+
+  it('hands an own answer that is a question to the model and stores its reply', async () => {
+    const s = await briefCard()
+    const asked = 'What is the executor step?'
+    const seen: string[] = []
+    const deps: RefineDeps = {
+      model: (_workspace, _system, turns) => {
+        seen.push(turns[0]?.content ?? '')
+        const body = { reply: 'It is the stage where a session builds the change.', status: 'done', topics: [] }
+        return Promise.resolve(JSON.stringify(body))
+      },
+      writesMockups: async () => true,
+    }
+    const from = await answerDecision(
+      f.h.payload(),
+      owner(),
+      { recordId: s.id, decisionId: 'd1', own: asked },
+      f.clock.now,
+    )
+    expect(messageOf(from)).toBe(`My question, not an answer, at question d1: ${asked}`)
+    await refineTurn(f.h.payload(), deps, { workspace: f.h.ids.workspace, recordId: s.id, from })
+    expect(seen[0]).toContain(asked)
+    const [turn] = refinementOf(await readEvents(f.h.payload(), s.id)).turns
+    expect(turn).toMatchObject({ owner: { text: asked }, reply: 'It is the stage where a session builds the change.' })
   })
 
   it('treats a patch that names a missing criterion as a failed turn and changes nothing', async () => {

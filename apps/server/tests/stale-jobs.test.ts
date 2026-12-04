@@ -1,7 +1,7 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
-import { createTestDb, type TestDb } from './helpers/test-db'
+import { afterAll, beforeAll, beforeEach, expect, it } from 'bun:test'
+import { createTestDb, testDbName, type TestDb } from './helpers/test-db'
 
 let payload: Payload
 let testDb: TestDb
@@ -122,4 +122,9 @@ it('health: the allowed gap follows the schedule', () => {
   expect(health.staleAfterMs('0 */5 * * * *')).toBe(15 * 60_000)
   expect(health.staleAfterMs('0 0 * * * *')).toBe(150 * 60_000)
   expect(health.staleAfterMs('0 30 3 * * *')).toBe(26 * 3_600_000)
+})
+
+it('runs in a database of its own', async () => {
+  const { rows } = await payload.db.pool.query<{ name: string }>('SELECT current_database() AS name')
+  expect(rows[0].name).toBe(testDbName('stale_jobs'))
 })

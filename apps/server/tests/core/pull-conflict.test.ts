@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { conflictNote } from '../../src/core/conflict-note'
 import { renderStatus } from '../../src/core/forge/status'
 import { fold, next } from '../../src/core/lifecycle'
@@ -83,9 +83,9 @@ describe('pullConflicted', () => {
   const event = { type: 'pull.conflicted', data: { patchId: 'p1', base: 'main' } }
 
   it('names the patch and the base in Verify and in Ship before the merge', () => {
-    expect(pullConflicted(input(inVerify))).toEqual([event])
-    expect(pullConflicted(input(inShip))).toEqual([event])
-    expect(react(input(inVerify))).toEqual([event])
+    expect<unknown>(pullConflicted(input(inVerify))).toEqual([event])
+    expect<unknown>(pullConflicted(input(inShip))).toEqual([event])
+    expect<unknown>(react(input(inVerify))).toEqual([event])
   })
 
   it('does not emit twice for the same patch', () => {
@@ -93,7 +93,7 @@ describe('pullConflicted', () => {
   })
 
   it('sends the patch back when the branch was pushed again after the submit and conflicts', () => {
-    expect(pullConflicted(input(inVerify, { ...open, headSha: 'pushed-later' }))).toEqual([event])
+    expect<unknown>(pullConflicted(input(inVerify, { ...open, headSha: 'pushed-later' }))).toEqual([event])
   })
 
   it('does nothing without a conflict, after the merge, or outside Verify and Ship', () => {

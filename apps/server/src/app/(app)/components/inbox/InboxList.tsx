@@ -14,6 +14,7 @@ const TONE: Record<Waits, 'warn' | 'destructive'> = {
   Result: 'warn',
   Question: 'warn',
   Failed: 'destructive',
+  Session: 'warn',
 }
 
 const ROW = [
@@ -27,7 +28,10 @@ function RowLink({ row, active }: { row: InboxRow; active: boolean }) {
     <li data-inbox-row={row.id} className="border-b border-border last:border-b-0">
       <Link href={row.href} aria-current={active} className={ROW}>
         <span className="mono text-muted-foreground">#{row.number}</span>
-        <span className="min-w-0 font-medium max-[899px]:col-span-2">{row.title}</span>
+        <span className="min-w-0 max-[899px]:col-span-2">
+          <span className="font-medium">{row.title}</span>
+          {row.sentence && <span className="small text-muted-foreground block">{row.sentence}</span>}
+        </span>
         <span className="max-[899px]:col-start-2 max-[899px]:row-start-2">
           <Badge variant={TONE[row.waits]}>{row.waits}</Badge>
         </span>

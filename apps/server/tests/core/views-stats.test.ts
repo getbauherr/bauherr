@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import type { AppEvent } from '../../src/core/events'
 import { appendEvent, setProjection } from '../../src/core/record/store'
 import { stageStats } from '../../src/core/views/stats'

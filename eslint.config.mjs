@@ -135,7 +135,6 @@ export default tseslint.config(
       '.claude/**',
       '**/dist/**',
       '**/.next/**',
-      '**/.test-dist/**',
       '**/next-env.d.ts',
       'apps/server/src/migrations/index.ts',
       'apps/server/e2e/results/**',
@@ -177,6 +176,11 @@ export default tseslint.config(
   {
     files: testGlobs,
     rules: { 'max-lines-per-function': 'off' },
+  },
+  {
+    name: 'bun:test types `await expect(promise).rejects` as void although it returns a promise that must be awaited',
+    files: ['apps/server/tests/**/*.ts'],
+    rules: { '@typescript-eslint/await-thenable': 'off' },
   },
   {
     name: 'components/ui is pulled verbatim from the shadcn registry, whose Tailwind class strings exceed the line limit',
@@ -239,7 +243,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/server/e2e/**/*.ts', 'apps/server/playwright.config.ts', 'apps/server/vitest.integration.config.ts'],
+    files: ['apps/server/e2e/**/*.ts', 'apps/server/playwright.config.ts'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { parserOptions: { project: null, projectService: false } },
   },

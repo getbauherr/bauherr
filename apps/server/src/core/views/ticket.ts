@@ -25,12 +25,14 @@ import { refinementOf, type RefinementView } from '../refine/view'
 import { commentFilesOf, type CommentFile } from '../conversations/store'
 import { commentsOf, type RequestComment } from '../requests/comments'
 import { activityOf, type EventView } from './activity'
+import { failuresOf, type FailureView } from './failures'
 import { loadShots, pairsOf, type Pair } from '../attachments/pairs'
 import { loadMockups, type AttachmentView } from './attachments'
 import { costOf, type TicketCost } from './cost-view'
-import { closedAsOf, endedOf, type ClosedAs } from './rows'
-import { STAGE_ENTRY, TERMINAL_EVENTS } from './sql'
+import { closedAsOf, endedOf, type ClosedAs, type NoSession } from './rows'
+import { noSessionSql, STAGE_ENTRY, TERMINAL_EVENTS } from './sql'
 import { statusOf, type TicketStatus } from './status'
+import { steeringOf, type SteerView } from './steering'
 import { loadTickets } from './time-load'
 import type { TicketTime } from './time-split'
 import {
@@ -70,6 +72,7 @@ export type TicketView = {
   number: number
   title: string
   status: TicketStatus
+  noSession: NoSession | null
   closedAs: ClosedAs | null
   ended: 'accepted' | 'closed' | null
   facts: IntakeFacts | null
@@ -86,11 +89,13 @@ export type TicketView = {
   checksNotStarted: NotStarted | null
   events: EventView[]
   runs: RunView[]
+  failures: FailureView[]
   proofs: ProofGroup[]
   mockups: AttachmentView[]
   refinement: RefinementView
   commentFiles: CommentFile[]
   comments: RequestComment[]
+  steering: SteerView[]
   noMockup: boolean
   pairs: ScreenPair[]
   pullRequest: PullView | null
@@ -146,6 +151,8 @@ const deployOf = (stored: StoredRecord, events: StoredEvent[], pull: PullView | 
   return { reason, checks, url: commitChecksUrl(stored.record.source.forge, pull.url, merged.data.sha) }
 }
 
+const noSessionRow = z.object({ role: z.string(), since: z.coerce.date() })
+
 const stagingRow = z.object({ name: z.string(), conclusion: z.string().nullable(), url: z.string().nullable() })
 
 type Confirmed = { url: string | null }
@@ -199,14 +206,31 @@ const endOf = (stored: StoredRecord, events: StoredEvent[]) => {
 
 type Ended = 'accepted' | 'closed' | null
 
-const statusFor = (stored: StoredRecord, runs: RunView[], events: StoredEvent[], ended: Ended): TicketStatus => {
+const noSessionOf = async (payload: Payload, recordId: number): Promise<NoSession | null> => {
+  const found = await payload.db.drizzle.execute(sql`
+    SELECT s."role", s."created_at" AS since FROM "stage_runs" s
+    JOIN "records" r ON r."id" = s."record_id" JOIN "products" p ON p."id" = r."product_id"
+    WHERE s."record_id" = ${recordId} AND s."status" = 'queued' AND ${noSessionSql(new Date())}
+    ORDER BY s."id" LIMIT 1`)
+  const [row] = found.rows.map((raw) => noSessionRow.parse(raw))
+  return row ? { role: row.role, since: row.since.toISOString() } : null
+}
+
+const statusFor = (
+  stored: StoredRecord,
+  runs: RunView[],
+  events: StoredEvent[],
+  ended: Ended,
+  noSession: NoSession | null,
+): TicketStatus => {
   const live = runs.find((run) => run.status === 'queued' || run.status === 'claimed')
   const { stage, waitingOn, card, parked } = stored
   const claimed = live?.status === 'claimed'
   const questionDrafted = questionPostedAt(events) === null
   const reviewer = live?.role === 'reviewer'
   const hasRun = live !== undefined
-  return statusOf({ stage, waitingOn, card, parked, hasRun, reviewer, claimed, questionDrafted, ended })
+  const input = { stage, waitingOn, card, parked, hasRun, reviewer, claimed, questionDrafted, ended }
+  return statusOf({ ...input, noSession: noSession !== null })
 }
 
 const lacksMockup = (record: TicketRecord, mockups: AttachmentView[]): boolean =>
@@ -255,14 +279,18 @@ export const ticket = async (payload: Payload, filter: TicketFilter): Promise<Ti
   const issue = await loadItem(payload, { workspace: stored.workspace, repo, number })
   const runs = await loadRuns(payload, stored.id)
   const { ended, closedAs } = endOf(stored, events)
+  const waiting = await noSessionOf(payload, stored.id)
+  const status = statusFor(stored, runs, events, ended, waiting)
   const folded = fold(events)
   const pulls = await pullsOf(payload, stored, events)
   const mockups = await loadMockups(payload, stored.id)
+  const comments = await commentsOf(payload, stored.id, events)
   return {
     recordId: stored.id,
     number,
     title: issue?.title ?? `#${number}`,
-    status: statusFor(stored, runs, events, ended),
+    status,
+    noSession: status === 'waiting-for-session' ? waiting : null,
     closedAs,
     ended,
     facts: stored.stage === 'intake' ? await loadIntakeFacts(payload, stored) : null,
@@ -278,11 +306,13 @@ export const ticket = async (payload: Payload, filter: TicketFilter): Promise<Ti
     source: issue && { repo, number, title: issue.title, body: issue.body, url: issue.url },
     events: activityOf(events),
     runs,
+    failures: failuresOf(events, folded.failedRuns),
     proofs: await loadProofs(payload, stored.id),
     mockups,
     refinement: refinementOf(events),
     commentFiles: await commentFilesOf(payload, stored.id),
-    comments: await commentsOf(payload, stored.id, events),
+    comments,
+    steering: steeringOf(comments, events),
     noMockup: lacksMockup(stored.record, mockups),
     pairs: await pairsFor(payload, stored.record, stored.id, mockups),
     ...pulls,

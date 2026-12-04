@@ -9,12 +9,17 @@ export type { Card, FoldOptions, LiveRun, State, Verdict } from './state'
 type Reducer = (state: State, event: AppEvent, options: FoldOptions) => State | null
 
 const enter = (state: State, stage: Stage): State =>
-  stage === state.stage ? state : { ...state, stage, failedRuns: 0 }
+  stage === state.stage ? state : { ...state, stage, failedRuns: 0, mergeRefused: false }
 
 const endRun = (state: State, runId: string): State =>
   state.run?.runId === runId ? { ...state, run: null } : state
 
-const submitted = (state: State, runId: string): State => ({ ...endRun(state, runId), failedRuns: 0, failure: null })
+const submitted = (state: State, runId: string): State => ({
+  ...endRun(state, runId),
+  failedRuns: 0,
+  mergeRefused: false,
+  failure: null,
+})
 
 const endIntakeRun = (state: State): State =>
   state.run?.stage === 'intake' ? submitted(state, state.run.runId) : state
@@ -48,6 +53,7 @@ const runs: Reducer = (state, event) => {
       return {
         ...endRun(state, event.data.runId),
         failedRuns: state.failedRuns + 1,
+        mergeRefused: state.mergeRefused || event.data.runId === 'merge',
         failure: event.data.stage === 'brief' ? event.data.reason : state.failure,
       }
     case 'run.released':
@@ -65,7 +71,15 @@ const owner: Reducer = (state, event) => {
       return { ...state, closed: event.data.reason }
     case 'ticket.restored':
       return state.closed === 'archived' || state.closed === 'closed-on-forge'
-        ? { ...state, closed: null, card: null, run: null, failedRuns: 0, sentBackAfterMerge: false }
+        ? {
+            ...state,
+            closed: null,
+            card: null,
+            run: null,
+            failedRuns: 0,
+            mergeRefused: false,
+            sentBackAfterMerge: false,
+          }
         : state
     case 'ticket.done-elsewhere':
       return enter(state, 'done')
@@ -188,7 +202,7 @@ const verify: Reducer = (state, event) => {
     case 'verify.overridden':
       if (state.patch?.id !== event.data.patchId) return state
       return {
-        ...enter({ ...state, failedRuns: 0 }, 'ship'),
+        ...enter({ ...state, failedRuns: 0, mergeRefused: false }, 'ship'),
         verdict: verdictOf(event.data),
         overridden: true,
         waitingAuthor: false,
@@ -241,7 +255,7 @@ const ship: Reducer = (state, event, options) => {
 }
 
 const asked = (state: State, data: EventOf<'question.asked'>['data']): State => {
-  const { reason, options, text } = data
+  const { reason, options, text, suggestion } = data
   const key = text === undefined ? null : questionKey(text)
   const exits = reason === 'agent' && state.stage === 'verify' && state.patch !== null
   return {
@@ -252,6 +266,7 @@ const asked = (state: State, data: EventOf<'question.asked'>['data']): State => 
       reason,
       options: exits ? withVerifyExits(options, key !== null && state.asked.includes(key)) : options,
       ...(text === undefined ? {} : { text }),
+      ...(suggestion === undefined ? {} : { suggestion }),
     },
   }
 }
@@ -273,6 +288,7 @@ const questions: Reducer = (state, event) => {
         alreadyDone: null,
         deployStalled: null,
         failedRuns: 0,
+        mergeRefused: false,
         extraRounds: state.extraRounds + (event.data.option === 'one-more-round' ? 1 : 0),
       }
     default:

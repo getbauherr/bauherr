@@ -229,6 +229,7 @@ export interface Forge {
   rerunFailed(repo: RepoRef, checks: Check[]): Promise<boolean>;
   getCommitDate(repo: RepoRef, sha: string): Promise<string>;
   retargetPullRequest(repo: RepoRef, number: number, base: string): Promise<void>;
+  markPullRequestReady(repo: RepoRef, number: number): Promise<void>;
   mergePullRequest(
     repo: RepoRef,
     number: number,

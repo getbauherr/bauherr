@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import pg from 'pg'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it } from 'bun:test'
 import { createTestDb, type TestDb } from './helpers/test-db'
 
 const SCHEMA_SQL = `
@@ -82,6 +82,12 @@ const EXCEPTIONS = [
     prefix: 'constraint release_notes release_notes_',
     reason:
       'Release notes go with their Workspace and Product (ON DELETE CASCADE); ' +
+      'Payload relationships always generate ON DELETE SET NULL and have no option for it.',
+  },
+  {
+    prefix: 'constraint run_model_cost run_model_cost_',
+    reason:
+      'Model cost rows go with their Workspace and Run (ON DELETE CASCADE); ' +
       'Payload relationships always generate ON DELETE SET NULL and have no option for it.',
   },
   {

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { repoRoot as root } from './helpers/comments'
 
 export const MAX_PAGE_WORDS = 1500
@@ -68,7 +68,7 @@ export const styleProblems = (text: string): string[] => {
 describe('docs style', () => {
   it('reports each rule', () => {
     const long = `${'word '.repeat(31).trim()}.`
-    expect(styleProblems(`${long}\nNote that (a) (b) (c) it works.`)).toEqual([
+    expect<unknown>(styleProblems(`${long}\nNote that (a) (b) (c) it works.`)).toEqual([
       expect.stringContaining('sentence over 30 words'),
       expect.stringContaining('parentheses'),
       'filler "note that": delete it',

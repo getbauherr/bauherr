@@ -16,9 +16,13 @@ const enter = async (page: Page, path: string, workspace = 'factory') => {
   await page.goto(path)
 }
 
-const STAGES = ['Intake', 'Brief', 'Build', 'Verify', 'Ship', 'Done']
+const STAGES = ['Intake', 'Brief', 'Build', 'Verify', 'Ship', 'Done'].map((name) => new RegExp(`^${name}`))
 const TICKET = /^\/tickets\/\d+$/
-const filters = (page: Page) => page.getByRole('navigation', { name: 'Filter tickets' })
+const filters = async (page: Page) => {
+  const nav = page.getByRole('navigation', { name: 'Filter tickets' })
+  if (!(await nav.isVisible())) await page.getByRole('button', { name: /^Filter/ }).click()
+  return nav
+}
 
 const card = (page: Page, title: string) =>
   page.getByRole('listitem').filter({ has: page.getByRole('link', { name: title }) })
@@ -27,21 +31,19 @@ test('the Factory view shows the six stages with their cards', async ({ page }) 
   await enter(page, '/')
   await expect(page.getByRole('heading', { level: 1, name: 'Factory' })).toBeVisible()
   const board = page.getByRole('region', { name: 'Factory board' })
-  await expect(board.getByRole('heading', { level: 2 })).toHaveText(STAGES.slice(0, 5))
+  await expect(board.getByRole('heading', { level: 2 })).toHaveText(STAGES)
   const ship = board.getByRole('region', { name: 'Ship' })
   await expect(ship.getByRole('link', { name: 'Add target-year check' })).toHaveAttribute('href', TICKET)
-  await expect(ship.getByText('Result ready')).toBeVisible()
+  await expect(ship.getByText('Ready', { exact: true })).toBeVisible()
   const brief = board.getByRole('region', { name: 'Brief' })
   await expect(brief.getByRole('link', { name: 'Export fails for large files' })).toBeVisible()
-  await board.getByRole('button', { name: /^Done/ }).click()
-  await expect(board.getByRole('heading', { level: 2 })).toHaveText(STAGES)
-  const done = board.getByRole('region', { name: 'Done' })
+  const done = board.getByRole('region', { name: /^Done/ })
   await expect(done.getByRole('link', { name: 'Fix date format' })).toBeVisible()
-  const all = filters(page).getByRole('link', { name: /^All/ })
+  const all = (await filters(page)).getByRole('link', { name: /^All/ })
   await expect(all).toHaveAttribute('aria-current', 'true')
 })
 
-test('the board never scrolls the page sideways and shows Done as a lane on a wide screen', async ({ page }) => {
+test('the board never scrolls the page sideways at any width', async ({ page }) => {
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   await enter(page, '/')
   await expect(page.getByRole('region', { name: 'Ship' })).toBeVisible()
@@ -49,17 +51,16 @@ test('the board never scrolls the page sideways and shows Done as a lane on a wi
   await page.setViewportSize({ width: 2000, height: 900 })
   const board = page.getByRole('region', { name: 'Factory board' })
   await expect(board.getByRole('heading', { level: 2 })).toHaveText(STAGES)
-  await expect(board.getByRole('button', { name: /^Done/ })).toBeHidden()
   expect(await overflow()).toBeLessThanOrEqual(0)
 })
 
 test('a filter marks the URL and dims the cards that do not match', async ({ page }) => {
   await enter(page, '/')
-  await filters(page)
-    .getByRole('link', { name: /^Waiting on you/ })
-    .click()
+  await (await filters(page)).getByRole('link', { name: /^Waiting on you/ }).click()
   await expect(page).toHaveURL(/\?show=you$/)
-  await expect(filters(page).getByRole('link', { name: /^Waiting on you/ })).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByRole('link', { name: 'Remove filter Waiting on you' })).toBeVisible()
+  const mine = (await filters(page)).getByRole('link', { name: /^Waiting on you/ })
+  await expect(mine).toHaveAttribute('aria-current', 'true')
   await expect(card(page, 'Rename report columns')).toHaveClass(/opacity-20/)
   await expect(card(page, 'Add target-year check')).not.toHaveClass(/opacity-20/)
   await expect(card(page, 'Import skips empty rows')).not.toHaveClass(/opacity-20/)

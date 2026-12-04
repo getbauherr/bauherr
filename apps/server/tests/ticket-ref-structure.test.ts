@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 
 const root = join(__dirname, '..', 'src', 'app')
 const ALLOWED = ['TicketRefPopover.tsx']

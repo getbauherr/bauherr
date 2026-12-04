@@ -82,7 +82,7 @@ test('a product owner comments with a picture in three states @fake-forge', asyn
   }
 })
 
-test('a comment on a waiting plan shows in the Brief chat above the decision @fake-forge', async ({
+test('a comment on a waiting plan shows in the Brief chat below the decision it came after @fake-forge', async ({
   browser,
 }, testInfo) => {
   const text = `PO: please keep the export under one minute ${Date.now()}`
@@ -94,16 +94,17 @@ test('a comment on a waiting plan shows in the Brief chat above the decision @fa
 
   const bauherr = await asPerson(browser, email)
   await bauherr.goto(`/tickets/${id}`)
-  const shown = bauherr.getByText(text)
+  const shown = bauherr.getByLabel('Conversation').getByText(text)
   await expect(shown).toBeVisible()
   await expect(shown).toContainText(PO)
   const decision = bauherr.getByRole('button', { name: 'Answer', exact: true })
-  const above = (await shown.boundingBox())!.y < (await decision.boundingBox())!.y
-  expect(above).toBe(true)
+  const below = (await shown.boundingBox())!.y > (await decision.boundingBox())!.y
+  expect(below).toBe(true)
   await bauherr.screenshot({ path: testInfo.outputPath('brief-card-comment-1280.png'), fullPage: true })
 
   await bauherr.goto(`/tickets/${id}?tab=activity`)
-  await expect(bauherr.getByText(`Comment by ${PO}: ${text}`)).toBeVisible()
+  await bauherr.getByText(/^Ticket history/).click()
+  await expect(bauherr.getByLabel('Ticket timeline').getByText(`Comment by ${PO}: ${text}`)).toBeVisible()
 })
 
 test('a Bauherr comment passed on from the chat shows in the owner story with name and time @fake-forge', async ({

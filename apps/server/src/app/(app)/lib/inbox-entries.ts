@@ -1,9 +1,10 @@
 import type { BoardCard } from '../../../core/views/board'
 import type { InboxChunk, InboxCursor } from '../../../core/views/inbox'
+import { noSessionSentence } from './no-session'
 
 export const INBOX_PAGE = 50
 
-export const WAITS = ['Brief', 'Result', 'Question', 'Failed'] as const
+export const WAITS = ['Brief', 'Result', 'Question', 'Failed', 'Session'] as const
 export type Waits = (typeof WAITS)[number]
 
 export type InboxRow = {
@@ -12,13 +13,15 @@ export type InboxRow = {
   title: string
   product: string
   waits: Waits
+  sentence: string | null
   since: string
   href: string
 }
 
 export const ticketPath = (recordId: number): string => `/tickets/${recordId}`
 
-export const waitsOf = (card: Pick<BoardCard, 'cardKind' | 'cardReason'>): Waits => {
+export const waitsOf = (card: Pick<BoardCard, 'cardKind' | 'cardReason' | 'noSession'>): Waits => {
+  if (card.noSession) return 'Session'
   if (card.cardKind === 'brief') return 'Brief'
   if (card.cardKind === 'result') return 'Result'
   return card.cardReason === 'failed-runs' ? 'Failed' : 'Question'
@@ -30,6 +33,7 @@ export const rowOf = (card: BoardCard): InboxRow => ({
   title: card.title,
   product: card.product.name,
   waits: waitsOf(card),
+  sentence: card.noSession ? noSessionSentence(card.number, card.noSession) : null,
   since: card.enteredAt,
   href: ticketPath(card.recordId),
 })

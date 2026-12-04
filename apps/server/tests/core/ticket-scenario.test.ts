@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { ticket } from '../../src/core/views/ticket'
 import { openEngine, type Engine } from './harness'
 import { seedTickets, type TicketNames } from './ticket-scenario'
@@ -43,6 +43,11 @@ describe('the tickets the end-to-end specs read', () => {
     expect(t.card).toMatchObject({ card: 'question', reason: 'deploy-stalled', options: ['check-again', 'continue'] })
     expect(t.deploy).toMatchObject({ reason: 'failed', checks: ['deploy-staging'] })
     expect(t.deploy?.url).toContain('/commit/sha-')
+  })
+
+  it('asks a Verify question that suggests dropping two criteria', async () => {
+    const t = await view(names.verifyQuestion)
+    expect(t.card).toMatchObject({ reason: 'agent', suggestion: { choice: 'drop-criteria', criteria: ['c2', 'c3'] } })
   })
 
   it('asks a question, waits for a reporter, and keeps a run with reported steps', async () => {

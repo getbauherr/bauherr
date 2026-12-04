@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { applyBriefPatch, changesOf, PatchRefused, refsOf, type BriefPatch } from '../../src/core/refine/patch'
 import { displayRef, refLabel } from '../../src/core/refine/refs'
 import { briefed, criterion } from './fixtures'

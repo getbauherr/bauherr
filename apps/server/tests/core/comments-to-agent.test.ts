@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test'
 import { z } from 'zod'
 import { handOver } from '../../src/core/requests/handover'
 import { advance } from '../../src/core/engine'
@@ -59,7 +59,7 @@ describe('comments handed to the agent working on the ticket', () => {
     const run = await m.claimed(m.alpha)
     await comment(record, 'read under the lock')
     const { payload } = m.e.db
-    const spy = vi.spyOn(payload.db.drizzle, 'execute')
+    const spy = spyOn(payload.db.drizzle, 'execute')
     const handed = await handOver(payload, record, run.runId)
     const outer = spy.mock.calls.length
     spy.mockRestore()

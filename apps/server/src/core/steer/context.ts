@@ -1,3 +1,4 @@
+import { plainReason } from '../views/failures'
 import type { TicketView } from '../views/ticket'
 
 const TEXT_MAX = 200
@@ -9,6 +10,8 @@ export const SYSTEM = [
   'Reply with one JSON object and nothing else:',
   '{"say": string, "tool": string, "note"?: string, "criteria"?: string[]}.',
   'say: at most three plain sentences. It is shown to the Bauherr.',
+  'Use plain words. Never write a criterion id (c4), an env var name or a file path alone:',
+  'say what it means in the same sentence, for example "the check that the page opens".',
   'tool "answer": a plain reply. Use it for every question. It writes nothing.',
   'tool "comment_to_agent": hand `note` to the agent working on the ticket.',
   'tool <option key from pending.options>: do the Bauherr\'s own action on the pending decision.',
@@ -20,7 +23,12 @@ export const SYSTEM = [
 
 const short = (text: string): string => (text.length > TEXT_MAX ? `${text.slice(0, TEXT_MAX)}...` : text)
 
-export const contextOf = (view: TicketView) => {
+export type ContextSource = Pick<
+  TicketView,
+  'number' | 'title' | 'stage' | 'waitingOn' | 'record' | 'card' | 'decision' | 'failures' | 'events'
+>
+
+export const contextOf = (view: ContextSource) => {
   const { record, card, decision } = view
   return {
     ticket: { number: view.number, title: short(view.title), stage: view.stage, waitingOn: view.waitingOn },
@@ -36,6 +44,10 @@ export const contextOf = (view: TicketView) => {
             recommended: decision.recommended,
           }
         : null,
+    failures: view.failures.map((failure) => ({
+      what: failure.runId === 'merge' ? 'the merge' : `a ${failure.stage} run`,
+      reason: short(plainReason(failure)),
+    })),
     findings: record.findings
       .filter((finding) => finding.status === 'open' || finding.status === 'fixing')
       .slice(-RECENT)

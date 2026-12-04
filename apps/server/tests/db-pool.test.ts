@@ -1,5 +1,5 @@
 import pg from 'pg'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it } from 'bun:test'
 import { poolOptions } from '../src/lib/db-pool'
 import { createTestDb, type TestDb } from './helpers/test-db'
 

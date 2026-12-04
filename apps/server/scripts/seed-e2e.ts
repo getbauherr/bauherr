@@ -5,12 +5,13 @@ import { LIVE_RUN_INDEX } from '../src/migrations/20261119_140000_stage_runs'
 import { readRecord } from '../src/core/record/store'
 import { coreDbOn } from '../tests/core/db'
 import { engineOn } from '../tests/core/harness'
-import { begin, seedScenario, type ScenarioNames } from '../tests/core/scenario'
+import { begin, claimReview, connectSessions, seedScenario, type ScenarioNames } from '../tests/core/scenario'
 import { seedGrillTickets } from '../tests/core/grill-scenario'
 import { seedMockupTicket } from '../tests/core/mockup-scenario'
 import { seedTickets } from '../tests/core/ticket-scenario'
 import { seedBulk } from './seed-bulk'
 import { seedConnect } from './seed-connect'
+import { seedBoardLanes } from './seed-board-lanes'
 import { seedBoardRelations } from './seed-board-relations'
 import { seedSomeday } from './seed-someday'
 import { seedReadiness } from './seed-readiness'
@@ -22,6 +23,7 @@ import { seedRetro } from './seed-retro'
 import { seedRequests } from './seed-requests'
 import { seedRequestsSwitch } from './seed-requests-switch'
 import { seedHandover } from './seed-handover'
+import { seedStages } from './seed-stages'
 import { seedTicketRelations } from './seed-ticket-relations'
 
 const env = (k: string): string => {
@@ -177,6 +179,8 @@ if (!seeded.docs.length) {
     new Date(),
   )
   const scenario = await seedScenario(engine, (name) => FACTORY_TITLES[name])
+  await claimReview(engine)
+  await connectSessions(engine, { roles: ['builder', 'reviewer'] })
   for (const title of ['Reorder first', 'Reorder second']) {
     const { record } = await readRecord(payload, await begin(engine))
     await scenario.item(record.source.number, { title })
@@ -199,18 +203,21 @@ if (!ticketsSeeded.docs.length) {
   await seedTickets(ticketsEngine)
   await seedMockupTicket(ticketsEngine)
   await seedGrillTickets(ticketsEngine)
+  await connectSessions(ticketsEngine, { roles: ['reviewer', 'verifier'] })
 }
 await seedRequestList(payload, user)
 await seedConnect(payload)
 await seedBulk(payload, user)
 await seedSomeday(payload)
 await seedBoardRelations(payload)
+await seedBoardLanes(payload)
 await seedMemoryEditor(payload, (address, tenant) => user(address, 'bauherr', { tenants: [{ tenant }] }))
 await seedReadiness(payload)
 await seedReleasesCheck(payload)
 await seedRequests(payload)
 await seedRequestsSwitch(payload)
 await seedHandover(payload, user)
+await seedStages(payload)
 await seedInsights(payload)
 await seedTicketRelations(payload)
 await seedRetro(payload, (address, tenant) => user(address, 'bauherr', { tenants: [{ tenant }] }))

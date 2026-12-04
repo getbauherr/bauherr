@@ -6,6 +6,7 @@ import type { Role } from '../lifecycle'
 import { RecordNotFound } from '../record/errors'
 import { RunConflict, RunNotClaimed, WrongLeaseToken } from './errors'
 import { MAX_STEPS, toRun, type Run } from './schema'
+import { stepOf, type CriteriaChecks, type StepValue } from './steps'
 import { readRun, RUN_COLUMNS } from './store'
 
 export const LEASE_MS = 30 * 60_000
@@ -65,7 +66,9 @@ export const claim = async (payload: Conn, input: ClaimInput): Promise<Claimed |
   const updated = await payload.db.drizzle.execute(sql`
     UPDATE "stage_runs" SET "status" = 'claimed', "leased_by" = ${input.by}, "lease_token_hash" = ${hashOf(token)},
       "lease_expires_at" = ${leaseEnd(input.now)}, "started_at" = ${input.now.toISOString()},
-      "client_session" = ${input.clientSession ?? null}, "updated_at" = now()
+      "client_session" = ${input.clientSession ?? null}, "updated_at" = now(),
+      "model" = (SELECT a."model" FROM "agent_sessions" a
+        WHERE a."public_id" = ${input.by} AND a."workspace_id" = ${input.workspace})
     WHERE "id" = (
       SELECT s."id" FROM "stage_runs" s JOIN "records" r ON r."id" = s."record_id"
       JOIN "products" p ON p."id" = r."product_id"
@@ -105,11 +108,13 @@ export const heartbeat = async (
   payload: Conn,
   runId: number,
   token: string,
-  options: { now: Date; step?: string },
+  options: { now: Date; step?: StepValue; criteria?: CriteriaChecks },
 ): Promise<Run> => {
-  const added = JSON.stringify(options.step ? [{ at: options.now.toISOString(), text: options.step }] : [])
+  const added = JSON.stringify(options.step ? [stepOf(options.step, options.now)] : [])
+  const checks = JSON.stringify(options.criteria ?? {})
   const updated = await payload.db.drizzle.execute(sql`
     UPDATE "stage_runs" SET "lease_expires_at" = ${leaseEnd(options.now)}, "updated_at" = now(),
+      "criteria_checks" = coalesce("criteria_checks", '{}'::jsonb) || ${checks}::jsonb,
       "steps" = (
         SELECT coalesce(jsonb_agg(t."e" ORDER BY t."n"), '[]'::jsonb) FROM (
           SELECT e."e", e."n" FROM jsonb_array_elements("steps" || ${added}::jsonb) WITH ORDINALITY AS e("e", "n")

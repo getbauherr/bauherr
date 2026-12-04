@@ -1,14 +1,15 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'bun:test'
+import { stubEnv, unstubAllEnvs } from './helpers/stubs'
 
 const root = path.resolve(import.meta.dirname, '../../..')
 const load = async (marker: string, env: Record<string, string>) => {
-  vi.resetModules()
-  vi.stubEnv('BAUHERR_TEST_BUILD', marker)
-  for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v)
+  for (const m of ['../src/lib/fake-guard', '../src/lib/adapters']) delete require.cache[require.resolve(m)]
+  stubEnv('BAUHERR_TEST_BUILD', marker)
+  for (const [k, v] of Object.entries(env)) stubEnv(k, v)
 }
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => unstubAllEnvs())
 
 it('fakeAllowed: only outside production or in a test build', async () => {
   const { fakeAllowed } = await import('../src/lib/fake-guard')

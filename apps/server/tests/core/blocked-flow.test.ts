@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { advance } from '../../src/core/engine'
 import { enterIssues } from '../../src/core/intake/enter'
 import { fold } from '../../src/core/lifecycle'
@@ -45,7 +45,7 @@ describe('a ticket blocked by another ticket', () => {
     const p = await blockedPair()
     expect(await f.view(p.blocked)).toMatchObject({ stage: 'build', waitingOn: 'nobody', card: null })
     expect(await buildRuns(p.blocked)).toBe(0)
-    expect(await f.types(p.blocked)).toEqual(expect.arrayContaining(['intake.accepted', 'brief.approved']))
+    expect<unknown>(await f.types(p.blocked)).toEqual(expect.arrayContaining(['intake.accepted', 'brief.approved']))
     expect(await buildRuns(p.blocker)).toBe(1)
   })
 

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import {
   decide,
   InvalidDecision,
@@ -25,10 +25,14 @@ const ROWS: Row[] = [
   ['question:brief-failed', 'retry-brief', ['question.answered']],
   ['question:brief-failed', 'discard', ['question.answered', 'ticket.closed']],
   ['question:failed-runs', 'retry', ['question.answered']],
+  ['question:failed-runs', 'check-again', ['question.answered']],
   ['question:failed-runs', 'retry-with-guidance', ['question.answered', 'owner.note']],
   ['question:failed-runs', 'discard', ['question.answered', 'ticket.closed']],
   ['question:parked', 'resume', ['question.answered']],
   ['question:parked', 'discard', ['question.answered', 'ticket.closed']],
+  ['question:stopped', 'retry', ['question.answered']],
+  ['question:stopped', 'back-to-brief', ['question.answered', 'brief.changes-requested']],
+  ['question:stopped', 'discard', ['question.answered', 'ticket.closed']],
   ['question:reporter-silent', 'close', ['question.answered', 'intake.closed']],
   ['question:reporter-silent', 'ask-again', ['question.answered']],
   ['question:reporter-silent', 'accept', ['question.answered', 'intake.accepted']],
@@ -59,7 +63,7 @@ describe('the decision table', () => {
   it.each(ROWS)('%s %s appends the specified events', (ask, choice, types) => {
     const input = { note: 'because', patchId: 'p1', headSha: 'h1', question: 'Q', criteria: ['c1'] }
     const events = DECISIONS[ask]?.[choice]?.events(input) ?? []
-    expect(events.map((e) => e.type)).toEqual(types)
+    expect<unknown>(events.map((e) => e.type)).toEqual(types)
   })
 
   it('carries the note and the latest patch where the specification says so', () => {

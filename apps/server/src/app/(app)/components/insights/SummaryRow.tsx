@@ -1,5 +1,5 @@
 import type { InsightsView } from '../../../../core/views/insights-page'
-import { usd } from '../../lib/format'
+import { duration, usd } from '../../lib/format'
 import { percent, rounds, span } from '../../lib/insights'
 
 function Figure({ value, label }: { value: string; label: string }) {
@@ -21,6 +21,12 @@ export function SummaryRow({ view }: { view: InsightsView }) {
       <Figure value={rounds(time.verifyRoundsMedian)} label="median Verify rounds per ticket" />
       <Figure value={percent(time.moreThanOneRoundShare)} label="tickets with more than one Verify round" />
       <Figure value={percent(time.sentBackShare)} label="tickets with a Result you sent back" />
+      <Figure value={String(view.totals.shippedLast7Days)} label="shipped, last 7 days" />
+      <Figure
+        value={view.totals.medianSecondsToAccept === null ? '—' : duration(view.totals.medianSecondsToAccept)}
+        label="median time to ship, last 30 days"
+      />
+      <Figure value={percent(view.totals.firstPassAcceptRate)} label="accepted on the first pass, last 30 days" />
       <Figure value={String(view.autoAccepted.total)} label="Results accepted by the factory" />
       <Figure value={String(view.autoAccepted.sentBack)} label="of those sent back later" />
       <Figure

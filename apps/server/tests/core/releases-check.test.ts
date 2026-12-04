@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { refreshReadiness } from '../../src/core/readiness/refresh'
 import { releasesPage } from '../../src/core/releases/view'
 import { readerOf } from './mirror-harness'

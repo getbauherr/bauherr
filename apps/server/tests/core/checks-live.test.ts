@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
 import { z } from 'zod'
 import { scheduledTasks } from '../../src/jobs'
 import { appendEvent } from '../../src/core/record/store'
@@ -7,16 +7,14 @@ import { ticket } from '../../src/core/views/ticket'
 import { openCoreDb, type CoreDb } from './db'
 import { mirrorSource } from './scenario'
 
-const spy = vi.hoisted((): { calls: number; workspace: number; payload: unknown } => ({
-  calls: 0, workspace: 0, payload: null,
-}))
+const spy: { calls: number; workspace: number; payload: unknown } = { calls: 0, workspace: 0, payload: null }
 
-vi.mock('../../src/app/(app)/lib/session', () => ({
+void mock.module('../../src/app/(app)/lib/session', () => ({
   getPerson: async () => ({ role: 'bauherr' }),
   currentWorkspace: async () => ({ user: null, workspace: { id: spy.workspace }, workspaces: [] }),
   payloadClient: async () => spy.payload,
 }))
-vi.mock('../../src/core/forge/reader', () => ({
+void mock.module('../../src/core/forge/reader', () => ({
   readerFor: () => {
     spy.calls++
     throw new Error('the forge must not be read')

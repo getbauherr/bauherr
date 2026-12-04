@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { decide } from '../../src/core/decide'
 import { advance } from '../../src/core/engine'
 import { pacing, resumeParked } from '../../src/core/intake/pacing'

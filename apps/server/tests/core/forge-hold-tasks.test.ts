@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import { refreshReadiness } from '../../src/core/readiness/refresh'
 import { readerOf } from './mirror-harness'
 import { releaseHarness } from './release-harness'
@@ -40,7 +40,7 @@ describe('scheduled tasks while a Connection is held by the forge', () => {
 
   it('check-readiness skips a held Connection and checks it after the hold', async () => {
     await setup()
-    const reader = vi.fn(async () => readerOf(f.fake()))
+    const reader = mock(async () => readerOf(f.fake()))
     const deps = { reader, now: () => NOW }
     await holdUntil(new Date(NOW.getTime() + HOUR))
     expect(await refreshReadiness(h.payload(), deps, null)).toEqual({ checked: 0, errors: [] })

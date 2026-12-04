@@ -1,6 +1,6 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, spyOn } from 'bun:test'
 import { z } from 'zod'
 import { bootBlankPayload, forPayload, runSql, type MigrationDb } from './helpers/migration-db'
 
@@ -78,7 +78,7 @@ it('scheduled tasks get a payload_jobs row within two ticks', async () => {
 it('a failing schedule is logged with the task slug', async () => {
   const task = rawTasks().find((t) => t.schedule?.length)!
   const hook = tasks().find((t) => t.slug === task.slug)!.schedule![0].hooks!.afterSchedule
-  const error = vi.spyOn(payload.logger, 'error').mockImplementation(() => undefined)
+  const error = spyOn(payload.logger, 'error').mockImplementation(() => undefined)
   await hook({
     defaultAfterSchedule: async () => {},
     jobStats: null,

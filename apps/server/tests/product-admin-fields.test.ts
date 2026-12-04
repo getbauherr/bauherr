@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { type Guard, o, setupGuard, teardownGuard } from './helpers/product-owner-guard'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
+import { type Guard, o, setupGuard, teardownGuard, nextHeadersMock } from './helpers/product-owner-guard'
 
-vi.mock('next/headers', async () => (await import('./helpers/product-owner-guard')).nextHeadersMock())
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
+void mock.module('next/headers', () => nextHeadersMock())
+void mock.module('next/cache', () => ({ revalidatePath: mock(), revalidateTag: mock() }))
 
 let guard: Guard
 let product = 0

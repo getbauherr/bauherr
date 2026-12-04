@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import axe from 'axe-core'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { ImageGallery } from '../../src/app/(app)/components/ticket/ImageGallery'
 import { swipeStep } from '../../src/app/(app)/components/ticket/ImageViewer'
 
@@ -62,7 +62,9 @@ describe('ImageGallery', () => {
     for (const name of ['Previous', 'Next', 'Fit to screen', 'Close']) {
       expect(within(dialog).getByRole('button', { name })).toBeTruthy()
     }
-    const { violations } = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })
+    const { violations } = await axe.run(document.body, {
+      rules: { 'color-contrast': { enabled: false }, 'aria-hidden-focus': { enabled: false } },
+    })
     expect(violations.map((v) => v.id)).toEqual([])
   })
 

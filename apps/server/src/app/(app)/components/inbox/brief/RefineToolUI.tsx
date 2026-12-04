@@ -1,8 +1,16 @@
 'use client'
 import { makeAssistantToolUI } from '@assistant-ui/react'
 import { CheckIcon, PinIcon } from 'lucide-react'
+import Link from 'next/link'
 import { useContext } from 'react'
-import { FAILED_TOOL, TURN_TOOL, type FailedArgs, type TurnArgs } from '../../../lib/inbox-thread'
+import {
+  DOWN_TOOL,
+  FAILED_TOOL,
+  TURN_TOOL,
+  type DownArgs,
+  type FailedArgs,
+  type TurnArgs,
+} from '../../../lib/inbox-thread'
 import { RefChip } from '../../ticket/RefChip'
 import { Button } from '../../ui/button'
 import { BriefChatContext } from './brief-chat'
@@ -62,7 +70,7 @@ function Failed({ args }: { args: FailedArgs }) {
           size="sm"
           className="w-fit"
           disabled={chat?.busy}
-          onClick={() => chat?.retry(args.id)}
+          onClick={() => chat?.retry([args.id])}
         >
           Retry
         </Button>
@@ -70,6 +78,47 @@ function Failed({ args }: { args: FailedArgs }) {
     </div>
   )
 }
+
+function Down({ args }: { args: DownArgs }) {
+  const chat = useContext(BriefChatContext)
+  return (
+    <div role="status" className="border-border grid gap-2 rounded-2xl border border-dashed p-3">
+      <p className="small m-0">
+        The factory cannot talk right now: no model is connected. Your answers are kept. Send the Brief back to have a
+        session rewrite it, or connect a model:{' '}
+        <Link href="/settings/connections" className="text-primary hover:underline">
+          Settings, Connections
+        </Link>
+        .
+      </p>
+      <ul className="small text-muted-foreground m-0 grid list-disc gap-0.5 pl-5">
+        {args.answers.map((answer) => (
+          <li key={answer.id}>
+            {answer.text}
+            {answer.question && ' (your question, not answered yet)'}
+          </li>
+        ))}
+      </ul>
+      {!args.closed && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          disabled={chat?.busy}
+          onClick={() => chat?.retry(args.retryIds)}
+        >
+          Retry
+        </Button>
+      )}
+    </div>
+  )
+}
+
+export const RefineDownToolUI = makeAssistantToolUI<DownArgs, string>({
+  toolName: DOWN_TOOL,
+  render: ({ args }) => <Down args={args} />,
+})
 
 export const RefineTurnToolUI = makeAssistantToolUI<TurnArgs, string>({
   toolName: TURN_TOOL,

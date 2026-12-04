@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { after, describe, it } from 'node:test';
+import { afterAll, describe, it } from 'bun:test';
 import {
   APPROVED_PLAN,
   Conflict,
@@ -44,15 +44,15 @@ export function contractSuite(name: string, env: ContractEnv): void {
     made.tickets.push(t.id);
     return t;
   };
-  after(async () => env.cleanup?.(made));
+  afterAll(async () => env.cleanup?.(made));
 
-  void describe(`${name}: TicketSource`, () => {
-    void it('declares capabilities', () => {
+  describe(`${name}: TicketSource`, () => {
+    it('declares capabilities', () => {
       for (const k of ['attachments', 'nativeSubTickets', 'nativeBlocking', 'webhooks'] as const)
         assert.equal(typeof backend.capabilities[k], 'boolean');
     });
 
-    void it('create + get round-trips', async () => {
+    it('create + get round-trips', async () => {
       const t = await mk('create', { body: 'hello', labels: ['bauherr:test'] });
       const g = await ts.get(t.id);
       assert.equal(g.title, 'contract: create');
@@ -66,7 +66,7 @@ export function contractSuite(name: string, env: ContractEnv): void {
       assert.match(g.updatedAt, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
     });
 
-    void it('list filters by state and labels', async () => {
+    it('list filters by state and labels', async () => {
       const label = `bauherr:list-${Date.now()}`;
       made.labels.push(label);
       const a = await mk('list-a', { labels: [label] });
@@ -80,7 +80,7 @@ export function contractSuite(name: string, env: ContractEnv): void {
       });
     });
 
-    void it('comments and lists them', async () => {
+    it('comments and lists them', async () => {
       const t = await mk('comment');
       const c = await ts.comment(t.id, 'first');
       assert.equal(c.body, 'first');
@@ -90,14 +90,14 @@ export function contractSuite(name: string, env: ContractEnv): void {
       );
     });
 
-    void it('adds and removes labels, tolerating absent ones', async () => {
+    it('adds and removes labels, tolerating absent ones', async () => {
       const t = await mk('labels');
       await ts.addLabels(t.id, ['bauherr:a', 'bauherr:b']);
       await ts.removeLabels(t.id, ['bauherr:a', 'bauherr:never-there']);
       assert.deepEqual((await ts.get(t.id)).labels, ['bauherr:b']);
     });
 
-    void it('records label events with actor and order', async () => {
+    it('records label events with actor and order', async () => {
       const t = await mk('label-events');
       await ts.addLabels(t.id, ['bauherr:a']);
       await ts.removeLabels(t.id, ['bauherr:a']);
@@ -110,7 +110,7 @@ export function contractSuite(name: string, env: ContractEnv): void {
       assert.equal(events[0]!.actor, await ts.whoami());
     });
 
-    void it('setStage keeps exactly one stage label', async () => {
+    it('setStage keeps exactly one stage label', async () => {
       const t = await mk('stage', { labels: ['keep'] });
       await setStage(ts, t.id, 'plan');
       await ts.addLabels(t.id, [APPROVED_PLAN]);
@@ -124,7 +124,7 @@ export function contractSuite(name: string, env: ContractEnv): void {
       assert.ok(labels.includes('keep') && labels.includes(APPROVED_PLAN));
     });
 
-    void it('claims and releases', async () => {
+    it('claims and releases', async () => {
       const t = await mk('claim');
       await ts.claim(t.id, user);
       assert.equal((await ts.get(t.id)).assignee?.toLowerCase(), user.toLowerCase());
@@ -132,13 +132,13 @@ export function contractSuite(name: string, env: ContractEnv): void {
       assert.equal((await ts.get(t.id)).assignee, null);
     });
 
-    void it('claim of an unknown login throws', async () => {
+    it('claim of an unknown login throws', async () => {
       const t = await mk('claim-bad');
       await assert.rejects(ts.claim(t.id, 'nonexistent-user-zzz9-bauherr'));
     });
 
     for (const reason of ['completed', 'not_planned', 'duplicate'] as CloseReason[]) {
-      void it(`closes with reason ${reason}`, async () => {
+      it(`closes with reason ${reason}`, async () => {
         const t = await mk(`close-${reason}`);
         await ts.close(t.id, reason);
         const g = await ts.get(t.id);
@@ -148,7 +148,7 @@ export function contractSuite(name: string, env: ContractEnv): void {
       });
     }
 
-    void it('links sub-tickets and lists them', async () => {
+    it('links sub-tickets and lists them', async () => {
       const p = await mk('parent');
       const c = await mk('child');
       await ts.addSubTicket(p.id, c.id);
@@ -161,7 +161,7 @@ export function contractSuite(name: string, env: ContractEnv): void {
       await assert.rejects(ts.addSubTicket((await mk('other-parent')).id, c.id));
     });
 
-    void it('removes a sub-ticket link and a blocked-by link', async () => {
+    it('removes a sub-ticket link and a blocked-by link', async () => {
       const p = await mk('rm-parent');
       const c = await mk('rm-child');
       await ts.addSubTicket(p.id, c.id);
@@ -173,7 +173,7 @@ export function contractSuite(name: string, env: ContractEnv): void {
       assert.deepEqual(g.blockedBy, []);
     });
 
-    void it('frontier excludes blocked and closed sub-tickets', async () => {
+    it('frontier excludes blocked and closed sub-tickets', async () => {
       const p = await mk('f-parent');
       const a = await mk('f-a');
       const b = await mk('f-b');
@@ -190,7 +190,7 @@ export function contractSuite(name: string, env: ContractEnv): void {
       );
     });
 
-    void it('adds links without leaking the relations block into body', async () => {
+    it('adds links without leaking the relations block into body', async () => {
       const t = await mk('link', { body: 'text' });
       await ts.addLink(t.id, 'https://example.com/a');
       await ts.addLink(t.id, 'https://example.com/b');
@@ -199,7 +199,7 @@ export function contractSuite(name: string, env: ContractEnv): void {
       assert.deepEqual(g.links, ['https://example.com/a', 'https://example.com/b']);
     });
 
-    void it('polls: null cursor sees everything, cursor sees only newer, at-least-once', async () => {
+    it('polls: null cursor sees everything, cursor sees only newer, at-least-once', async () => {
       const all = await ts.poll(null);
       assert.ok(all.changes.length >= made.tickets.length);
       assert.equal(all.next, all.changes.at(-1)?.updatedAt);
@@ -216,15 +216,15 @@ export function contractSuite(name: string, env: ContractEnv): void {
 
   if (env.ticketsOnly) return;
 
-  void describe(`${name}: Forge`, () => {
-    void it('reads repositories', async () => {
+  describe(`${name}: Forge`, () => {
+    it('reads repositories', async () => {
       const r = await backend.forge.getRepository(repo);
       assert.equal(r.fullName.toLowerCase(), repo.toLowerCase());
       assert.ok(r.defaultBranch);
       assert.ok((await backend.forge.listRepositories()).some((x) => x.fullName.toLowerCase() === repo.toLowerCase()));
     });
 
-    void it('branch -> PR -> comment -> files -> checks', async () => {
+    it('branch -> PR -> comment -> files -> checks', async () => {
       const f = backend.forge;
       const branch = `bauherr-contract-${Date.now()}`;
       const b = await f.createBranch(repo, branch);
@@ -262,7 +262,7 @@ export function contractSuite(name: string, env: ContractEnv): void {
       assert.equal(await f.rerunFailed(repo, []), false);
     });
 
-    void it('queue: support is a boolean and dequeuing a PR that is not queued is a no-op', async () => {
+    it('queue: support is a boolean and dequeuing a PR that is not queued is a no-op', async () => {
       const f = backend.forge;
       const branch = `bauherr-contract-queue-${Date.now()}`;
       await f.createBranch(repo, branch);
@@ -290,7 +290,7 @@ export function contractSuite(name: string, env: ContractEnv): void {
       assert.equal(await f.isQueued(repo, p.number), false);
     });
 
-    void it('files: putFile -> getFile -> listFiles, stale expectSha conflicts', async () => {
+    it('files: putFile -> getFile -> listFiles, stale expectSha conflicts', async () => {
       const f = backend.forge;
       const branch = `bauherr-contract-files-${Date.now()}`;
       await f.createBranch(repo, branch);

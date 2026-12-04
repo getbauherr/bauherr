@@ -1,10 +1,12 @@
 import { insightsPage } from '../../../../core/views/insights-page'
 import { EmptyState } from '../../components/EmptyState'
 import { PageTitle } from '../../components/PageTitle'
+import { ModelCostTable, ModelKpis } from '../../components/insights/ModelCost'
 import { CostTable, TopTickets } from '../../components/insights/CostTables'
 import { Filters } from '../../components/insights/Filters'
 import { SummaryRow } from '../../components/insights/SummaryRow'
 import { TimeBars } from '../../components/insights/TimeBars'
+import { gatewayAnalyticsUrl } from '../../lib/gateway-ui'
 import { parseInsights } from '../../lib/insights'
 import { currentWorkspace, payloadClient } from '../../lib/session'
 
@@ -24,6 +26,12 @@ export default async function InsightsPage({ searchParams }: Props) {
         <h1 className="title">Insights</h1>
         <Filters days={view.days} product={view.product} products={view.products} />
       </div>
+      <ModelKpis models={view.models} days={view.days} />
+      <ModelCostTable
+        models={view.models}
+        days={view.days}
+        analyticsUrl={gatewayAnalyticsUrl(process.env.GATEWAY_UI_URL)}
+      />
       {view.time.done === 0 ? (
         <EmptyState text={`No ticket was done in the last ${view.days} days. Pick a longer range.`} />
       ) : (

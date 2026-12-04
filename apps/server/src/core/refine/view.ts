@@ -13,7 +13,9 @@ export type RefineTurnView = {
   changes: string[]
 }
 
-export type FailedTurnView = { id: number; at: string; from: RefineFrom; reason: string }
+export type FailedTurnView = { id: number; at: string; from: RefineFrom; reason: string; unreachable: boolean }
+
+export const isQuestion = (from: RefineFrom): boolean => from.kind === 'own' && from.text.trim().endsWith('?')
 
 export type PinView = { n: number; attachment: number; x: number; y: number; text: string }
 
@@ -61,7 +63,13 @@ export const refinementOf = (all: StoredEvent[]): RefinementView => {
     if (event.type !== 'brief.refined' && event.type !== 'brief.refine-failed') continue
     for (const pin of pinOf(event.data.from)) pins.set(pin.n, pin)
     if (event.type === 'brief.refine-failed') {
-      failed.push({ id: event.id, at: event.createdAt, from: event.data.from, reason: event.data.reason })
+      failed.push({
+        id: event.id,
+        at: event.createdAt,
+        from: event.data.from,
+        reason: event.data.reason,
+        unreachable: event.data.unreachable === true,
+      })
       continue
     }
     const { from } = event.data

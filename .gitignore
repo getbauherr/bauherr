@@ -12,4 +12,4 @@ docs/site/site
 apps/server/src/migrations/index.ts
 apps/server/src/app/(app)/tokens.css
 apps/server/src/app/(app)/typography.css
-.vitest/
+.test-dist/

@@ -39,7 +39,7 @@ export const decisionFor = (card: StoredCard | null, record: TicketRecord): Deci
   const ask = card.card === 'question' ? `question:${card.reason}` : card.card
   const options = card.options.length > 0 ? card.options : (DEFAULT_OPTIONS[ask] ?? [])
   const criteria = record.criteria.map(({ id, text }) => ({ id, text }))
-  return { ask, options, recommended: options[0] ?? null, criteria, dropped: record.dropped }
+  return { ask, options, recommended: options[0] ?? null, suggestedCriteria: null, criteria, dropped: record.dropped }
 }
 
 export const sourceOf = (card: StoredCard | null, extra: Partial<ThreadSource> = {}): ThreadSource => ({
@@ -47,11 +47,13 @@ export const sourceOf = (card: StoredCard | null, extra: Partial<ThreadSource> =
   number: 928,
   title: 'Show where a version is live',
   status: card ? 'brief-needs-approval' : 'building',
+  noSession: null,
   closedAs: null,
   stage: 'brief',
   card,
   record: emptyRecord(source, 'change'),
   acceptedUnmet: [],
+  failures: [],
   decision: decisionFor(card, extra.record ?? emptyRecord(source, 'change')),
   events: [],
   comments: [],

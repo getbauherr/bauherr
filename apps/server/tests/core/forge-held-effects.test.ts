@@ -1,6 +1,6 @@
 import { FakeBackend, GithubError } from '@bauherr/adapters'
 import { sql } from '@payloadcms/db-postgres'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { sendHeld } from '../../src/core/deferred'
 import { runEffects } from '../../src/core/effects'
 import type { AdvanceDeps } from '../../src/core/engine'
@@ -48,8 +48,7 @@ describe('forge effects during a forge outage', () => {
   it('keeps the question, does not queue it twice and sends it once after the hold', async () => {
     const s = await setup()
     const tickets = s.fake.tickets(s.repo)
-    const comment = vi
-      .spyOn(tickets, 'comment')
+    const comment = spyOn(tickets, 'comment')
       .mockRejectedValue(new GithubError(502, 'POST', '/comments', 'Bad Gateway'))
     const effect = { kind: 'question' as const, body: 'why?' }
 
@@ -70,7 +69,7 @@ describe('forge effects during a forge outage', () => {
 
   it('does not queue a write that failed for another reason', async () => {
     const s = await setup()
-    vi.spyOn(s.fake.tickets(s.repo), 'comment').mockRejectedValueOnce(new Error('the body is empty'))
+    spyOn(s.fake.tickets(s.repo), 'comment').mockRejectedValueOnce(new Error('the body is empty'))
     await runEffects(s.deps(NOW), s.record.id, [{ kind: 'question', body: 'why?' }])
     expect(await forgeEvents(s.record.id)).not.toContain('forge.write.deferred')
   })
@@ -79,12 +78,11 @@ describe('forge effects during a forge outage', () => {
     const s = await setup()
     const tickets = s.fake.tickets(s.repo)
     await tickets.close('1', 'completed')
-    const reopen = vi
-      .spyOn(tickets, 'reopen')
+    const reopen = spyOn(tickets, 'reopen')
       .mockRejectedValue(new GithubError(502, 'POST', '/issues/1', 'Bad Gateway'))
 
     await runEffects(s.deps(NOW), s.record.id, [{ kind: 'reopen' }])
-    expect((await readEvents(h.payload(), s.record.id)).map((e) => e.data)).toContainEqual(
+    expect<unknown>((await readEvents(h.payload(), s.record.id)).map((e) => e.data)).toContainEqual(
       expect.objectContaining({ kind: 'reopen' }),
     )
 
@@ -95,7 +93,7 @@ describe('forge effects during a forge outage', () => {
 
   it('defers a status comment at once while the Connection is held, without calling the forge', async () => {
     const s = await setup()
-    const comment = vi.spyOn(s.fake.tickets(s.repo), 'comment')
+    const comment = spyOn(s.fake.tickets(s.repo), 'comment')
     const until = new Date(NOW.getTime() + 60_000).toISOString()
     const limits = JSON.stringify({ pausedUntil: until, pauseReason: 'outage' })
     await h.rows(sql`UPDATE "connections" SET "forge_limits" = ${limits}::jsonb`)
@@ -116,15 +114,15 @@ describe('forge effects during a forge outage', () => {
     const tickets = s.fake.tickets(s.repo)
     if (first === 'reopen') await tickets.close('1', 'completed')
     const down = new GithubError(502, 'POST', '/issues/1', 'Bad Gateway')
-    vi.spyOn(tickets, 'close').mockRejectedValue(down)
-    vi.spyOn(tickets, 'reopen').mockRejectedValue(down)
+    spyOn(tickets, 'close').mockRejectedValue(down)
+    spyOn(tickets, 'reopen').mockRejectedValue(down)
     const effect = (kind: 'close' | 'reopen') =>
       kind === 'close' ? { kind: 'close' as const, reason: 'completed' as const } : { kind: 'reopen' as const }
 
     await runEffects(s.deps(NOW), s.record.id, [effect(first)])
     await runEffects(s.deps(NOW), s.record.id, [effect(second)])
     await runEffects(s.deps(NOW), s.record.id, [effect(first)])
-    vi.restoreAllMocks()
+    mock.restore()
 
     await sendHeld(s.deps(LATER))
     await sendHeld(s.deps(LATER))

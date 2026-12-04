@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'bun:test';
 import { GithubBackend, patAuth } from '../src/index.js';
 import { json, urlOf } from './helpers.js';
 
-void describe('github listChecks', () => {
-  void it('maps commit statuses to checks next to the check runs', async () => {
+describe('github listChecks', () => {
+  it('maps commit statuses to checks next to the check runs', async () => {
     const b = new GithubBackend({
       auth: patAuth('t'),
       fetch: async (u) =>
@@ -38,7 +38,7 @@ void describe('github listChecks', () => {
       { name: 'ci/c', status: 'completed', conclusion: 'success', startedAt: 'T4' },
     ]);
   });
-  void it('takes the check output from output.text', async () => {
+  it('takes the check output from output.text', async () => {
     const b = new GithubBackend({
       auth: patAuth('t'),
       fetch: async (u) =>
@@ -62,8 +62,8 @@ void describe('github listChecks', () => {
   });
 });
 
-void describe('github rerunFailed', () => {
-  void it('re-runs the failed jobs of each Actions run once; checks without a run id re-run nothing', async () => {
+describe('github rerunFailed', () => {
+  it('re-runs the failed jobs of each Actions run once; checks without a run id re-run nothing', async () => {
     const calls: string[] = [];
     const b = new GithubBackend({
       auth: patAuth('t'),

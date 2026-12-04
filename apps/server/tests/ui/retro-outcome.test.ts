@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, mock } from 'bun:test'
 import { RetroOutcome, type OutcomeActions } from '../../src/app/(app)/components/retro/RetroOutcome'
 import type { Decision, Outcome } from '../../src/core/retro/schema'
 
@@ -24,10 +24,10 @@ const outcome = (decisions: Decision[], ticket: Decision = 'keep', scope: Scope 
 })
 
 const stub = (update: Partial<OutcomeActions> = {}): OutcomeActions => ({
-  decideChange: vi.fn(async () => ({})),
-  editChange: vi.fn(async () => ({})),
-  decideTicket: vi.fn(async () => ({})),
-  apply: vi.fn(async () => ({})),
+  decideChange: mock(async () => ({})),
+  editChange: mock(async () => ({})),
+  decideTicket: mock(async () => ({})),
+  apply: mock(async () => ({})),
   ...update,
 })
 
@@ -81,7 +81,7 @@ describe('RetroOutcome', () => {
   })
 
   it('sends a Keep or Discard press to the server and shows the answer', async () => {
-    const actions = stub({ decideChange: vi.fn(async () => ({ outcome: outcome(['discard']) })) })
+    const actions = stub({ decideChange: mock(async () => ({ outcome: outcome(['discard']) })) })
     show(outcome(['undecided']), actions)
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
     await waitFor(() => expect(apply().disabled).toBe(false))
@@ -95,7 +95,7 @@ describe('RetroOutcome', () => {
   })
 
   it('names the repository a ticket opens in and shows an error from Apply', async () => {
-    const actions = stub({ apply: vi.fn(async () => ({ error: 'The forge is down.' })) })
+    const actions = stub({ apply: mock(async () => ({ error: 'The forge is down.' })) })
     show(outcome(['keep']), actions)
     expect(screen.getByText('acme/factory')).toBeTruthy()
     fireEvent.click(apply())

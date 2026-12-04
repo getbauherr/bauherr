@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { Payload } from 'payload'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it } from 'bun:test'
 import { migrationNames, renderMigrations } from '../scripts/gen-migrations'
 import { createTestDb, type TestDb } from './helpers/test-db'
 

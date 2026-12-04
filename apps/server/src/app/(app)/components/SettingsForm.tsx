@@ -15,6 +15,7 @@ import { NextStepBar } from './NextStepBar'
 import { FormStateContext } from './SettingsFormState'
 import { Alert, AlertDescription } from './ui/alert'
 import { Button } from './ui/button'
+import { CopyButton } from './CopyButton'
 
 export { Field } from './SettingsField'
 export { MultiPick, type PickOption } from './SettingsMultiPick'
@@ -193,7 +194,6 @@ export function SettingsForm({
 }
 
 export function CopyField({ text, block }: { text: string; block?: boolean }) {
-  const [copied, setCopied] = useState(false)
   return (
     <div className="flex flex-col gap-4">
       {block ? (
@@ -207,18 +207,7 @@ export function CopyField({ text, block }: { text: string; block?: boolean }) {
           <AlertDescription>{text}</AlertDescription>
         </Alert>
       )}
-      <Button
-        type="button"
-        variant="outline"
-        className="self-start"
-        onClick={() => {
-          void navigator.clipboard?.writeText(text)
-          setCopied(true)
-          setTimeout(() => setCopied(false), 1500)
-        }}
-      >
-        {copied ? 'Copied' : 'Copy'}
-      </Button>
+      <CopyButton text={text} className="self-start" />
     </div>
   )
 }

@@ -1,24 +1,26 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ReleaseControl } from '../../src/app/(app)/components/releases/ReleaseControl'
-import { ReleasesUnread } from '../../src/app/(app)/components/releases/ReleasesCheck'
-import { PastVersions } from '../../src/app/(app)/components/releases/PastVersions'
-import { ReleasesNow } from '../../src/app/(app)/components/releases/ReleasesNow'
+import { afterEach, describe, expect, it, mock } from 'bun:test'
 import { OPTIONS } from '../../src/core/releases/run-steps'
 import type { ReleasePanel } from '../../src/core/releases/panel'
 import type { ReleasesView } from '../../src/core/releases/view'
 
-class Watcher {
+class Watcher implements ResizeObserver {
   observe() {}
+  unobserve() {}
   disconnect() {}
 }
-vi.stubGlobal('ResizeObserver', Watcher)
-vi.mock('../../src/app/(app)/(shell)/settings/products/[id]/actions', () => ({
+globalThis.ResizeObserver = Watcher
+void mock.module('../../src/app/(app)/(shell)/settings/products/[id]/actions', () => ({
   checkReadinessNow: async () => ({}),
   makeReadinessTicket: async () => ({}),
   saveReadinessFix: async () => ({}),
 }))
+
+const { ReleaseControl } = await import('../../src/app/(app)/components/releases/ReleaseControl')
+const { ReleasesUnread } = await import('../../src/app/(app)/components/releases/ReleasesCheck')
+const { PastVersions } = await import('../../src/app/(app)/components/releases/PastVersions')
+const { ReleasesNow } = await import('../../src/app/(app)/components/releases/ReleasesNow')
 
 afterEach(cleanup)
 

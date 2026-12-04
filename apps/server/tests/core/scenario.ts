@@ -32,6 +32,25 @@ export type ItemFields = Partial<{
   head: string
 }>
 
+export const SESSION_ROLES = ['builder', 'reviewer', 'verifier'] as const
+
+type Attend = { workspaces?: number[]; roles?: readonly string[] }
+
+export const claimReview = async (e: Pick<Engine, 'db' | 'clock'>) => {
+  await claim(e.db.payload, { workspace: e.db.workspace, role: 'reviewer', by: 'worker-2', now: e.clock.now })
+}
+
+export const connectSessions = async (e: Pick<Engine, 'db'>, attend: Attend = {}) => {
+  const { workspaces = [e.db.workspace], roles = SESSION_ROLES } = attend
+  for (const workspace of workspaces) {
+    for (const role of roles) {
+      await e.db.payload.db.drizzle.execute(sql`
+        INSERT INTO "agent_sessions" ("workspace_id", "public_id", "role", "connected_at", "last_seen_at")
+        VALUES (${workspace}, ${`seed-${workspace}-${role}`}, ${role}, now(), now())`)
+    }
+  }
+}
+
 export const mirrorSource = async (e: Pick<Engine, 'db'>, repo = 'acme/app') => {
   const { payload, workspace, product } = e.db
   const known = await payload.find({

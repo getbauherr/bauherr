@@ -1,5 +1,5 @@
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, spyOn } from 'bun:test'
 import { z } from 'zod'
 import { createTestDb, type TestDb } from './helpers/test-db'
 
@@ -121,7 +121,7 @@ it(
     const { loginLimits } = await import('../src/lib/login-lock')
     const email = 'rest-unverified@x.io'
     await account(email)
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
     process.env.TRUSTED_PROXY_HOPS = '2'
     try {
       let failed = 0

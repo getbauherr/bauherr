@@ -14,9 +14,7 @@ type Thread = ThreadMessageLike[]
 
 export const withOutbox = (messages: Thread, sent: Sent[], intents: Thread): Thread => {
   const own = [...sent.map((item) => userText(`sending-${item.id}`, item.text)), ...intents]
-  if (own.length === 0) return messages
-  const last = messages.at(-1)
-  return last?.id?.startsWith('ask-') ? [...messages.slice(0, -1), ...own, last] : [...messages, ...own]
+  return own.length === 0 ? messages : [...messages, ...own]
 }
 
 type Intents = { pending: Pending; recordId: number | null; proposal: Proposal | null }

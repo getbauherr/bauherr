@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import {
   briefReady,
   emptyRecord,
@@ -19,7 +19,7 @@ describe('record schema', () => {
   })
 
   it('names every top-level field', () => {
-    expect([...RECORD_FIELDS].sort()).toEqual(Object.keys(base()).sort())
+    expect<unknown>([...RECORD_FIELDS].sort()).toEqual(Object.keys(base()).sort())
   })
 
   it('reads a stored feature as a change and knows the question type', () => {

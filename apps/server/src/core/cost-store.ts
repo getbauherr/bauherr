@@ -1,7 +1,14 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 import { z } from 'zod'
-import { attribute, outsideRuns, type CostRun, type GatewayRequest, type Measured } from './cost'
+import {
+  attribute,
+  outsideRuns,
+  type CostRun,
+  type GatewayRequest,
+  type Measured,
+  type ModelMeasure,
+} from './cost'
 
 export const MEASURE_DELAY_MS = 5 * 60_000
 export const REMEASURE_MS = 60 * 60_000
@@ -61,6 +68,20 @@ const sessionRuns = async (payload: Payload, workspace: number, sessions: string
   return found.rows.map((row) => toRun(runRow.parse(row)))
 }
 
+const writeModels = async (payload: Payload, run: Row, models: ModelMeasure[]): Promise<void> => {
+  await payload.db.drizzle.execute(sql`DELETE FROM "run_model_cost" WHERE "run_id" = ${run.id}`)
+  if (models.length === 0) return
+  const day = run.finished_at.toISOString().slice(0, 10)
+  const values = models.map(
+    (m) => sql`(${run.workspace_id}, ${run.id}, ${m.model}, ${m.connection}, ${day}, ${m.requests}, ${m.failed},
+      ${m.costUsd}::numeric, ${m.inputTokens}, ${m.outputTokens})`,
+  )
+  await payload.db.drizzle.execute(sql`
+    INSERT INTO "run_model_cost" ("workspace_id", "run_id", "model", "connection", "day", "requests", "failed", "cost",
+      "input_tokens", "output_tokens")
+    VALUES ${sql.join(values, sql`, `)}`)
+}
+
 const write = async (payload: Payload, run: Row, measured: Measured | undefined, now: Date): Promise<void> => {
   const cost = measured?.costUsd ?? null
   await payload.db.drizzle.execute(sql`
@@ -69,6 +90,7 @@ const write = async (payload: Payload, run: Row, measured: Measured | undefined,
       "input_tokens" = ${measured?.inputTokens ?? null}, "output_tokens" = ${measured?.outputTokens ?? null},
       "updated_at" = now()
     WHERE "id" = ${run.id}`)
+  await writeModels(payload, run, measured?.models ?? [])
 }
 
 const measureWorkspace = async (payload: Payload, read: ReadRequests, due: Row[], now: Date): Promise<void> => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { decide } from '../../src/core/decide'
 import { BRIEF, flowHarness } from './modules-harness'
 
@@ -33,11 +33,11 @@ describe('relations proposed by the Brief', () => {
   it('are kept on the record and, once approved, exist in the store and on the forge (c1, c2)', async () => {
     const s = await briefWithRelations(RELATIONS)
     expect(s.outcome).toEqual({ status: 'accepted' })
-    expect((await f.view(s.id)).record.relations).toEqual(RELATIONS)
+    expect<unknown>((await f.view(s.id)).record.relations).toEqual(RELATIONS)
     await approve(s.id)
     expect((await s.tickets.get('1')).blockedBy).toEqual(['2'])
     expect((await s.tickets.get('1')).parent).toBe('3')
-    expect((await f.view(s.id)).record.relations).toEqual(RELATIONS)
+    expect<unknown>((await f.view(s.id)).record.relations).toEqual(RELATIONS)
   })
 
   it('leave only the kept ones when the owner removes one before approving (c3)', async () => {
@@ -45,7 +45,7 @@ describe('relations proposed by the Brief', () => {
     await approve(s.id, [0])
     expect((await s.tickets.get('1')).blockedBy).toEqual([])
     expect((await s.tickets.get('1')).parent).toBe('3')
-    expect((await f.view(s.id)).record.relations).toEqual([RELATIONS[1]])
+    expect<unknown>((await f.view(s.id)).record.relations).toEqual([RELATIONS[1]])
   })
 
   it('are created without a card when the Brief is approved by rule', async () => {

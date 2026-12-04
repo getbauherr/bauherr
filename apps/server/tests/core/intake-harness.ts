@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { beforeAll, beforeEach } from 'vitest'
+import { beforeAll, beforeEach } from 'bun:test'
 import type { AdvanceDeps } from '../../src/core/engine'
 import { pacing } from '../../src/core/intake/pacing'
 import { reactToItems } from '../../src/core/mirror/react-run'

@@ -71,6 +71,7 @@ export const addHtmlMockup = async (e: Engine, recordId: number): Promise<void> 
 export const GRILL_TITLES = {
   briefGrill: 'Brief refined with the factory',
   briefGrillFail: 'Brief whose refinement fails',
+  briefGrillDown: 'Brief without a connected model',
   briefGrillPin: 'Brief with a page to pin comments on',
   briefDiscard: 'Brief to discard unanswered',
 } as const

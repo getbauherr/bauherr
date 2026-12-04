@@ -10,6 +10,13 @@ export type Stage = z.infer<typeof stageSchema>
 export type Actor = (typeof ACTORS)[number]
 
 const id = z.string().trim().min(1)
+
+export const SUGGESTED_CHOICES = ['drop-criteria', 'accept-anyway', 'back-to-brief'] as const
+export const suggestionSchema = z.object({
+  choice: z.enum(SUGGESTED_CHOICES),
+  criteria: z.array(id).min(1).optional(),
+})
+export type Suggestion = z.infer<typeof suggestionSchema>
 const none = z.object({})
 const run = { stage: stageSchema, runId: id }
 
@@ -103,7 +110,7 @@ const eventSchema = z.discriminatedUnion('type', [
       mockup: z.number().int().positive().optional(),
     }),
   ),
-  event('brief.refine-failed', z.object({ from: refineFrom, reason: id })),
+  event('brief.refine-failed', z.object({ from: refineFrom, reason: id, unreachable: z.boolean().optional() })),
   event('build.submitted', z.object({ runId: id, patchId: id, headSha: id, pr: z.number().int().positive() })),
   event('build.already-done', z.object({ runId: id, by: id, evidence: id })),
   event('ticket.done-elsewhere', none),
@@ -146,7 +153,12 @@ const eventSchema = z.discriminatedUnion('type', [
   event('verify.overridden', z.object({ patchId: id, headSha: id })),
   event(
     'question.asked',
-    z.object({ reason: id, options: z.array(id).min(2).max(4), text: z.string().trim().min(1).max(200).optional() }),
+    z.object({
+      reason: id,
+      options: z.array(id).min(2).max(4),
+      text: z.string().trim().min(1).max(200).optional(),
+      suggestion: suggestionSchema.optional(),
+    }),
   ),
   event('question.answered', z.object({ option: id })),
   event('forge.write.started', z.object(write)),

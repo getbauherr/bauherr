@@ -3,10 +3,11 @@ import type { Payload } from 'payload'
 import type { Stage } from '../events'
 import type { HeldItem } from '../intake/held'
 import type { StoredCard, WaitingOn } from '../record/store'
+import { backFromOf, progressOf, silentMinutesOf, type Progress } from './card-meta'
 import { classifiedIn } from './classified'
 import { loadLaneAfter, loadLanes, loadLaneTotals, type LaneCursor } from './lanes'
 import { loadRelations, type CardRelations } from './relations'
-import { loadRows, type ClosedAs, type RowFilter, type TicketRow } from './rows'
+import { loadRows, type ClosedAs, type NoSession, type RowFilter, type TicketRow } from './rows'
 import { DAY_MS, LIVE_SQL, scope } from './sql'
 import { isStuck, stateOf, statusOf, type TicketState, type TicketStatus } from './status'
 
@@ -30,6 +31,10 @@ export type BoardCard = {
   closedAs: ClosedAs | null
   criteria: { met: number; total: number } | null
   adopted: { pr: number; author: string } | null
+  noSession: NoSession | null
+  progress: Progress | null
+  silentMinutes: number | null
+  backFrom: { stage: Stage; at: string } | null
   relations: CardRelations | null
 }
 
@@ -97,10 +102,40 @@ const detailOf = (row: TicketRow): string | null => {
   return null
 }
 
+const stateOfCard = (row: TicketRow, noSession: NoSession | null): TicketState => {
+  if (row.parked !== null) return 'none'
+  if (noSession !== null) return 'owner'
+  return stateOf({ waitingOn: row.waitingOn, stuck: isStuck(row.card), hasRun: row.run !== null })
+}
+
+const backOf = (row: TicketRow): BoardCard['backFrom'] => {
+  const back = backFromOf(row)
+  return back && { stage: back.from, at: back.at.toISOString() }
+}
+
+const liveMeta = (row: TicketRow) => ({
+  run: row.run === null ? null : { role: row.run.role, leasedBy: row.run.leasedBy },
+  progress: progressOf(row.run?.planStep ?? null, row.planSteps),
+  silentMinutes: silentMinutesOf(row.run?.silentMs ?? null),
+  backFrom: backOf(row),
+})
+
 export const toCard = (row: TicketRow): BoardCard => {
   const hasRun = row.run !== null
-  const stuck = isStuck(row.card)
   const { stage, waitingOn, card, parked, ended } = row
+  const status = statusOf({
+    stage,
+    waitingOn,
+    card,
+    parked,
+    hasRun,
+    reviewer: row.run?.role === 'reviewer',
+    claimed: row.run?.leasedBy != null,
+    noSession: row.noSession !== null,
+    questionDrafted: row.questionDrafted,
+    ended,
+  })
+  const noSession = status === 'waiting-for-session' ? row.noSession : null
   return {
     recordId: row.recordId,
     number: row.number,
@@ -109,21 +144,10 @@ export const toCard = (row: TicketRow): BoardCard => {
     product: row.product,
     stage,
     waitingOn,
-    state: row.parked === null ? stateOf({ waitingOn, stuck, hasRun }) : 'none',
-    status: statusOf({
-      stage,
-      waitingOn,
-      card,
-      parked,
-      hasRun,
-      reviewer: row.run?.role === 'reviewer',
-      claimed: row.run?.leasedBy != null,
-      questionDrafted: row.questionDrafted,
-      ended,
-    }),
+    state: stateOfCard(row, noSession),
+    status,
     detail: detailOf(row),
     enteredAt: row.enteredAt.toISOString(),
-    run: row.run === null ? null : { role: row.run.role, leasedBy: row.run.leasedBy },
     rank: row.rank,
     cardKind: row.card?.card ?? null,
     cardReason: row.card?.reason ?? null,
@@ -131,6 +155,8 @@ export const toCard = (row: TicketRow): BoardCard => {
     closedAs: row.closedAs,
     criteria: row.criteria.total > 0 ? row.criteria : null,
     adopted: row.adopted,
+    noSession,
+    ...liveMeta(row),
     relations: null,
   }
 }

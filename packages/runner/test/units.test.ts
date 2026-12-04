@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import type { PreToolUseHookInput } from '@anthropic-ai/claude-agent-sdk';
 import { agentEnv, buildOptions, runAgent, trackSpin, type AgentOptions, type AgentState } from '../src/agent.js';
 import { egressGuard, writeScopeGuard } from '../src/guards.js';
@@ -23,7 +23,7 @@ const agentOptions = (over: Partial<AgentOptions> = {}): AgentOptions => ({
   ...over,
 });
 
-await test('write scope guard: inside ok, outside/.git/symlink escape denied, owned paths enforced', () => {
+test('write scope guard: inside ok, outside/.git/symlink escape denied, owned paths enforced', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'scope-'));
   const outside = mkdtempSync(join(tmpdir(), 'outside-'));
   mkdirSync(join(cwd, 'src'));
@@ -37,14 +37,14 @@ await test('write scope guard: inside ok, outside/.git/symlink escape denied, ow
   assert.ok(writeScopeGuard(cwd, 'src/a.ts', ['src/**']).allow);
 });
 
-await test('egress guard: web tools and network clients denied unless gateway', () => {
+test('egress guard: web tools and network clients denied unless gateway', () => {
   assert.ok(!egressGuard('WebFetch', { url: 'https://x' }, '127.0.0.1:1').allow);
   assert.ok(!egressGuard('Bash', { command: 'curl https://evil' }, '127.0.0.1:1').allow);
   assert.ok(!egressGuard('Bash', { command: 'git push origin x' }, '127.0.0.1:1').allow);
   assert.ok(egressGuard('Bash', { command: 'npm test' }, '127.0.0.1:1').allow);
 });
 
-await test('agent env carries no gateway key and no process env', () => {
+test('agent env carries no gateway key and no process env', () => {
   process.env.SOME_SECRET_FOR_TEST = 'leak';
   const env = agentEnv('/tmp/h', 'http://127.0.0.1:5');
   assert.deepEqual(Object.keys(env).sort(), [
@@ -62,18 +62,18 @@ await test('agent env carries no gateway key and no process env', () => {
 });
 
 const PRESET_KEYS = [
-  ...readFileSync(join(import.meta.dirname, '../../../../apps/server/src/lib/providers/shared.ts'), 'utf8')
+  ...readFileSync(join(import.meta.dirname, '../../../apps/server/src/lib/providers/shared.ts'), 'utf8')
     .match(/^export type Preset =((?:\s*\|?\s*'[\w-]+')+)/m)![1]
     .matchAll(/'([\w-]+)'/g),
 ].map((m) => m[1]);
 const CLOUD_ENV = /^(AWS_|GOOGLE_|AZURE_|ARM_|ANTHROPIC_(BEDROCK|VERTEX|FOUNDRY)_|CLAUDE_CODE_USE_|CLAUDE_CODE_SKIP_)/;
 
-await test('PRESETS keys are read from providers/shared.ts', () => {
+test('PRESETS keys are read from providers/shared.ts', () => {
   assert.ok(PRESET_KEYS.length >= 12 && PRESET_KEYS.includes('bedrock-iam') && PRESET_KEYS.includes('foundry-entra'));
 });
 
 for (const preset of PRESET_KEYS) {
-  await test(`no cloud credentials reach the agent env: ${preset}`, () => {
+  test(`no cloud credentials reach the agent env: ${preset}`, () => {
     const fake = {
       AWS_SECRET_ACCESS_KEY: 'fake-aws',
       GOOGLE_APPLICATION_CREDENTIALS: '/fake/gcp.json',
@@ -105,7 +105,7 @@ for (const preset of PRESET_KEYS) {
   });
 }
 
-await test('a read-only agent has no shell and no Edit, and writes only its writable paths', async () => {
+test('a read-only agent has no shell and no Edit, and writes only its writable paths', async () => {
   const cwd = handOver(mkdtempSync(join(tmpdir(), 'ro-')));
   mkdirSync(join(cwd, 'src'));
   const state = freshState();
@@ -131,7 +131,7 @@ await test('a read-only agent has no shell and no Edit, and writes only its writ
   assert.equal(await decide(join(cwd, 'src/a.ts')), 'deny');
 });
 
-await test('spin tracking: the third identical failing command in a row is a spin, another tool resets it', () => {
+test('spin tracking: the third identical failing command in a row is a spin, another tool resets it', () => {
   const state = freshState();
   const run = () => trackSpin(state, 'Bash', { command: 'npm test' }, 1, 'boom');
   assert.equal(run(), undefined);
@@ -141,7 +141,7 @@ await test('spin tracking: the third identical failing command in a row is a spi
   assert.equal(run(), undefined);
 });
 
-await test(
+test(
   'runAgent through the proxy: the gateway key is injected upstream, one Step per message',
   { timeout: 120_000 },
   async () => {

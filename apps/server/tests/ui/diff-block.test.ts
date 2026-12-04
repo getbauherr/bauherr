@@ -1,11 +1,11 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, mock } from 'bun:test'
 import { DiffBlock } from '../../src/app/(app)/components/ticket/DiffBlock'
 import { MermaidBlock } from '../../src/app/(app)/components/ticket/MermaidBlock'
 import { diffLines, driftOf } from '../../src/core/record/diff'
 
-vi.mock('mermaid', () => ({
+void mock.module('mermaid', () => ({
   default: {
     initialize: () => undefined,
     render: async (_id: string, source: string) => {

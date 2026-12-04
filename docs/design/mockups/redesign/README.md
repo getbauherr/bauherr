@@ -27,3 +27,7 @@ Approved screenshots of the owner-decisions design are in `decisions/` (`d-*.png
 ## Brief refinement
 
 `brief-grill/` holds the approved screens of the Brief refined with the factory: the first question with its chip highlighting the part (1440 light), after an answer (1440 light and dark, 390), a comment on a mockup pin, nothing open, and the Drop ticket dialog. `brief-grill/built/` holds the built screens for comparison.
+
+## Stage navigation
+
+`stage-navigation/` holds the approved screens of the ticket page where the stepper is the navigation and the current stage shows its work live: Build live (1440 light and dark, 390), a Brief that waits, a Verify that waits, a blocked build, a finished ticket and the global bar without a session. `stage-navigation/built/` holds the built screens for comparison.

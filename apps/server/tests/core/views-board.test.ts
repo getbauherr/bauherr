@@ -1,10 +1,11 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test'
 import { insertEdge } from '../../src/core/relations/store'
 import { appendEvent, readRecord, setProjection } from '../../src/core/record/store'
 import { board } from '../../src/core/views/board'
 import { waitingOnOwner } from '../../src/core/views/owner'
 import { stageStats } from '../../src/core/views/stats'
+import { claimReview, connectSessions } from './scenario'
 import { openViews, seed, type Seeded } from './views-harness'
 
 let s: Seeded
@@ -12,6 +13,8 @@ const now = () => new Date()
 
 beforeAll(async () => {
   s = await seed(await openViews('core_views_board'))
+  await claimReview(s.e)
+  await connectSessions(s.e, { workspaces: [s.e.db.workspace, s.e.db.otherWorkspace] })
 }, 240_000)
 afterAll(async () => {
   await s?.e.drop()
@@ -28,7 +31,7 @@ describe('board', () => {
     const { stages, parked } = await view()
     const n = s.names
     const rows = (cards: typeof stages.intake) => cards.map((c) => [c.recordId, c.status, c.state])
-    expect(rows(stages.intake)).toEqual(
+    expect<unknown>(rows(stages.intake)).toEqual(
       expect.arrayContaining([
         [n.intakeQueued, 'queued', 'agents'],
         [n.intakeWorking, 'triaging', 'agents'],
@@ -38,17 +41,17 @@ describe('board', () => {
       ]),
     )
     expect(stages.intake).toHaveLength(5)
-    expect(rows(stages.brief)).toEqual(
+    expect<unknown>(rows(stages.brief)).toEqual(
       expect.arrayContaining([
         [n.briefQueued, 'queued', 'agents'],
         [n.briefCard, 'brief-needs-approval', 'owner'],
       ]),
     )
     expect(stages.brief).toHaveLength(2)
-    expect(rows(stages.build)).toEqual(
+    expect<unknown>(rows(stages.build)).toEqual(
       expect.arrayContaining([[n.building, 'queued', 'agents'], [n.verifyRounds, 'verify-rounds', 'stuck']]),
     )
-    expect(rows(stages.verify)).toEqual(
+    expect<unknown>(rows(stages.verify)).toEqual(
       expect.arrayContaining([
         [n.waitingChecks, 'waiting-for-checks', 'others'],
         [n.reviewing, 'reviewing', 'agents'],
@@ -56,7 +59,7 @@ describe('board', () => {
       ]),
     )
     expect(rows(stages.ship)).toEqual([[n.resultCard, 'result-ready', 'owner']])
-    expect(rows(stages.done)).toEqual(
+    expect<unknown>(rows(stages.done)).toEqual(
       expect.arrayContaining([[n.accepted, 'accepted', 'none'], [n.closed, 'closed', 'none']]),
     )
     expect(ids(parked)).toEqual([n.parked])
@@ -163,11 +166,58 @@ describe('relations on the cards', () => {
   })
 })
 
+describe('live facts of a card', () => {
+  const card = async (id: number) => Object.values((await view()).stages).flat().find((c) => c.recordId === id)
+  const run = (id: number, set: ReturnType<typeof sql>) =>
+    s.e.db.payload.db.drizzle.execute(
+      sql`UPDATE "stage_runs" SET ${set} WHERE "record_id" = ${id} AND "status" = 'claimed'`,
+    )
+
+  it('reads the step of the Brief plan the run reported last', async () => {
+    const id = s.names.intakeWorking
+    const steps = JSON.stringify([
+      { at: now().toISOString(), text: 'Reading', planStep: 1 },
+      { at: now().toISOString(), text: 'Editing', kind: 'edit', planStep: 3 },
+      { at: now().toISOString(), text: 'Thinking' },
+    ])
+    await run(id, sql`"steps" = ${steps}::jsonb`)
+    expect((await card(id))?.progress).toBeNull()
+    await s.e.db.payload.db.drizzle.execute(
+      sql`UPDATE "records" SET "data" = jsonb_set("data", '{plan,steps}', '["a","b","c","d"]') WHERE "id" = ${id}`,
+    )
+    expect((await card(id))?.progress).toEqual({ step: 3, of: 4 })
+  })
+
+  it('marks a claimed run that stayed silent as stale', async () => {
+    const id = s.names.intakeWorking
+    expect((await card(id))?.silentMinutes).toBeNull()
+    await run(id, sql`"updated_at" = now() - interval '12 minutes'`)
+    expect((await card(id))?.silentMinutes).toBe(12)
+    expect((await card(s.names.intakeQueued))?.silentMinutes).toBeNull()
+  })
+
+  it('says which stage a ticket came back from', async () => {
+    const id = await s.e.db.fresh()
+    const { payload } = s.e.db
+    const forward = [
+      { type: 'intake.accepted', data: {} },
+      { type: 'brief.approved', data: { by: 'owner' } },
+      { type: 'build.submitted', data: { runId: 'r1', patchId: 'p1', headSha: 'abc', pr: 4 } },
+    ] as const
+    for (const event of forward) await appendEvent(payload, id, { ...event, actor: 'agent' })
+    await setProjection(payload, id, { stage: 'verify', waitingOn: 'agents' })
+    expect((await card(id))?.backFrom).toBeNull()
+    await appendEvent(payload, id, { type: 'verify.changes', data: { runId: 'r2', patchId: 'p1' }, actor: 'agent' })
+    await setProjection(payload, id, { stage: 'build', waitingOn: 'agents' })
+    expect((await card(id))?.backFrom).toMatchObject({ stage: 'verify' })
+  })
+})
+
 describe('query counts with 200 more open tickets', () => {
   beforeAll(crowd, 120_000)
 
   const count = async (work: () => Promise<unknown>): Promise<number> => {
-    const execute = vi.spyOn(s.e.db.payload.db.drizzle, 'execute')
+    const execute = spyOn(s.e.db.payload.db.drizzle, 'execute')
     await work()
     const calls = execute.mock.calls.length
     execute.mockRestore()
