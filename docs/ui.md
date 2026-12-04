@@ -44,7 +44,7 @@ A Product owner gets a smaller shell: Requests only.
 
 ## Factory view
 
-Six stages: Intake, Brief, Build, Verify, Ship, Done. A busy stage is a column with its count; an empty one is a chip above the board, and a drop column while you drag. Cards never leave their stage.
+Six stages: Intake, Brief, Build, Verify, Ship, Done. Every stage is always a column in this order, with its count; an empty stage is an empty column. Cards never leave their stage.
 
 - **Filter**: a popover; active filters are removable chips.
 - **Holding up work**: one line per cause stopping several tickets.

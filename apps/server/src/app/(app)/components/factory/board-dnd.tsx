@@ -22,7 +22,7 @@ export const STAYS_IN_STAGE = 'A card stays in its stage. Drop it inside the sta
 
 export type LaneHandle = { order: Item<unknown>[]; reorder: (from: number, to: number) => Promise<void> }
 
-type BoardDnd = { dragging: boolean; lanes: MutableRefObject<Map<string, LaneHandle>> }
+type BoardDnd = { lanes: MutableRefObject<Map<string, LaneHandle>> }
 
 const BoardDndContext = createContext<BoardDnd | null>(null)
 
@@ -59,7 +59,6 @@ const announcementsOf = (find: (id: UniqueIdentifier) => LaneHandle | undefined)
 export function BoardDndProvider({ children }: { children: ReactNode }) {
   const dndId = useId()
   const lanes = useRef(new Map<string, LaneHandle>())
-  const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState('')
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 3 } }),
@@ -69,7 +68,6 @@ export function BoardDndProvider({ children }: { children: ReactNode }) {
     [...lanes.current.values()].find((lane) => lane.order.some((card) => card.id === id))
   const announcements = announcementsOf(find)
   const onDragEnd = ({ active, over }: DragEndEvent) => {
-    setDragging(false)
     if (!over || active.id === over.id) return
     const from = containerOf(active.data.current)
     if (from === null || from !== containerOf(over.data.current)) {
@@ -81,18 +79,14 @@ export function BoardDndProvider({ children }: { children: ReactNode }) {
     void lane?.reorder(ids.indexOf(Number(active.id)), ids.indexOf(Number(over.id)))
   }
   return (
-    <BoardDndContext.Provider value={{ dragging, lanes }}>
+    <BoardDndContext.Provider value={{ lanes }}>
       <DndContext
         id={dndId}
         sensors={sensors}
         collisionDetection={collide}
         measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-        onDragStart={() => {
-          setNotice('')
-          setDragging(true)
-        }}
+        onDragStart={() => setNotice('')}
         onDragEnd={onDragEnd}
-        onDragCancel={() => setDragging(false)}
         accessibility={{ announcements, screenReaderInstructions: { draggable: INSTRUCTIONS } }}
       >
         {children}
