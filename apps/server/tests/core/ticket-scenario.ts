@@ -1,6 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
 import { z } from 'zod'
-import { askOwner, parkOnNeed } from '../../src/core/ask'
 import { DISCLOSURE } from '../../src/core/forge/disclosure'
 import { questionsBody } from '../../src/core/intake/questions'
 import type { Criterion, Decision, Finding, TicketRecord } from '../../src/core/record/schema'
@@ -12,8 +11,9 @@ import { claimed, runTickets } from './run-seed'
 import { source } from './fixtures'
 import { pooled } from './pool'
 import { proposedRelations } from './relations-scenario'
-import { QUESTION, referral } from './question-text'
+import { referral } from './question-text'
 import { referencing } from './ref-text'
+import { parkedTicket, questionTicket, verifyQuestionTicket } from './question-fixtures'
 import { verifyRoundsTicket } from './verify-rounds-fixtures'
 import { asked, begin, edit, mirrorSource, patch, toBrief, workOn } from './scenario'
 
@@ -34,6 +34,7 @@ export const TICKET_TITLES = {
   adoptedResult: 'Adopted pull request with a result',
   deployStalled: 'Deploy that did not finish',
   verifyRounds: 'Review rounds used up',
+  verifyQuestion: 'Verify question with a suggested drop',
   parkedOnNeed: 'Build parked on a missing Connection',
 } as const
 
@@ -219,17 +220,6 @@ const reportedSteps = async (e: Engine, id: number) => {
   for (const [minutes, step] of steps) await heartbeat(e.db.payload, run.id, token, { now: ago(minutes), step })
 }
 
-const questionTicket = async (e: Engine, id: number, text = QUESTION) => {
-  const { run, token } = await claimed(e, id)
-  return askOwner(run.id, token, { text, options: ['Disk', 'Object storage'] }, e.deps())
-}
-
-const parkedTicket = async (e: Engine) => {
-  const id = await toBrief(e, false)
-  await claimed(e, id).then(({ run, token }) => parkOnNeed(run.id, token, 'AWS Connection', e.deps()))
-  return id
-}
-
 const intakeTicket = async (e: Engine, item: (number: number, fields?: { title: string }) => Promise<number>) => {
   const id = await begin(e)
   await asked(e, id, 1)
@@ -289,7 +279,9 @@ export const seedTickets = async (e: Engine): Promise<TicketNames> => {
   titled.push([runs.runQuiet, TICKET_TITLES.runQuiet])
   const deployStalled = await deployStalledTicket(e, ++pr)
   const verifyRounds = await verifyRoundsTicket(e, ++pr, briefFields([SETTLED]))
+  const verifyQuestion = await verifyQuestionTicket(e, ++pr)
   titled.push([deployStalled, TICKET_TITLES.deployStalled], [verifyRounds, TICKET_TITLES.verifyRounds])
+  titled.push([verifyQuestion, TICKET_TITLES.verifyQuestion])
   titled.push([names.parkedOnNeed, TICKET_TITLES.parkedOnNeed])
   const briefComment = await pooled((n) => open(`${POOL_TITLES.briefComment} ${n}`))
   const withRelations = await proposedRelations(e, briefFields([]), names.briefTitle, names.briefAnswers)
@@ -319,6 +311,6 @@ export const seedTickets = async (e: Engine): Promise<TicketNames> => {
     const { source } = (await readRecord(e.db.payload, id)).record
     await mirror.item(source.number, { title: titled.find(([found]) => found === id)?.[1] ?? '' })
   }
-  const waiting = { adoptedWaiting, adoptedResult, deployStalled, verifyRounds, intake }
+  const waiting = { adoptedWaiting, adoptedResult, deployStalled, verifyRounds, verifyQuestion, intake }
   return { ...names, ...runs, questionBack, questionOwn, questionSteer, briefComment, briefRelations, ...waiting }
 }

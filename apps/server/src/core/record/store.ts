@@ -1,7 +1,7 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Conn } from '../conn'
 import { z } from 'zod'
-import { ACTORS, parseEvent, stageSchema, type Actor, type AppEvent, type Stage } from '../events'
+import { ACTORS, parseEvent, stageSchema, suggestionSchema, type Actor, type AppEvent, type Stage } from '../events'
 import { CorruptRecord, InvalidPatch, RecordNotFound, VersionConflict } from './errors'
 import { carryOverVerdicts, checkPatch, checkWrites, type PatchBy } from './guard'
 import {
@@ -21,6 +21,7 @@ export const cardSchema = z.object({
   reason: z.string(),
   options: z.array(z.string()),
   text: z.string().optional(),
+  suggestion: suggestionSchema.optional(),
   seq: z.number().int().min(0),
 })
 export type StoredCard = z.infer<typeof cardSchema>

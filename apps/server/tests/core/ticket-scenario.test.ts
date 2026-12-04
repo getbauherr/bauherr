@@ -45,6 +45,11 @@ describe('the tickets the end-to-end specs read', () => {
     expect(t.deploy?.url).toContain('/commit/sha-')
   })
 
+  it('asks a Verify question that suggests dropping two criteria', async () => {
+    const t = await view(names.verifyQuestion)
+    expect(t.card).toMatchObject({ reason: 'agent', suggestion: { choice: 'drop-criteria', criteria: ['c2', 'c3'] } })
+  })
+
   it('asks a question, waits for a reporter, and keeps a run with reported steps', async () => {
     for (const id of [...names.question, ...names.questionBack, ...names.questionOwn, names.questionRead]) {
       expect((await view(id)).card).toMatchObject({ card: 'question', reason: 'agent' })

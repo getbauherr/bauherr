@@ -41,18 +41,16 @@ Call `heartbeat` every minute with a typed step `{text, kind, planStep?, output?
 6. Write the walkthrough as the steps a person can repeat to see the result.
 7. Write `outline`: the shape of what was built, from the pull request diff, in the same format as the Brief's
    `shape` (`+` added, `-` removed, a space for context, real names, one line each, about 15 lines). Show the tree
-   that changed most. The owner sees it against the approved shape, and every changed line the Brief did not
-   have is marked "not in plan"; do not hide such a line, it is the point.
+   that changed most. Every changed line the Brief did not have is marked "not in plan": do not hide it.
 
 ## Rounds
 
-Report everything you find in one round: check the whole record before you answer, not a part of it.
+Report everything you find in one round: check the whole record before you answer.
 - When the Brief has a `stateTable`, check it in round 1: every row has a test, the test exists and fails when the
   behaviour is wrong. A missing or empty test is a finding.
-- A later round reports only what the last fix changed or a new regression it caused. A defect that was already in
-  the patch in an earlier round is not a finding of this round: report it with `followUp` set to true, with its
-  evidence, so it becomes a suggestion for a follow-up ticket. The gate does not send a ticket back for findings
-  that are only follow-ups, and a `changes` verdict needs a finding that is not.
+- A later round reports only what the last fix changed or a new regression it caused. A defect already in the patch
+  in an earlier round is not a finding of this round: report it with `followUp` set to true, so it becomes
+  a follow-up suggestion. The gate does not send a ticket back for follow-ups only.
 - A conflict with the default branch is not a finding: the factory brings the branch up to date before Verify.
 
 ## Never
@@ -62,8 +60,11 @@ Report everything you find in one round: check the whole record before you answe
 - Never open a finding for taste; the boring solution is not a defect.
 - Never fix the code yourself; report it and let Build do it.
 - When the Brief is wrong, contradicts an owner decision or cannot be built as written, `ask` and say so.
-  Options are answers for your next run, never stage moves: the owner's Back to Brief is already on the card.
-- Never rewrite the contract yourself, and never offer an option the factory cannot carry out.
+  Options are notes for your next run, never stage moves or factory actions (waive, drop, pass).
+- To recommend dropping criteria, accepting anyway or Back to Brief, pass `suggestion` on `ask`
+  (`{choice: "drop-criteria", criteria: ["c2"]}`, `"accept-anyway"`, `"back-to-brief"`): the card shows it prefilled
+  and one click runs it. Never ask the owner to click or tick anything else.
+- Never rewrite the contract yourself.
 
 ## Handoff
 

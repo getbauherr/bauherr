@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { askOwner } from '../../src/core/ask'
 import { decide, InvalidDecision, type Decision } from '../../src/core/decide'
 import { advance } from '../../src/core/engine'
+import type { Suggestion } from '../../src/core/events'
 import { fold } from '../../src/core/lifecycle'
 import { claim } from '../../src/core/run/leases'
 import { patchRecord, readEvents, readRecord } from '../../src/core/record/store'
@@ -35,10 +36,10 @@ const toVerify = async () => {
   return id
 }
 
-const verifierAsks = async (id: number, text = QUESTION) => {
+const verifierAsks = async (id: number, text = QUESTION, suggestion?: Suggestion) => {
   const claimed = await claim(e.db.payload, { workspace: e.db.workspace, role: 'verifier', by: 'x', now: e.clock.now })
   if (!claimed || claimed.run.recordId !== id) throw new Error('no verifier run queued')
-  await askOwner(claimed.run.id, claimed.token, { text, options: OPTIONS }, e.deps())
+  await askOwner(claimed.run.id, claimed.token, { text, options: OPTIONS, suggestion }, e.deps())
 }
 
 const answer = async (id: number, d: Omit<Decision, 'seq'>) =>
@@ -73,6 +74,41 @@ describe('drop criteria', () => {
     expect(all).toContain('criteria.dropped')
     expect(all).not.toContain('brief.changes-requested')
     expect(await queued(id)).toEqual(['verify'])
+  })
+
+  it('shows a suggested drop as the recommended option with its ids ticked and drops on one decision', async () => {
+    const id = await toVerify()
+    await verifierAsks(id, QUESTION, { choice: 'drop-criteria', criteria: ['c2', 'c3'] })
+    const stored = await readRecord(e.db.payload, id)
+    const state = fold(await readEvents(e.db.payload, id))
+    expect(decisionOf(stored.card, stored.record, state)).toMatchObject({
+      recommended: 'drop-criteria',
+      suggestedCriteria: ['c2', 'c3'],
+    })
+    await answer(id, { ask: 'question:agent', choice: 'drop-criteria', criteria: ['c2', 'c3'] })
+    expect((await readRecord(e.db.payload, id)).record.criteria.map((c) => c.id)).toEqual(['c1'])
+    expect(await queued(id)).toEqual(['verify'])
+  })
+
+  it('shows a suggested accept-anyway as the recommended option', async () => {
+    const id = await toVerify()
+    await verifierAsks(id, QUESTION, { choice: 'accept-anyway' })
+    const stored = await readRecord(e.db.payload, id)
+    const state = fold(await readEvents(e.db.payload, id))
+    expect(decisionOf(stored.card, stored.record, state)).toMatchObject({
+      recommended: 'accept-anyway',
+      suggestedCriteria: null,
+    })
+  })
+
+  it.each([
+    [{ choice: 'drop-criteria', criteria: ['c9'] }, /distinct ids of active criteria/],
+    [{ choice: 'drop-criteria' }, /distinct ids of active criteria/],
+    [{ choice: 'drop-criteria', criteria: ['c1', 'c2', 'c3'] }, /at least one/],
+  ] satisfies [Suggestion, RegExp][])('refuses the suggestion %j like decide does', async (suggestion, message) => {
+    const id = await toVerify()
+    await expect(verifierAsks(id, QUESTION, suggestion)).rejects.toThrow(message)
+    expect(await cardOf(id)).toBeNull()
   })
 
   it('drops criteria on the Result card and leaves the card open', async () => {
