@@ -80,7 +80,7 @@ services:
     <<: *app
     ports: ["${PORT:-3000}:3000"]
     healthcheck:
-      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: [CMD, bun, -e, "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       retries: 12
       start_period: 30s
@@ -96,7 +96,7 @@ services:
     depends_on:
       app: {condition: service_healthy}
     healthcheck:
-      test: [CMD-SHELL, "pgrep -f jobs-runs"]
+      test: [CMD-SHELL, "pgrep -f '^bun scripts/jobs-runs'"]
       interval: 15s
       retries: 3
   poller:
@@ -105,7 +105,7 @@ services:
     depends_on:
       app: {condition: service_healthy}
     healthcheck:
-      test: [CMD-SHELL, "pgrep -f jobs:run"]
+      test: [CMD-SHELL, "pgrep -f '^bun --bun run payload jobs:run'"]
       interval: 15s
       retries: 3
 

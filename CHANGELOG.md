@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file. Format: [Keep a
 
 ## Unreleased
 
+### Changed behaviour
+- The image runs the app, the worker, the poller and the Payload jobs on Bun; Node is no longer in it. In `compose.yaml` the app healthcheck runs `bun -e` instead of `node -e`, the worker healthcheck is `pgrep -f '^bun scripts/jobs-runs'` and the poller healthcheck is `pgrep -f '^bun --bun run payload jobs:run'` (the old patterns also matched the check's own shell, so they never failed). The worker and poller commands (`bun run jobs`, `bun run jobs:poll`) are unchanged. An installation that overrides these in its own compose file updates them the same way. `npx bauherr` still needs only Node.
+
 ## 0.5.0 - 2026-11-17
 
 Promoted from v0.5.0-rc.2 (commit 902a319).

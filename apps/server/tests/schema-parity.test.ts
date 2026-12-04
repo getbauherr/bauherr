@@ -136,7 +136,7 @@ let migrated: TestDb
 let pushed: TestDb
 
 const build = (mode: 'migrate' | 'push', db: TestDb) =>
-  runBuild(process.execPath, ['--import', 'tsx', 'tests/helpers/schema-build.ts', mode, db.url], {
+  runBuild('bun', ['tests/helpers/schema-build.ts', mode, db.url], {
     cwd: new URL('..', import.meta.url).pathname,
     env: { ...process.env, DATABASE_URL: db.url },
   })

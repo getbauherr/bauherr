@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { ModelCostTable, ModelKpis } from '../../src/app/(app)/components/insights/ModelCost'
 import { gatewayAnalyticsUrl } from '../../src/app/(app)/lib/gateway-ui'
 import type { ModelCostView } from '../../src/core/views/model-cost-view'

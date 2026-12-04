@@ -69,7 +69,6 @@
         "esbuild": "0.28.2",
         "postcss": "8.5.32",
         "tailwindcss": "4.3.4",
-        "tsx": "^4.23.15",
         "typescript": "^5.9.0",
       },
     },
