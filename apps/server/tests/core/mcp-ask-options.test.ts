@@ -64,6 +64,45 @@ describe('ask options', () => {
   )
 
   it.each([
+    ['Yes: waive c2, c6, c7 now'],
+    ['Move c2, c6, c7 to a follow-up ticket and pass this one'],
+    ['Done: I ticked c2, c6, c7 under Drop criteria'],
+    ['Drop criterion c2'],
+    ['Skip the remaining criteria'],
+    ['Accept anyway'],
+    ['Accept the patch as it is'],
+  ])('refuses the option "%s" that promises a factory action and names the suggestion', async (option) => {
+    await m.e.drain()
+    const record = await m.begin()
+    const run = await m.claimed(m.alpha)
+    const ids = { runId: run.runId, leaseToken: run.leaseToken }
+    await expect(
+      m.call('ask', { ...ids, question: 'How?', options: [option, 'Keep going'] }, m.agent(m.alpha)),
+    ).rejects.toThrow(/promises a factory action.*suggestion/)
+    expect(await status(run.runId)).toBe('claimed')
+    expect((await m.e.view(record)).waitingOn).toBe('agents')
+    await m.e.drain()
+  })
+
+  it.each([
+    ['accept-anyway', undefined, /only possible in Verify/],
+    ['drop-criteria', ['c2'], /only possible in Verify/],
+    ['back-to-brief', undefined, /not possible at this stage/],
+    ['accept-anyway', ['c2'], /Only drop-criteria names criteria/],
+  ])('refuses the suggestion %s before Verify', async (choice, criteria, message) => {
+    await m.e.drain()
+    await m.begin()
+    const run = await m.claimed(m.alpha)
+    const ids = { runId: run.runId, leaseToken: run.leaseToken }
+    const suggestion = { choice, ...(criteria === undefined ? {} : { criteria }) }
+    await expect(
+      m.call('ask', { ...ids, question: 'How?', options: ['Yes', 'No'], suggestion }, m.agent(m.alpha)),
+    ).rejects.toThrow(message)
+    expect(await status(run.runId)).toBe('claimed')
+    await m.e.drain()
+  })
+
+  it.each([
     [['Close this modal on save', 'Send the payload back to the caller', 'Send back 404 for an unknown session']],
     [['Parking is out of scope', 'Send it back to the client as JSON', 'Discard it and recompute from source']],
     [['Wait for the nightly job', 'Wait 5 seconds before the retry', 'Hold the lock on item 7']],

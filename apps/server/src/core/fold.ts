@@ -255,7 +255,7 @@ const ship: Reducer = (state, event, options) => {
 }
 
 const asked = (state: State, data: EventOf<'question.asked'>['data']): State => {
-  const { reason, options, text } = data
+  const { reason, options, text, suggestion } = data
   const key = text === undefined ? null : questionKey(text)
   const exits = reason === 'agent' && state.stage === 'verify' && state.patch !== null
   return {
@@ -266,6 +266,7 @@ const asked = (state: State, data: EventOf<'question.asked'>['data']): State => 
       reason,
       options: exits ? withVerifyExits(options, key !== null && state.asked.includes(key)) : options,
       ...(text === undefined ? {} : { text }),
+      ...(suggestion === undefined ? {} : { suggestion }),
     },
   }
 }

@@ -1,6 +1,6 @@
-import type { EventType, Stage } from './events'
+import type { EventType, Stage, Suggestion } from './events'
 
-export type Card = { card: 'question'; reason: string; options: string[]; text?: string }
+export type Card = { card: 'question'; reason: string; options: string[]; text?: string; suggestion?: Suggestion }
 export type Verdict = { patchId: string; headSha: string }
 export type LiveRun = { stage: Stage; runId: string; fingerprint: string }
 

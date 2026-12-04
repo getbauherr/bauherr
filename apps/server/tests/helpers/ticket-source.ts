@@ -39,7 +39,7 @@ export const decisionFor = (card: StoredCard | null, record: TicketRecord): Deci
   const ask = card.card === 'question' ? `question:${card.reason}` : card.card
   const options = card.options.length > 0 ? card.options : (DEFAULT_OPTIONS[ask] ?? [])
   const criteria = record.criteria.map(({ id, text }) => ({ id, text }))
-  return { ask, options, recommended: options[0] ?? null, criteria, dropped: record.dropped }
+  return { ask, options, recommended: options[0] ?? null, suggestedCriteria: null, criteria, dropped: record.dropped }
 }
 
 export const sourceOf = (card: StoredCard | null, extra: Partial<ThreadSource> = {}): ThreadSource => ({

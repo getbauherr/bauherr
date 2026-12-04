@@ -112,7 +112,9 @@ export const criteriaOf = (view: DecisionSource, decision: DecisionView): Criter
   return {
     active: decision.criteria,
     dropped: decision.dropped.map(({ id, text }) => ({ id, text })),
-    suggested: decision.criteria.filter((row) => UNMET.includes(status.get(row.id) ?? '')).map((row) => row.id),
+    suggested:
+      decision.suggestedCriteria ??
+      decision.criteria.filter((row) => UNMET.includes(status.get(row.id) ?? '')).map((row) => row.id),
   }
 }
 
