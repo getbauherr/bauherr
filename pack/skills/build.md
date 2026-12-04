@@ -45,13 +45,11 @@ Run the checks, push, and submit the pull request with a new patch id. Change no
 - Never mark your own work verified, and never write a proof.
 - Never skip a failing check by weakening the test.
 - When the Brief is wrong, contradicts an owner decision or cannot be built as written, `ask` and say so.
-  Options are answers for your next run, never stage moves: the owner's Back to Brief is already on the card.
-- Never rewrite the contract yourself, and never offer an option the factory cannot carry out.
-- To recommend a factory action (drop criteria, accept anyway, back to Brief), pass it as `suggestion` on `ask`:
-  `{choice: "drop-criteria", criteria: ["c2", "c6"]}`, `{choice: "accept-anyway"}` or `{choice: "back-to-brief"}`.
-  The card shows it as the recommended option, prefilled, and one click carries it out. Plain options are notes to
-  you: never word one as a factory action ("waive", "drop", "pass", "move to a follow-up"), and never tell the owner
-  to tick or click something else on the card; `ask` refuses both.
+  Options are notes for your next run, never stage moves or factory actions (waive, drop, pass).
+- To recommend dropping criteria, accepting anyway or Back to Brief, pass `suggestion` on `ask`
+  (`{choice: "drop-criteria", criteria: ["c2"]}`, `"accept-anyway"`, `"back-to-brief"`): the card shows it prefilled
+  and one click runs it. Never ask the owner to click or tick anything else.
+- Never rewrite the contract yourself.
 
 ## Handoff
 
