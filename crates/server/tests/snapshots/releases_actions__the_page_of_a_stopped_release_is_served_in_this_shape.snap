@@ -1,0 +1,157 @@
+---
+source: crates/server/tests/releases_actions.rs
+expression: "serde_json::to_string_pretty(&page).unwrap()"
+---
+{
+  "view": {
+    "products": [
+      {
+        "id": 1,
+        "name": "p"
+      }
+    ],
+    "product": {
+      "id": 1,
+      "name": "p"
+    },
+    "production": {
+      "sha": "sha2",
+      "tag": "v0.6.0",
+      "at": "2026-11-19T10:00:00.000Z",
+      "url": "https://fake/acme/app/releases/tag/v0.6.0"
+    },
+    "staging": {
+      "sha": "sha5",
+      "checks": "none"
+    },
+    "ready": {
+      "since": "v0.6.0",
+      "tickets": [
+        {
+          "recordId": 2,
+          "number": 2,
+          "title": "Sign-in works again",
+          "mergedAt": "2026-11-22T10:00:00.000Z",
+          "visible": true,
+          "breaking": false,
+          "acceptedAt": null
+        },
+        {
+          "recordId": 1,
+          "number": 1,
+          "title": "Memory as documents",
+          "mergedAt": "2026-11-22T10:00:00.000Z",
+          "visible": true,
+          "breaking": false,
+          "acceptedAt": null
+        }
+      ],
+      "visible": 2
+    },
+    "past": [
+      {
+        "tag": "v0.6.0",
+        "at": "2026-11-19T10:00:00.000Z",
+        "changes": 0,
+        "notes": null,
+        "url": "https://fake/acme/app/releases/tag/v0.6.0"
+      }
+    ],
+    "notes": {
+      "items": [
+        {
+          "id": "item-0",
+          "kind": "fixed",
+          "area": "Settings",
+          "title": null,
+          "text": "Sign-in works again works.",
+          "tickets": [
+            2
+          ],
+          "edited": false,
+          "added": false,
+          "removed": false
+        },
+        {
+          "id": "item-1",
+          "kind": "new",
+          "area": "Memory",
+          "title": "Memory as documents",
+          "text": "Memory as documents works.",
+          "tickets": [
+            1
+          ],
+          "edited": false,
+          "added": false,
+          "removed": false
+        }
+      ],
+      "internal": 0,
+      "generatedAt": "(now)"
+    },
+    "check": {
+      "at": "2026-11-25T12:00:00.000Z",
+      "error": null
+    }
+  },
+  "panel": {
+    "proposal": {
+      "version": "v0.7.1",
+      "bump": "minor"
+    },
+    "refusal": "Releasing v0.7.0 is not finished yet.",
+    "sha": "sha5",
+    "since": "v0.6.0",
+    "changes": 2,
+    "run": {
+      "id": 1,
+      "version": "v0.7.0",
+      "state": "failed",
+      "steps": [
+        {
+          "id": "tag",
+          "label": "Tag v0.7.0 and a draft release created",
+          "status": "done",
+          "link": "https://fake/acme/app/releases/tag/v0.7.0"
+        },
+        {
+          "id": "deploy",
+          "label": "Production deploy started with build sha5",
+          "status": "done",
+          "link": "https://fake/acme/app/actions"
+        },
+        {
+          "id": "wait",
+          "label": "Waiting for the production deploy to finish",
+          "status": "failed",
+          "link": null
+        },
+        {
+          "id": "check",
+          "label": "Production reports sha5",
+          "status": "todo",
+          "link": null
+        },
+        {
+          "id": "publish",
+          "label": "Release notes published",
+          "status": "todo",
+          "link": null
+        },
+        {
+          "id": "tell",
+          "label": "Requesters told their change is live",
+          "status": "todo",
+          "link": null
+        }
+      ],
+      "question": {
+        "text": "Releasing v0.7.0 stopped: The production deploy failed.",
+        "options": [
+          "check-again",
+          "release-fixed-later"
+        ]
+      }
+    }
+  }
+}

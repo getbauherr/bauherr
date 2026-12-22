@@ -47,3 +47,68 @@ Code: `crates/server/src/readiness/` (was `readiness.rs`). Tests: `crates/server
 | Handler `check-readiness`: `refresh_readiness(&Refresh{..}, None)` | `jobs/handlers.rs` (`.register("check-readiness", ..)`) |
 | Row 115 `POST .../readiness/check`: `refresh_readiness(&deps, Some((ws, product)))`; row 116: `open_readiness_ticket`; row 114: `find_finding` + core `proposed_change` + `setting_data` | `api/settings.rs` |
 | Step 2 implements `ReleaseStateRefresh` (`refreshReleaseState`) and uses `release_state_of`, `load_facts`, `load_last_check`, `workflow_of`, core `highest_version` | `releases` |
+
+# readiness-releases, step 2: releases
+
+Code: `crates/server/src/releases/` (was `releases.rs`). Tests: `crates/server/tests/releases_{run,refusals,since,page,actions,notes}.rs`, rig `tests/releases_support/` (uses `readiness_support` and `writer_support`), two snapshots in `tests/snapshots/releases_*`.
+
+## Public API (`bauherr_server::releases`)
+
+- `Releaser::new(&AppState, ForgeWriter)`; `.ready(at)`, `.start(&StartInput{at, version, notes_link}) -> Option<ReleaseRun>`, `.advance(id)`, `.advance_running() -> usize` (the `advance-releases` schedule), `.answer(at, id, RunOption)`. `ReleaseError`: `Refused(sentence)`, `Write`, `Connect`, `NoRandom`, `Db`.
+- api.md 2.8, all take `&Releaser` and answer `Result<_, ApiError>`: `releases_page_view(releaser, workspace, product: Option<i64>) -> ReleasesPageView{view, panel}` (row 65), `write_notes(releaser, at)` (66), `edit_note(.., NoteEditRequest)` (67), `add_note(.., NoteAddRequest)` (68), `remove_note(.., &NoteRef)` (69), `start_release(.., &ReleaseStartRequest, public_url)` (70), `answer_release(.., &ReleaseAnswerRequest)` (71). Writes answer `ActionResult{error?}`; a Product of another Workspace is `ApiError::NotFound`; a refused forge write is 502.
+- `live_version_of(db, workspace, record_id) -> Option<LiveVersion>`: same signature and ts-rs name as the copy in `views/story_loads.rs`.
+- `ReleaseStates(PgPool)` implements `readiness::ReleaseStateRefresh`; `read_release_state`, `refresh_release_state`, `checks_of`, `ReleaseState`.
+- Reads without a forge call: `releases_page(conn, workspace, product)`, `partition`, `release_panel(conn, at, now)`, `run_view`, `ready_to_release(conn, at, now)`, `merged_tickets(db, source)`.
+- Notes: `write_notes_for(pool, &dyn Llm, &NotesAt, &[MergedTicket])`, `read_notes`, `edit_item`, `add_item`, `remove_item`, `ticket_facts`, `UNRELEASED`.
+- `run_store`: `create_run`, `claim`, `read_run` and the other row functions; `LEASE_MINUTES`, `DEPLOY_LIMIT_MINUTES`.
+
+## Deviations
+
+- The lease of `claim` is measured with the server clock, not SQL `now()`: same 2 minutes, testable with the fixed clock.
+- A step fails on every error except `ProductObserving` (as the TypeScript): that includes a writer `Held`, a forge read error and a database error inside the step.
+- A model error never surfaces: the plain notes stand in (as the TypeScript). Row 66 therefore never answers 502 for the model, though api.md lists it.
+- Views are plain Serialize (the web types in `web/src/core/releases/*.ts` are hand-written); only `LiveVersion` derives ts-rs.
+- Note ids are v4-UUID-shaped strings from one `getrandom` seed plus a counter: the crate has no `uuid`.
+- `ActionResult` and the five request structs are defined in `releases/actions.rs`: the crate has no shared ones yet.
+- `tag_sha` is asked only for a tag without a release: `Release.sha` is not optional in Rust.
+- `ticket_facts` selects by `= ANY($1)` and drops the unused `t.title` column.
+- No route and no job handler is registered here (see Needs).
+
+## Defects
+
+| Where | What | Suggested fix |
+|---|---|---|
+| `run_store.rs` `claim` | The 2-minute lease is the only guard between workers; a tick longer than that runs a step twice | Heartbeat, or `FOR UPDATE SKIP LOCKED` |
+| `run.rs` `advance_running` | The first error ends the tick, later runs wait for the next one; a run whose claim another worker holds still counts as advanced | Collect errors per run; count only claimed runs |
+| `run.rs` `create` | The unreleased notes are rewritten before the run is created; a refused create leaves the regenerated notes | Write notes and run in one transaction |
+| `steps.rs` `wait` | The 30 minutes count from the `at` of the deploy step; a deploy step that failed and was retried restarts the clock | Count from the first deploy start |
+| `run.rs` `answer` | `check-again` keeps `link` and `at` of the failed step; an answer for a run that has not failed, or an unknown option, does nothing and says nothing | Clear them; answer a refusal |
+| `run_store.rs` `create_run` | The notes copy is `ON CONFLICT DO NOTHING`: a version row left by an earlier attempt keeps its old notes | Overwrite |
+| `view.rs` `source_of`, `run.rs` `place_of` | Only the first ticket source of a Product is released | As in step 1 |
+| `ready.rs` | The proposal still names a next version (`v0.7.1`) while a run of `v0.7.0` is open | Propose nothing while a run is open |
+
+## Dropped
+
+- `advanceReleasesTask` (`job.ts`): the Payload task wrapper; `Releaser::advance_running` is what the handler calls.
+- `createReleaser` and its dependency bag: `Releaser::new`.
+
+## Reduce later
+
+- Seven near-identical SELECTs on `product_releases` in `run_store.rs`.
+- `ReleaseReady.tags`, `.sha`, `.since`, `.merged` overlap with `.tickets`.
+- `get_repository` on every deploy tick only for the pipelines link.
+- `view::source_of` is used by `ready.rs`; `partition` and `ready_to_release` filter the same Tickets twice.
+- `release_state.versions[].notes`: up to 20 KB each for 20 versions in one jsonb.
+- `tests/releases_support` builds on `readiness_support` and `writer_support`: one shared rig after integration.
+
+## Needs
+
+| Change | File |
+|---|---|
+| `.register("advance-releases", ..)` calling `Releaser::new(&state, writer).advance_running()` | `jobs/handlers.rs` |
+| New `api/releases.rs` with rows 65-71 over `releases::{releases_page_view, write_notes, edit_note, add_note, remove_note, start_release, answer_release}` (`start_release` gets `state.config.public_url()`), plus `.merge(releases::routes())` | `api/mod.rs` |
+| Rows 65-71 in the auth matrix | `tests/auth_matrix.rs` |
+| Delete the borrowed `LiveVersion` and `live_version_of`, import `crate::releases::{LiveVersion, live_version_of}` | `views/story_loads.rs`, `views/request_story.rs` |
+| `Refresh.release_state: &releases::ReleaseStates(pool)` where `refresh_readiness` is called (`check-readiness`, row 115) | `jobs/handlers.rs`, `api/settings.rs` |
+| A process `ForgeWriter` (real `MirrorStore`) reachable from `AppState`, for `Releaser::new` | `state.rs`, `main.rs` |
+| One shared `ActionResult`; `releases::ActionResult` then goes | `api/` |

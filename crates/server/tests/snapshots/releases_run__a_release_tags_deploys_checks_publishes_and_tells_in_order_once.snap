@@ -1,0 +1,13 @@
+---
+source: crates/server/tests/releases_run.rs
+expression: published.body
+---
+## ✨ New and improved
+
+- **Memory as documents** (🔖 Memory): Memory as documents works.
+
+## 🔧 Fixed
+
+- (⚙️ Settings): Sign-in works again works.
+
+[Read the full release notes in Bauherr](https://bauherr/releases)
