@@ -26,7 +26,9 @@ enum Group {
     /// The same answer for everyone, never 401 or 404.
     Public,
     Session,
+    ProductOwner,
     Bauherr,
+    Admin,
 }
 
 impl Group {
@@ -34,14 +36,15 @@ impl Group {
     fn statuses(self, visitor: u16) -> [u16; 5] {
         match self {
             Self::Public => [visitor; 5],
-            Self::Session => [401, 401, 200, 200, 200],
+            Self::Session | Self::ProductOwner => [401, 401, 200, 200, 200],
             Self::Bauherr => [401, 401, 404, 200, 200],
+            Self::Admin => [401, 401, 404, 404, 200],
         }
     }
 }
 
 /// Every route of this slice with its group. A slice that adds routes adds its rows.
-const ROWS: [(&str, &str, Group); 10] = [
+const ROWS: [(&str, &str, Group); 21] = [
     ("GET", "/api/auth/config", Group::Public),
     ("POST", "/api/auth/login", Group::Public),
     ("POST", "/api/auth/logout", Group::Session),
@@ -60,6 +63,17 @@ const ROWS: [(&str, &str, Group); 10] = [
         "/api/inbox/more?cursor=%7B%22updatedAt%22:%222100-01-01T00:00:00.000Z%22%2C%22id%22:9223372036854775807%2C%22blocked%22:false%7D",
         Group::Bauherr,
     ),
+    ("GET", "/api/requests", Group::ProductOwner),
+    ("GET", "/api/requests/new", Group::ProductOwner),
+    ("GET", "/api/insights", Group::Bauherr),
+    ("GET", "/api/settings/api-key", Group::Bauherr),
+    ("GET", "/api/settings/people", Group::Bauherr),
+    ("GET", "/api/settings/products", Group::Bauherr),
+    ("GET", "/api/settings/workspace", Group::Bauherr),
+    ("GET", "/api/settings/audit", Group::Admin),
+    ("GET", "/api/settings/connections", Group::Admin),
+    ("GET", "/api/settings/health", Group::Admin),
+    ("GET", "/api/settings/models", Group::Admin),
 ];
 
 struct Actors([Option<i64>; 5]);

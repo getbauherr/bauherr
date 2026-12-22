@@ -4,7 +4,10 @@ pub mod csrf;
 pub mod extract;
 pub mod files;
 pub mod health;
+pub mod insights;
 pub mod refs;
+pub mod requests;
+pub mod settings;
 pub mod tickets;
 
 use std::path::Path;
@@ -54,6 +57,9 @@ fn session_routes() -> Router<AppState> {
         .merge(refs::routes())
         .merge(tickets::routes())
         .merge(files::routes())
+        .merge(requests::routes())
+        .merge(insights::routes())
+        .merge(settings::routes())
 }
 
 /// Routes that authenticate by token, signature or bearer key, or not at all.
