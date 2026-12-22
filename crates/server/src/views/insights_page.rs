@@ -57,6 +57,9 @@ pub async fn insights_page(
     days: i64,
     now: DateTime<Utc>,
 ) -> Result<InsightsView> {
+    let outside = outside_cost(pool, workspace)
+        .await?
+        .map(|stored| stored.days);
     let mut db = pool.acquire().await?;
     let products: Vec<(i64, String)> =
         sqlx::query_as("SELECT id, name FROM products WHERE workspace_id = $1 ORDER BY name, id")
@@ -69,9 +72,6 @@ pub async fn insights_page(
         .find(|id| Some(*id) == product);
     let tickets = done_tickets(&mut db, workspace, product, now, days).await?;
     let since = now - TimeDelta::days(days);
-    let outside = outside_cost(pool, workspace)
-        .await?
-        .map(|stored| stored.days);
     let auto: AutoRow = sqlx::query_as(concat!(
         "SELECT count(*) AS total, count(*) FILTER (WHERE EXISTS ( \
            SELECT 1 FROM events s WHERE s.record_id = e.record_id AND s.type = 'result.sent-back' AND s.id > e.id \

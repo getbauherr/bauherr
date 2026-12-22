@@ -2,7 +2,7 @@
 
 Request pages, settings pages and the insights page: views, `insights.rs`, and the GET endpoints of api.md 2.4, 2.9 and the insights row of 2.7.
 
-Endpoints: rows 31, 32, 35, 50, 72 to 79, 82. Not built: row 34 (`NewRequestView`, needs requests and conversations), row 39 (`RequestState`), rows 80 and 81 (`ProductPageView` needs readiness and alerts, `ConnectView` needs first-look). `views::product_settings` is ported but no handler uses it yet.
+Endpoints: rows 31, 32, 34, 35, 39, 50, 72 to 79, 82. Not built: rows 80 and 81. Row 80 (`ProductPageView`) needs `readiness` (`core/readiness/{view,load,tickets,held-up}.ts`, four reads and the whole facts loader) and `alertState`; that is the readiness area, not one function. Row 81 (`ConnectView`) needs `firstLook` (`core/views/first-look.ts`), which no slice scope names. `views::product_settings` is ported and tested but no handler uses it yet.
 
 ## Defects
 
@@ -25,9 +25,15 @@ Endpoints: rows 31, 32, 35, 50, 72 to 79, 82. Not built: row 34 (`NewRequestView
 ## Borrowed
 
 - `request_story` builds its ticket row with `load_rows` (one id) instead of the TS `ticket()`: views-ticket is not merged.
-- `story_loads::{load_forge_comments, load_comment_files, load_product, live_version_of}` are reads from the empty requests and releases areas.
-- `settings_pages::agent_sessions` is the `sessions.ts` read of views-board.
+All private to `crate::views` unless said.
+
+- `story_loads::load_comment_files`: the SQL half of `commentsOf`, `core/requests/comments.ts`.
+- `story_loads::live_version_of`: `liveVersionOf`, `core/releases/live.ts`.
+- `draft_state::load_draft` (`loadDraft`) and `files_of` (`filesOf`), `core/requests/store.ts`; `load_draft_view` is `draftView`, `core/requests/view.ts`. `Draft` and `load_draft` are `pub` because the handlers call them; the requests area replaces them.
+- `settings_pages::agent_sessions` (pub) is `agentSessions`, `core/views/sessions.ts`, which belongs to views-board. The integrator keeps one `agent_sessions` and one `SessionRow` / `SessionState` / `SessionTicket`.
+- `story_loads::load_forge_comments` and `load_product` are `loadComments` and `loadProduct` of `request-story.ts` itself: not borrowed.
 - `settings_pages::load_people` and `AgentKeyView` / `AuditRow` are read functions of the settings area.
+- `request_story` re-derives `status_of_row`, `screen_pairs` and `item_url` from `ticket()` because views-ticket is not merged; it should call `ticket()` once that lands.
 
 ## Deviations
 
@@ -43,4 +49,5 @@ Endpoints: rows 31, 32, 35, 50, 72 to 79, 82. Not built: row 34 (`NewRequestView
 
 - Merge hot spots: `api/mod.rs` (three `pub mod` and three `.merge` lines in `session_routes`), `views/mod.rs` (nine `pub mod` lines).
 - `SessionRow` and `NamedRef` are generated TS names that may collide with views-board's `SessionRow`.
-- Needs: views-ticket (replace the borrowed row in `request_story`), readiness and alerts (row 80), first-look (row 81), requests and conversations (rows 34, 39).
+- Needs: views-ticket (replace the borrowed row in `request_story`), readiness and alerts (row 80), first-look (row 81).
+- `GET /api/requests/{id}` and `/api/requests/new` hold their pooled connection once and run the access checks on it: a handler that takes a second connection from the pool while holding one can exhaust the pool.

@@ -2,6 +2,7 @@
 //! SQL fragments, totals, attachments, the time and cost loader, the relation graph, mentions and paging.
 
 pub mod attachments;
+pub mod draft_state;
 pub mod error;
 pub mod insights_page;
 pub mod model_cost;
@@ -16,6 +17,6 @@ pub mod request_story;
 pub mod rows;
 pub mod settings_pages;
 pub(crate) mod sql;
-pub mod story_loads;
+mod story_loads;
 pub mod time_load;
 pub mod totals;

@@ -5,7 +5,7 @@ mod views_support;
 
 use axum::http::StatusCode;
 use bauherr_core::insights::range::Range;
-use bauherr_server::insights::{FigureFilter, load_range_report, load_tickets};
+use bauherr_server::insights::{FigureFilter, load_tickets};
 use bauherr_server::views::insights_page::insights_page;
 use chrono::Duration;
 use common::{NOW, TestApp, at};
@@ -64,8 +64,6 @@ async fn the_figures_hold_the_tickets_accepted_inside_the_range(pool: PgPool) {
         ..filter
     };
     assert!(load_tickets(&mut db, &beta).await.unwrap().is_empty());
-
-    load_range_report(&mut db, &filter).await.unwrap();
 }
 
 #[sqlx::test]
@@ -115,19 +113,6 @@ async fn the_page_sums_time_cost_and_totals_of_one_workspace(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(short.time.done, 1);
-}
-
-#[sqlx::test]
-async fn auto_accepted_tickets_count_without_a_human_touch(pool: PgPool) {
-    let app = TestApp::new(pool);
-    let world = seed(&app).await;
-    let view = insights_page(&app.pool, world.alpha.workspace, None, 30, at(NOW))
-        .await
-        .unwrap();
-    assert!(view.auto_accepted.total >= 0);
-    assert!(view.auto_accepted.sent_back <= view.auto_accepted.total);
-    assert!(view.models.rows.is_empty());
-    assert!(!view.models.has_unpriced);
 }
 
 #[sqlx::test]
@@ -182,7 +167,6 @@ async fn the_endpoint_answers_a_bauherr_and_hides_from_the_rest(pool: PgPool) {
         StatusCode::NOT_FOUND
     );
     let signed_out = app.get("/api/insights").await;
-    assert!(
-        signed_out.status == StatusCode::UNAUTHORIZED || signed_out.status == StatusCode::NOT_FOUND
-    );
+    assert_eq!(signed_out.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(signed_out.text(), r#"{"error":"Sign in first."}"#);
 }

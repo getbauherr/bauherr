@@ -204,13 +204,12 @@ async fn nobody_signed_out_reads_anything(pool: PgPool) {
     for path in [
         "/api/requests".to_owned(),
         "/api/requests/more".to_owned(),
+        "/api/requests/new".to_owned(),
+        "/api/requests/1".to_owned(),
         format!("/api/requests/records/{}", world.tickets.building),
     ] {
         let reply = app.get(&path).await;
-        assert!(
-            reply.status == StatusCode::UNAUTHORIZED || reply.status == StatusCode::NOT_FOUND,
-            "{path}"
-        );
+        assert_eq!(reply.status, StatusCode::UNAUTHORIZED, "{path}");
     }
 }
 

@@ -1,5 +1,7 @@
-//! What the request story reads beside the Ticket: forge comments, files of request comments, the Product
-//! and the release a Ticket went live in.
+//! What the request story reads beside the Ticket: forge comments (`loadComments` and `loadProduct` of
+//! `core/views/request-story.ts`), the files of request comments (the SQL half of `commentsOf` in
+//! `core/requests/comments.ts`) and the release a Ticket went live in (`liveVersionOf` of
+//! `core/releases/live.ts`). The last two are borrowed: the requests and releases areas replace them.
 
 use bauherr_core::releases::run_steps::{Step, StepId};
 use bauherr_core::requests::{CommentFileRow, CommentFileView};
@@ -13,14 +15,14 @@ use crate::api::iso;
 
 /// A comment on the forge issue; `author` and `body` may be missing on the forge.
 #[derive(Debug, Clone, PartialEq, Eq, FromRow)]
-pub struct ForgeComment {
+pub(super) struct ForgeComment {
     pub author: Option<String>,
     pub body: Option<String>,
     pub at: DateTime<Utc>,
 }
 
 /// The comments of the issue `repo#number`, oldest first.
-pub async fn load_forge_comments(
+pub(super) async fn load_forge_comments(
     db: impl PgExecutor<'_>,
     workspace: i64,
     repo: &str,
@@ -49,7 +51,7 @@ struct FileRecord {
 }
 
 /// The files attached to the messages of the conversations of the record.
-pub async fn load_comment_files(
+pub(super) async fn load_comment_files(
     db: impl PgExecutor<'_>,
     record_id: i64,
 ) -> sqlx::Result<Vec<CommentFileRow>> {
@@ -76,7 +78,7 @@ pub async fn load_comment_files(
 }
 
 /// The name and staging address of the Product of a record; empty when there is none.
-pub async fn load_product(
+pub(super) async fn load_product(
     db: impl PgExecutor<'_>,
     record_id: i64,
 ) -> sqlx::Result<(String, Option<String>)> {
@@ -99,7 +101,7 @@ pub struct LiveVersion {
 }
 
 /// The newest release that published the Ticket. `at` is the epoch when the publish step has no time.
-pub async fn live_version_of(
+pub(super) async fn live_version_of(
     db: impl PgExecutor<'_>,
     workspace: i64,
     record_id: i64,

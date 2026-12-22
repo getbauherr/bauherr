@@ -9,19 +9,20 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use ts_rs::TS;
 
-use super::extract::{Access, ProductOwner};
-use crate::auth::access::{Assignment, assignments, may_open_request, may_work_in};
+use super::extract::{Access, ProductOwner, Session};
+use crate::auth::access::{Assignment, assignments, may_open_request, may_work_in, workspaces_of};
+use crate::auth::accounts::logins_of;
 use crate::auth::cookies;
 use crate::error::{ApiError, Result};
 use crate::state::AppState;
+use crate::views::draft_state::{RequestState, ResumedDraft, load_draft, request_state};
 use crate::views::error::store_error;
 use crate::views::paging::PageQuery;
 use crate::views::request_access::request_scope;
 use crate::views::request_list::{RequestCounts, RequestCursor, request_counts, request_page};
-use crate::views::request_status::{
-    RequestFilter, RequestListRow, Viewer, list_requests, logins_of,
-};
+use crate::views::request_status::{RequestFilter, RequestListRow, Viewer, list_requests};
 use crate::views::request_story::{RequestStory, request_story};
+use crate::views::rows::ProductRef;
 use crate::views::rows::{History, RowFilter};
 
 pub const REQUEST_PRODUCT_COOKIE: &str = "bauherr-request-product";
@@ -32,6 +33,8 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/requests", get(requests))
         .route("/requests/more", get(more))
+        .route("/requests/new", get(new_request))
+        .route("/requests/{conversation_id}", get(state_of))
         .route("/requests/records/{record_id}", get(story))
 }
 
@@ -61,6 +64,16 @@ pub struct RequestsView {
 pub struct RequestsMore {
     pub list: Vec<RequestListRow>,
     pub cursor: Option<RequestCursor>,
+}
+
+/// The page of a new request: the Products the person may ask for and a draft to pick up again.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct NewRequestView {
+    pub workspace: Option<i64>,
+    pub products: Vec<ProductRef>,
+    pub product: Option<i64>,
+    pub resumed: Option<ResumedDraft>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -274,4 +287,104 @@ fn filter_word(filter: RequestFilter) -> &'static str {
         RequestFilter::Closed => "closed",
         RequestFilter::Mine => "mine",
     }
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct NewQuery {
+    product: Option<String>,
+    draft: Option<String>,
+}
+
+async fn new_request(
+    State(state): State<AppState>,
+    ProductOwner(access): ProductOwner,
+    headers: HeaderMap,
+    query: Result<Query<NewQuery>, QueryRejection>,
+) -> Result<Json<NewRequestView>> {
+    let query = query.map(|Query(query)| query).unwrap_or_default();
+    let Some(current) = &access.current else {
+        return Ok(Json(NewRequestView {
+            workspace: None,
+            products: Vec::new(),
+            product: None,
+            resumed: None,
+        }));
+    };
+    let mut products = Vec::new();
+    for product in products_in(&state.pool, current.id, None).await? {
+        if may_open_request(&state.pool, &access.account, current.id, Some(product.id)).await? {
+            products.push(ProductRef {
+                id: product.id,
+                name: product.name,
+            });
+        }
+    }
+    let mut conn = state.pool.acquire().await?;
+    let mut resumed = None;
+    if let Some(id) = query
+        .draft
+        .as_deref()
+        .and_then(|text| text.parse::<i64>().ok())
+        && let Some(found) = load_draft(&mut conn, id).await?
+        && found.workspace_id == current.id
+        && may_open_request(
+            &mut *conn,
+            &access.account,
+            current.id,
+            Some(found.product_id),
+        )
+        .await?
+    {
+        let current_state = request_state(&mut conn, &found).await?;
+        resumed = Some(ResumedDraft {
+            id,
+            product: found.product_id,
+            messages: current_state.messages,
+            draft: Some(current_state.draft),
+        });
+    }
+    let remembered = cookies::read(&headers, REQUEST_PRODUCT_COOKIE);
+    let named = |word: Option<&str>| {
+        products
+            .iter()
+            .find(|product| word.is_some_and(|word| word == product.id.to_string()))
+    };
+    let product = resumed.as_ref().map(|draft| draft.product).or_else(|| {
+        named(query.product.as_deref())
+            .or_else(|| named(remembered))
+            .or_else(|| products.first())
+            .map(|product| product.id)
+    });
+    Ok(Json(NewRequestView {
+        workspace: Some(current.id),
+        products,
+        product,
+        resumed,
+    }))
+}
+
+async fn state_of(
+    State(state): State<AppState>,
+    Session { account }: Session,
+    Path(conversation_id): Path<String>,
+) -> Result<Json<RequestState>> {
+    let id = positive(Some(&conversation_id)).ok_or(ApiError::NotFound)?;
+    let mut conn = state.pool.acquire().await?;
+    let draft = load_draft(&mut conn, id).await?.ok_or(ApiError::NotFound)?;
+    let member = workspaces_of(&mut *conn, &account)
+        .await?
+        .iter()
+        .any(|workspace| workspace.id == draft.workspace_id);
+    if !member
+        || !may_open_request(
+            &mut *conn,
+            &account,
+            draft.workspace_id,
+            Some(draft.product_id),
+        )
+        .await?
+    {
+        return Err(ApiError::NotFound);
+    }
+    Ok(Json(request_state(&mut conn, &draft).await?))
 }
