@@ -342,6 +342,7 @@ dependencies = [
  "constant_time_eq",
  "croner",
  "fancy-regex",
+ "futures-core",
  "getrandom 0.4.4",
  "hmac 0.13.0",
  "insta",
