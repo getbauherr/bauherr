@@ -158,10 +158,7 @@ pub fn is_due(last: Option<DateTime<Utc>>, now: DateTime<Utc>, every: TimeDelta)
 }
 
 pub fn later_of(a: Option<DateTime<Utc>>, b: Option<DateTime<Utc>>) -> Option<DateTime<Utc>> {
-    match (a, b) {
-        (Some(a), Some(b)) => Some(if a >= b { a } else { b }),
-        (a, b) => a.or(b),
-    }
+    a.max(b)
 }
 
 /// The message of an error, cut to 1000 characters.
