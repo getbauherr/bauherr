@@ -1,0 +1,273 @@
+[
+ {
+  "text": "auth: src/auth/**, lib/auth/**\ninfra:",
+  "parsed": {
+   "ok": {
+    "auth": [
+     "src/auth/**",
+     "lib/auth/**"
+    ],
+    "infra": []
+   }
+  },
+  "formatted": {
+   "ok": "auth: src/auth/**, lib/auth/**\ninfra:"
+  }
+ },
+ {
+  "text": "a:\nb: x",
+  "parsed": {
+   "ok": {
+    "a": [],
+    "b": [
+     "x"
+    ]
+   }
+  },
+  "formatted": {
+   "ok": "a:\nb: x"
+  }
+ },
+ {
+  "text": "  a : x,y ,  z  \n\n  b",
+  "parsed": {
+   "ok": {
+    "a": [
+     "x",
+     "y",
+     "z"
+    ],
+    "b": []
+   }
+  },
+  "formatted": {
+   "ok": "a: x, y, z\nb:"
+  }
+ },
+ {
+  "text": "A: x",
+  "parsed": {
+   "error": "\"A\" is not a set name: use lowercase letters, digits and dashes, then a colon and the paths."
+  },
+  "formatted": {
+   "error": "\"A\" is not a set name: use lowercase letters, digits and dashes, then a colon and the paths."
+  }
+ },
+ {
+  "text": "1a: x",
+  "parsed": {
+   "error": "\"1a\" is not a set name: use lowercase letters, digits and dashes, then a colon and the paths."
+  },
+  "formatted": {
+   "error": "\"1a\" is not a set name: use lowercase letters, digits and dashes, then a colon and the paths."
+  }
+ },
+ {
+  "text": "a b: x",
+  "parsed": {
+   "error": "\"a b\" is not a set name: use lowercase letters, digits and dashes, then a colon and the paths."
+  },
+  "formatted": {
+   "error": "\"a b\" is not a set name: use lowercase letters, digits and dashes, then a colon and the paths."
+  }
+ },
+ {
+  "text": "a: x y",
+  "parsed": {
+   "error": "Paths of a must be separated by commas and contain no spaces."
+  },
+  "formatted": {
+   "error": "Paths of a must be separated by commas and contain no spaces."
+  }
+ },
+ {
+  "text": "a: x\na: y",
+  "parsed": {
+   "error": "The set a is listed twice."
+  },
+  "formatted": {
+   "error": "The set a is listed twice."
+  }
+ },
+ {
+  "text": "a: x\nb: y\na:",
+  "parsed": {
+   "error": "The set a is listed twice."
+  },
+  "formatted": {
+   "error": "The set a is listed twice."
+  }
+ },
+ {
+  "text": ": x",
+  "parsed": {
+   "error": "\"\" is not a set name: use lowercase letters, digits and dashes, then a colon and the paths."
+  },
+  "formatted": {
+   "error": "\"\" is not a set name: use lowercase letters, digits and dashes, then a colon and the paths."
+  }
+ },
+ {
+  "text": "constructor: x",
+  "parsed": {
+   "error": "The set constructor is listed twice."
+  },
+  "formatted": {
+   "error": "The set constructor is listed twice."
+  }
+ },
+ {
+  "text": "tostring: x",
+  "parsed": {
+   "ok": {
+    "tostring": [
+     "x"
+    ]
+   }
+  },
+  "formatted": {
+   "ok": "tostring: x"
+  }
+ },
+ {
+  "text": ":",
+  "parsed": {
+   "error": "\"\" is not a set name: use lowercase letters, digits and dashes, then a colon and the paths."
+  },
+  "formatted": {
+   "error": "\"\" is not a set name: use lowercase letters, digits and dashes, then a colon and the paths."
+  }
+ },
+ {
+  "text": "a:b:c",
+  "parsed": {
+   "ok": {
+    "a": [
+     "b:c"
+    ]
+   }
+  },
+  "formatted": {
+   "ok": "a: b:c"
+  }
+ },
+ {
+  "text": "a-1: x\na-0: y\na: z\nb: ",
+  "parsed": {
+   "ok": {
+    "a-1": [
+     "x"
+    ],
+    "a-0": [
+     "y"
+    ],
+    "a": [
+     "z"
+    ],
+    "b": []
+   }
+  },
+  "formatted": {
+   "ok": "a: z\na-0: y\na-1: x\nb:"
+  }
+ },
+ {
+  "text": "a : x",
+  "parsed": {
+   "ok": {
+    "a": [
+     "x"
+    ]
+   }
+  },
+  "formatted": {
+   "ok": "a: x"
+  }
+ },
+ {
+  "text": "a: x y",
+  "parsed": {
+   "error": "Paths of a must be separated by commas and contain no spaces."
+  },
+  "formatted": {
+   "error": "Paths of a must be separated by commas and contain no spaces."
+  }
+ },
+ {
+  "text": "a: x",
+  "parsed": {
+   "ok": {
+    "a": [
+     "x"
+    ]
+   }
+  },
+  "formatted": {
+   "ok": "a: x"
+  }
+ },
+ {
+  "text": " \n",
+  "parsed": {
+   "ok": {}
+  },
+  "formatted": {
+   "ok": ""
+  }
+ },
+ {
+  "text": "",
+  "parsed": {
+   "ok": {}
+  },
+  "formatted": {
+   "ok": ""
+  }
+ },
+ {
+  "text": "a: , ,",
+  "parsed": {
+   "ok": {
+    "a": []
+   }
+  },
+  "formatted": {
+   "ok": "a:"
+  }
+ },
+ {
+  "text": "z: 1\ny: 2",
+  "parsed": {
+   "ok": {
+    "z": [
+     "1"
+    ],
+    "y": [
+     "2"
+    ]
+   }
+  },
+  "formatted": {
+   "ok": "y: 2\nz: 1"
+  }
+ },
+ {
+  "text": "a-b: x\na1: y\nab: z",
+  "parsed": {
+   "ok": {
+    "a-b": [
+     "x"
+    ],
+    "a1": [
+     "y"
+    ],
+    "ab": [
+     "z"
+    ]
+   }
+  },
+  "formatted": {
+   "ok": "a-b: x\na1: y\nab: z"
+  }
+ }
+]

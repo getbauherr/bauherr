@@ -1,0 +1,688 @@
+[
+ {
+  "record": {
+   "v": 1,
+   "goal": "Show the rows",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "criterion 1",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    },
+    {
+     "id": "c2",
+     "text": "criterion 2",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    }
+   ],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [
+    "export"
+   ],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "Show the rows",
+  "description": "## Goal\nShow the rows\n\n## Acceptance criteria\n- criterion 1\n- criterion 2\n\n## Out of scope\n- export\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "criterion 1",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    },
+    {
+     "id": "c2",
+     "text": "criterion 2",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    }
+   ],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [
+    "export"
+   ],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "Fix #7",
+  "description": "## Goal\n\n\n## Acceptance criteria\n- criterion 1\n- criterion 2\n\n## Out of scope\n- export\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "criterion 1",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    },
+    {
+     "id": "c2",
+     "text": "criterion 2",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    }
+   ],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [
+    "export"
+   ],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "Fix #7",
+  "description": "## Goal\n\n\n## Acceptance criteria\n- criterion 1\n- criterion 2\n\n## Out of scope\n- export\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "Show   the\n\n rows",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "criterion 1",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    },
+    {
+     "id": "c2",
+     "text": "criterion 2",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    }
+   ],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [
+    "export"
+   ],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "Show the rows",
+  "description": "## Goal\nShow   the\n\n rows\n\n## Acceptance criteria\n- criterion 1\n- criterion 2\n\n## Out of scope\n- export\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "criterion 1",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    },
+    {
+     "id": "c2",
+     "text": "criterion 2",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    }
+   ],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [
+    "export"
+   ],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "description": "## Goal\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n## Acceptance criteria\n- criterion 1\n- criterion 2\n\n## Out of scope\n- export\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀tail",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "criterion 1",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    },
+    {
+     "id": "c2",
+     "text": "criterion 2",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    }
+   ],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [
+    "export"
+   ],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "description": "## Goal\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀tail\n\n## Acceptance criteria\n- criterion 1\n- criterion 2\n\n## Out of scope\n- export\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀tail",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "criterion 1",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    },
+    {
+     "id": "c2",
+     "text": "criterion 2",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    }
+   ],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [
+    "export"
+   ],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀",
+  "description": "## Goal\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀tail\n\n## Acceptance criteria\n- criterion 1\n- criterion 2\n\n## Out of scope\n- export\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "ünï — ✓ ok",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "criterion 1",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    },
+    {
+     "id": "c2",
+     "text": "criterion 2",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    }
+   ],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [
+    "export"
+   ],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "ünï — ✓ ok",
+  "description": "## Goal\nünï — ✓ ok\n\n## Acceptance criteria\n- criterion 1\n- criterion 2\n\n## Out of scope\n- export\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "padded",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "criterion 1",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    },
+    {
+     "id": "c2",
+     "text": "criterion 2",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    }
+   ],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [
+    "export"
+   ],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "padded",
+  "description": "## Goal\npadded\n\n## Acceptance criteria\n- criterion 1\n- criterion 2\n\n## Out of scope\n- export\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "ab",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "criterion 1",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    },
+    {
+     "id": "c2",
+     "text": "criterion 2",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    }
+   ],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [
+    "export"
+   ],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "ab",
+  "description": "## Goal\nab\n\n## Acceptance criteria\n- criterion 1\n- criterion 2\n\n## Out of scope\n- export\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "Show the rows",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "Show the rows",
+  "description": "## Goal\nShow the rows\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "Show the rows",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "criterion 1",
+     "verify": {
+      "kind": "test",
+      "how": "a test"
+     },
+     "status": "open",
+     "proof": []
+    }
+   ],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "Show the rows",
+  "description": "## Goal\nShow the rows\n\n## Acceptance criteria\n- criterion 1\n\nCloses #7"
+ },
+ {
+  "record": {
+   "v": 1,
+   "goal": "Show the rows",
+   "type": "bug",
+   "source": {
+    "forge": "github",
+    "repo": "acme/app",
+    "number": 7,
+    "reporter": "jo",
+    "external": false,
+    "backlog": false
+   },
+   "criteria": [],
+   "dropped": [],
+   "constraints": [],
+   "outOfScope": [
+    "export",
+    "import"
+   ],
+   "visible": false,
+   "risk": null,
+   "decisions": [],
+   "plan": {
+    "steps": []
+   },
+   "relations": [],
+   "shape": "",
+   "flow": "",
+   "stateTable": [],
+   "findings": [],
+   "handoff": "",
+   "result": null
+  },
+  "title": "Show the rows",
+  "description": "## Goal\nShow the rows\n\n## Out of scope\n- export\n- import\n\nCloses #7"
+ }
+]

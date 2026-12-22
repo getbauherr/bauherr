@@ -1,0 +1,6710 @@
+[
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "No required checks",
+    "detail": "The factory merges as soon as Verify passes, without waiting for CI. The repository runs 2 on pull requests: lint, test.",
+    "fix": {
+     "kind": "setting",
+     "label": "Require these 2",
+     "change": {
+      "setting": "required-checks",
+      "names": [
+       "lint",
+       "test"
+      ]
+     }
+    }
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "No required checks",
+    "detail": "The factory merges as soon as Verify passes, without waiting for CI. The repository runs 2 on pull requests: lint, test.",
+    "fix": {
+     "kind": "setting",
+     "label": "Require these 2",
+     "change": {
+      "setting": "required-checks",
+      "names": [
+       "lint",
+       "test"
+      ]
+     }
+    }
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": []
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "No required checks",
+    "detail": "The factory merges as soon as Verify passes, without waiting for CI.",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "gap",
+    "title": "No CI on pull requests",
+    "detail": "No check ran on any of the last 1 pull requests.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Run CI on pull requests",
+     "ask": "Add a workflow that builds the project and runs its tests and lint on every pull request."
+    }
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "No required checks",
+    "detail": "The factory merges as soon as Verify passes, without waiting for CI.",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "gap",
+    "title": "No CI on pull requests",
+    "detail": "No check ran on any of the last 1 pull requests.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Run CI on pull requests",
+     "ask": "Add a workflow that builds the project and runs its tests and lint on every pull request."
+    }
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "No required checks",
+    "detail": "The factory merges as soon as Verify passes, without waiting for CI.",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "unknown",
+    "title": "CI not compared yet",
+    "detail": "No pull request is mirrored yet.",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "No required checks",
+    "detail": "The factory merges as soon as Verify passes, without waiting for CI.",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "unknown",
+    "title": "CI not compared yet",
+    "detail": "No pull request is mirrored yet.",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test",
+    "e2e"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "Required check e2e has not run",
+    "detail": "It ran on none of the last 10 pull requests, so Verify may wait for it forever.",
+    "fix": {
+     "kind": "setting",
+     "label": "Require these 2",
+     "change": {
+      "setting": "required-checks",
+      "names": [
+       "lint",
+       "test"
+      ]
+     }
+    }
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "Required check e2e has not run",
+    "detail": "It ran on none of the last 10 pull requests, so Verify may wait for it forever.",
+    "fix": {
+     "kind": "setting",
+     "label": "Require these 2",
+     "change": {
+      "setting": "required-checks",
+      "names": [
+       "lint",
+       "test"
+      ]
+     }
+    }
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test",
+    "e2e",
+    "zeta"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "Required check e2e, zeta has not run",
+    "detail": "It ran on none of the last 10 pull requests, so Verify may wait for it forever.",
+    "fix": {
+     "kind": "setting",
+     "label": "Require these 2",
+     "change": {
+      "setting": "required-checks",
+      "names": [
+       "lint",
+       "test"
+      ]
+     }
+    }
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "Required check e2e, zeta has not run",
+    "detail": "It ran on none of the last 10 pull requests, so Verify may wait for it forever.",
+    "fix": {
+     "kind": "setting",
+     "label": "Require these 2",
+     "change": {
+      "setting": "required-checks",
+      "names": [
+       "lint",
+       "test"
+      ]
+     }
+    }
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "unknown",
+    "title": "Required checks not compared yet",
+    "detail": "No pull request is mirrored yet.",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "unknown",
+    "title": "CI not compared yet",
+    "detail": "No pull request is mirrored yet.",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "unknown",
+    "title": "Required checks not compared yet",
+    "detail": "No pull request is mirrored yet.",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "unknown",
+    "title": "CI not compared yet",
+    "detail": "No pull request is mirrored yet.",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": []
+    },
+    {
+     "checks": []
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "Required check test has not run",
+    "detail": "It ran on none of the last 10 pull requests, so Verify may wait for it forever.",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "gap",
+    "title": "No CI on pull requests",
+    "detail": "No check ran on any of the last 2 pull requests.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Run CI on pull requests",
+     "ask": "Add a workflow that builds the project and runs its tests and lint on every pull request."
+    }
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "Required check test has not run",
+    "detail": "It ran on none of the last 10 pull requests, so Verify may wait for it forever.",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "gap",
+    "title": "No CI on pull requests",
+    "detail": "No check ran on any of the last 2 pull requests.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Run CI on pull requests",
+     "ask": "Add a workflow that builds the project and runs its tests and lint on every pull request."
+    }
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "b",
+      "B",
+      "a",
+      "é",
+      "a"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "No required checks",
+    "detail": "The factory merges as soon as Verify passes, without waiting for CI. The repository runs 4 on pull requests: B, a, b, é.",
+    "fix": {
+     "kind": "setting",
+     "label": "Require these 4",
+     "change": {
+      "setting": "required-checks",
+      "names": [
+       "B",
+       "a",
+       "b",
+       "é"
+      ]
+     }
+    }
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "gap",
+    "title": "No required checks",
+    "detail": "The factory merges as soon as Verify passes, without waiting for CI. The repository runs 4 on pull requests: B, a, b, é.",
+    "fix": {
+     "kind": "setting",
+     "label": "Require these 4",
+     "change": {
+      "setting": "required-checks",
+      "names": [
+       "B",
+       "a",
+       "b",
+       "é"
+      ]
+     }
+    }
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": [
+     {
+      "name": "auth",
+      "paths": [
+       "src/auth/**"
+      ]
+     }
+    ]
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "gap",
+    "title": "No risk areas",
+    "detail": "Every Brief without another reason is approved by the rule. Suggested from the repository: auth (src/auth/**).",
+    "fix": {
+     "kind": "setting",
+     "label": "Review areas",
+     "change": {
+      "setting": "risk-areas",
+      "sets": [
+       {
+        "name": "auth",
+        "paths": [
+         "src/auth/**"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "gap",
+    "title": "No risk areas",
+    "detail": "Every Brief without another reason is approved by the rule. Suggested from the repository: auth (src/auth/**).",
+    "fix": {
+     "kind": "setting",
+     "label": "Review areas",
+     "change": {
+      "setting": "risk-areas",
+      "sets": [
+       {
+        "name": "auth",
+        "paths": [
+         "src/auth/**"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": [
+     {
+      "name": "auth",
+      "paths": [
+       "src/auth/**"
+      ]
+     },
+     {
+      "name": "infra",
+      "paths": [
+       "infra/**",
+       "ops/**"
+      ]
+     }
+    ]
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "gap",
+    "title": "No risk areas",
+    "detail": "Every Brief without another reason is approved by the rule. Suggested from the repository: auth (src/auth/**), infra (infra/**, ops/**).",
+    "fix": {
+     "kind": "setting",
+     "label": "Review areas",
+     "change": {
+      "setting": "risk-areas",
+      "sets": [
+       {
+        "name": "auth",
+        "paths": [
+         "src/auth/**"
+        ]
+       },
+       {
+        "name": "infra",
+        "paths": [
+         "infra/**",
+         "ops/**"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "gap",
+    "title": "No risk areas",
+    "detail": "Every Brief without another reason is approved by the rule. Suggested from the repository: auth (src/auth/**), infra (infra/**, ops/**).",
+    "fix": {
+     "kind": "setting",
+     "label": "Review areas",
+     "change": {
+      "setting": "risk-areas",
+      "sets": [
+       {
+        "name": "auth",
+        "paths": [
+         "src/auth/**"
+        ]
+       },
+       {
+        "name": "infra",
+        "paths": [
+         "infra/**",
+         "ops/**"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "gap",
+    "title": "No risk areas",
+    "detail": "Every Brief without another reason is approved by the rule.",
+    "fix": {
+     "kind": "link",
+     "label": "Set risk areas",
+     "href": "#gates"
+    }
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "gap",
+    "title": "No risk areas",
+    "detail": "Every Brief without another reason is approved by the rule.",
+    "fix": {
+     "kind": "link",
+     "label": "Set risk areas",
+     "href": "#gates"
+    }
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": null,
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "gap",
+    "title": "No risk areas",
+    "detail": "Every Brief without another reason is approved by the rule.",
+    "fix": {
+     "kind": "link",
+     "label": "Set risk areas",
+     "href": "#gates"
+    }
+   },
+   {
+    "id": "agents-file",
+    "status": "unknown",
+    "title": "AGENTS.md not read yet",
+    "detail": "The repository facts are not read yet.",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "unknown",
+    "title": "Issue forms not read yet",
+    "detail": "The repository facts are not read yet.",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "unknown",
+    "title": "Branch protection unknown",
+    "detail": "The forge does not tell this plan. Nothing to do unless you know it is off.",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "gap",
+    "title": "No risk areas",
+    "detail": "Every Brief without another reason is approved by the rule.",
+    "fix": {
+     "kind": "link",
+     "label": "Set risk areas",
+     "href": "#gates"
+    }
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "unknown",
+    "title": "AGENTS.md not read yet",
+    "detail": "The repository facts are not read yet.",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "unknown",
+    "title": "Issue forms not read yet",
+    "detail": "The repository facts are not read yet.",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "unknown",
+    "title": "Branch protection unknown",
+    "detail": "The forge does not tell this plan. Nothing to do unless you know it is off.",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "a",
+    "b"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (2)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": false,
+    "agentsFile": null,
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "gap",
+    "title": "No AGENTS.md",
+    "detail": "Agents learn the build and test commands from scratch on every run.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Add an AGENTS.md with the build and test commands",
+     "ask": "Write an AGENTS.md at the repository root: what the project is, the commands to install, build, lint and test it, and where things live. Keep it short: only what the code cannot say."
+    }
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "gap",
+    "title": "No AGENTS.md",
+    "detail": "Agents learn the build and test commands from scratch on every run.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Add an AGENTS.md with the build and test commands",
+     "ask": "Write an AGENTS.md at the repository root: what the project is, the commands to install, build, lint and test it, and where things live. Keep it short: only what the code cannot say."
+    }
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "# Project\n\nBe kind.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "gap",
+    "title": "AGENTS.md names no test command",
+    "detail": "Agents have to find out how to run the tests on every run.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Add an AGENTS.md with the build and test commands",
+     "ask": "Write an AGENTS.md at the repository root: what the project is, the commands to install, build, lint and test it, and where things live. Keep it short: only what the code cannot say."
+    }
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "gap",
+    "title": "AGENTS.md names no test command",
+    "detail": "Agents have to find out how to run the tests on every run.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Add an AGENTS.md with the build and test commands",
+     "ask": "Write an AGENTS.md at the repository root: what the project is, the commands to install, build, lint and test it, and where things live. Keep it short: only what the code cannot say."
+    }
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": null,
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": null,
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "unknown",
+    "title": "AGENTS.md not read yet",
+    "detail": "The repository facts are not read yet.",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "unknown",
+    "title": "Issue forms not read yet",
+    "detail": "The repository facts are not read yet.",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "unknown",
+    "title": "Branch protection unknown",
+    "detail": "The forge does not tell this plan. Nothing to do unless you know it is off.",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "unknown",
+    "title": "AGENTS.md not read yet",
+    "detail": "The repository facts are not read yet.",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "unknown",
+    "title": "Issue forms not read yet",
+    "detail": "The repository facts are not read yet.",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "unknown",
+    "title": "Branch protection unknown",
+    "detail": "The forge does not tell this plan. Nothing to do unless you know it is off.",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 0,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "gap",
+    "title": "No issue forms",
+    "detail": "Reporters write issues without the facts an agent needs.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Add issue forms for bugs and changes",
+     "ask": "Add issue forms for a bug report and a change request that ask for the facts an agent needs."
+    }
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "gap",
+    "title": "No issue forms",
+    "detail": "Reporters write issues without the facts an agent needs.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Add issue forms for bugs and changes",
+     "ask": "Add issue forms for a bug report and a change request that ask for the facts an agent needs."
+    }
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "gap",
+    "title": "No reviewer, verifier session seen today",
+    "detail": "Runs of that role wait until one connects.",
+    "fix": {
+     "kind": "link",
+     "label": "Connect a session",
+     "href": "/settings/api-key"
+    }
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "gap",
+    "title": "No reviewer, verifier session seen today",
+    "detail": "Runs of that role wait until one connects.",
+    "fix": {
+     "kind": "link",
+     "label": "Connect a session",
+     "href": "/settings/api-key"
+    }
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "gap",
+    "title": "No builder, reviewer, verifier session seen today",
+    "detail": "Runs of that role wait until one connects.",
+    "fix": {
+     "kind": "link",
+     "label": "Connect a session",
+     "href": "/settings/api-key"
+    }
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "gap",
+    "title": "No builder, reviewer, verifier session seen today",
+    "detail": "Runs of that role wait until one connects.",
+    "fix": {
+     "kind": "link",
+     "label": "Connect a session",
+     "href": "/settings/api-key"
+    }
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "runner",
+   "rolesSeen": [],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": null,
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "no",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "note",
+    "title": "Branch protection is off",
+    "detail": "Shown for information: the factory does not change it.",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "note",
+    "title": "Branch protection is off",
+    "detail": "Shown for information: the factory does not change it.",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "unknown",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "unknown",
+    "title": "Branch protection unknown",
+    "detail": "The forge does not tell this plan. Nothing to do unless you know it is off.",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "unknown",
+    "title": "Branch protection unknown",
+    "detail": "The forge does not tell this plan. Nothing to do unless you know it is off.",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [
+    {
+     "recordId": 9,
+     "number": 643,
+     "waitedMinutes": 180
+    },
+    {
+     "recordId": 10,
+     "number": 650,
+     "waitedMinutes": 70
+    }
+   ],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "gap",
+    "title": "Checks have not started",
+    "detail": "2 tickets have waited up to 3 h for checks that have not started.",
+    "fix": {
+     "kind": "link",
+     "label": "Why",
+     "href": "/tickets/9"
+    }
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "gap",
+    "title": "Checks have not started",
+    "detail": "2 tickets have waited up to 3 h for checks that have not started.",
+    "fix": {
+     "kind": "link",
+     "label": "Why",
+     "href": "/tickets/9"
+    }
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [
+    {
+     "recordId": 9,
+     "number": 643,
+     "waitedMinutes": 5
+    }
+   ],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "gap",
+    "title": "Checks have not started",
+    "detail": "A ticket has waited up to 5 min for checks that have not started.",
+    "fix": {
+     "kind": "link",
+     "label": "Why",
+     "href": "/tickets/9"
+    }
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "gap",
+    "title": "Checks have not started",
+    "detail": "A ticket has waited up to 5 min for checks that have not started.",
+    "fix": {
+     "kind": "link",
+     "label": "Why",
+     "href": "/tickets/9"
+    }
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [
+    {
+     "recordId": 9,
+     "number": 643,
+     "waitedMinutes": 119
+    }
+   ],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "gap",
+    "title": "Checks have not started",
+    "detail": "A ticket has waited up to 119 min for checks that have not started.",
+    "fix": {
+     "kind": "link",
+     "label": "Why",
+     "href": "/tickets/9"
+    }
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "gap",
+    "title": "Checks have not started",
+    "detail": "A ticket has waited up to 119 min for checks that have not started.",
+    "fix": {
+     "kind": "link",
+     "label": "Why",
+     "href": "/tickets/9"
+    }
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [
+    {
+     "recordId": 9,
+     "number": 643,
+     "waitedMinutes": 120
+    }
+   ],
+   "releaseMode": "direct",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "gap",
+    "title": "Checks have not started",
+    "detail": "A ticket has waited up to 2 h for checks that have not started.",
+    "fix": {
+     "kind": "link",
+     "label": "Why",
+     "href": "/tickets/9"
+    }
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "gap",
+    "title": "Checks have not started",
+    "detail": "A ticket has waited up to 2 h for checks that have not started.",
+    "fix": {
+     "kind": "link",
+     "label": "Why",
+     "href": "/tickets/9"
+    }
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "factory",
+   "release": null
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "release-staging-deploy",
+    "status": "unknown",
+    "title": "Staging deploy not read yet",
+    "detail": "The release facts are not read yet. The daily check reads them.",
+    "fix": null
+   },
+   {
+    "id": "release-staging-address",
+    "status": "unknown",
+    "title": "Staging address not read yet",
+    "detail": "The release facts are not read yet. The daily check reads them.",
+    "fix": null
+   },
+   {
+    "id": "release-production-deploy",
+    "status": "unknown",
+    "title": "Production deploy not read yet",
+    "detail": "The release facts are not read yet. The daily check reads them.",
+    "fix": null
+   },
+   {
+    "id": "release-version-input",
+    "status": "unknown",
+    "title": "Version input not read yet",
+    "detail": "The release facts are not read yet. The daily check reads them.",
+    "fix": null
+   },
+   {
+    "id": "release-commit-endpoint",
+    "status": "unknown",
+    "title": "Version endpoint not read yet",
+    "detail": "The release facts are not read yet. The daily check reads them.",
+    "fix": null
+   },
+   {
+    "id": "release-last-version",
+    "status": "unknown",
+    "title": "Last version not read yet",
+    "detail": "The release facts are not read yet. The daily check reads them.",
+    "fix": null
+   },
+   {
+    "id": "release-rights",
+    "status": "unknown",
+    "title": "Rights not read yet",
+    "detail": "The release facts are not read yet. The daily check reads them.",
+    "fix": null
+   }
+  ],
+  "blocked": true,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "factory",
+   "release": {
+    "stagingWorkflow": ".github/workflows/staging.yml",
+    "productionWorkflow": ".github/workflows/deploy.yml",
+    "versionInput": "version",
+    "stagingAddress": "https://staging.example.com",
+    "commitEndpoint": true,
+    "lastVersion": "v0.6.0",
+    "canWrite": true
+   }
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "release-staging-deploy",
+    "status": "ready",
+    "title": "Staging deploys on every merge",
+    "detail": "Workflow .github/workflows/staging.yml, environment staging.",
+    "fix": null
+   },
+   {
+    "id": "release-staging-address",
+    "status": "ready",
+    "title": "Staging address",
+    "detail": "https://staging.example.com",
+    "fix": null
+   },
+   {
+    "id": "release-production-deploy",
+    "status": "ready",
+    "title": "Production deploys from a workflow",
+    "detail": "Workflow .github/workflows/deploy.yml, environment production.",
+    "fix": null
+   },
+   {
+    "id": "release-version-input",
+    "status": "ready",
+    "title": "Production deploy takes a version",
+    "detail": "Input version, no rebuild needed.",
+    "fix": null
+   },
+   {
+    "id": "release-commit-endpoint",
+    "status": "ready",
+    "title": "Staging shows its commit",
+    "detail": "The staging address answers with the commit.",
+    "fix": null
+   },
+   {
+    "id": "release-last-version",
+    "status": "ready",
+    "title": "Last version found",
+    "detail": "v0.6.0 (tags and releases).",
+    "fix": null
+   },
+   {
+    "id": "release-rights",
+    "status": "ready",
+    "title": "The factory may start workflows and write releases",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "factory",
+   "release": {
+    "stagingWorkflow": null,
+    "productionWorkflow": ".github/workflows/deploy.yml",
+    "versionInput": "version",
+    "stagingAddress": "https://staging.example.com",
+    "commitEndpoint": true,
+    "lastVersion": "v0.6.0",
+    "canWrite": true
+   }
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "release-staging-deploy",
+    "status": "gap",
+    "title": "Staging does not deploy on every merge",
+    "detail": "No workflow runs a job with the environment staging on every push to the default branch. A job started by hand or on another branch does not count, so nobody can try a merge before a release.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Deploy staging on every merge to the default branch",
+     "ask": "Add a workflow that deploys to the environment staging on every push to the default branch, with the staging address as the environment url."
+    }
+   },
+   {
+    "id": "release-staging-address",
+    "status": "ready",
+    "title": "Staging address",
+    "detail": "https://staging.example.com",
+    "fix": null
+   },
+   {
+    "id": "release-production-deploy",
+    "status": "ready",
+    "title": "Production deploys from a workflow",
+    "detail": "Workflow .github/workflows/deploy.yml, environment production.",
+    "fix": null
+   },
+   {
+    "id": "release-version-input",
+    "status": "ready",
+    "title": "Production deploy takes a version",
+    "detail": "Input version, no rebuild needed.",
+    "fix": null
+   },
+   {
+    "id": "release-commit-endpoint",
+    "status": "ready",
+    "title": "Staging shows its commit",
+    "detail": "The staging address answers with the commit.",
+    "fix": null
+   },
+   {
+    "id": "release-last-version",
+    "status": "ready",
+    "title": "Last version found",
+    "detail": "v0.6.0 (tags and releases).",
+    "fix": null
+   },
+   {
+    "id": "release-rights",
+    "status": "ready",
+    "title": "The factory may start workflows and write releases",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": true,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "factory",
+   "release": {
+    "stagingWorkflow": ".github/workflows/staging.yml",
+    "productionWorkflow": ".github/workflows/deploy.yml",
+    "versionInput": "version",
+    "stagingAddress": null,
+    "commitEndpoint": null,
+    "lastVersion": "v0.6.0",
+    "canWrite": true
+   }
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "release-staging-deploy",
+    "status": "ready",
+    "title": "Staging deploys on every merge",
+    "detail": "Workflow .github/workflows/staging.yml, environment staging.",
+    "fix": null
+   },
+   {
+    "id": "release-staging-address",
+    "status": "gap",
+    "title": "Staging has no address",
+    "detail": "No deployment of the environment staging reports an address to open.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Report the staging address from the staging deployment",
+     "ask": "Make the staging deploy job report the address of the staging site as the environment url of its deployment."
+    }
+   },
+   {
+    "id": "release-production-deploy",
+    "status": "ready",
+    "title": "Production deploys from a workflow",
+    "detail": "Workflow .github/workflows/deploy.yml, environment production.",
+    "fix": null
+   },
+   {
+    "id": "release-version-input",
+    "status": "ready",
+    "title": "Production deploy takes a version",
+    "detail": "Input version, no rebuild needed.",
+    "fix": null
+   },
+   {
+    "id": "release-commit-endpoint",
+    "status": "unknown",
+    "title": "Version endpoint not checked",
+    "detail": "It needs the staging address first.",
+    "fix": null
+   },
+   {
+    "id": "release-last-version",
+    "status": "ready",
+    "title": "Last version found",
+    "detail": "v0.6.0 (tags and releases).",
+    "fix": null
+   },
+   {
+    "id": "release-rights",
+    "status": "ready",
+    "title": "The factory may start workflows and write releases",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": true,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "factory",
+   "release": {
+    "stagingWorkflow": ".github/workflows/staging.yml",
+    "productionWorkflow": null,
+    "versionInput": null,
+    "stagingAddress": "https://staging.example.com",
+    "commitEndpoint": true,
+    "lastVersion": "v0.6.0",
+    "canWrite": true
+   }
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "release-staging-deploy",
+    "status": "ready",
+    "title": "Staging deploys on every merge",
+    "detail": "Workflow .github/workflows/staging.yml, environment staging.",
+    "fix": null
+   },
+   {
+    "id": "release-staging-address",
+    "status": "ready",
+    "title": "Staging address",
+    "detail": "https://staging.example.com",
+    "fix": null
+   },
+   {
+    "id": "release-production-deploy",
+    "status": "gap",
+    "title": "No workflow deploys to production",
+    "detail": "No workflow has a job with the environment production for the factory to start.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Add a production deploy the factory can start",
+     "ask": "Add a workflow that deploys to the environment production, can be started by hand, and deploys the build that ran on staging."
+    }
+   },
+   {
+    "id": "release-version-input",
+    "status": "unknown",
+    "title": "Version input not checked",
+    "detail": "It needs the production workflow first.",
+    "fix": null
+   },
+   {
+    "id": "release-commit-endpoint",
+    "status": "ready",
+    "title": "Staging shows its commit",
+    "detail": "The staging address answers with the commit.",
+    "fix": null
+   },
+   {
+    "id": "release-last-version",
+    "status": "ready",
+    "title": "Last version found",
+    "detail": "v0.6.0 (tags and releases).",
+    "fix": null
+   },
+   {
+    "id": "release-rights",
+    "status": "ready",
+    "title": "The factory may start workflows and write releases",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": true,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "factory",
+   "release": {
+    "stagingWorkflow": ".github/workflows/staging.yml",
+    "productionWorkflow": ".github/workflows/deploy.yml",
+    "versionInput": null,
+    "stagingAddress": "https://staging.example.com",
+    "commitEndpoint": true,
+    "lastVersion": "v0.6.0",
+    "canWrite": true
+   }
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "release-staging-deploy",
+    "status": "ready",
+    "title": "Staging deploys on every merge",
+    "detail": "Workflow .github/workflows/staging.yml, environment staging.",
+    "fix": null
+   },
+   {
+    "id": "release-staging-address",
+    "status": "ready",
+    "title": "Staging address",
+    "detail": "https://staging.example.com",
+    "fix": null
+   },
+   {
+    "id": "release-production-deploy",
+    "status": "ready",
+    "title": "Production deploys from a workflow",
+    "detail": "Workflow .github/workflows/deploy.yml, environment production.",
+    "fix": null
+   },
+   {
+    "id": "release-version-input",
+    "status": "gap",
+    "title": "Production deploy takes no version",
+    "detail": ".github/workflows/deploy.yml has no input for a version, tag or commit, so it would rebuild instead of deploying the staging build.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Let the production deploy take a version",
+     "ask": "Add an input named version to the production workflow and make it deploy the existing build of that version without a rebuild."
+    }
+   },
+   {
+    "id": "release-commit-endpoint",
+    "status": "ready",
+    "title": "Staging shows its commit",
+    "detail": "The staging address answers with the commit.",
+    "fix": null
+   },
+   {
+    "id": "release-last-version",
+    "status": "ready",
+    "title": "Last version found",
+    "detail": "v0.6.0 (tags and releases).",
+    "fix": null
+   },
+   {
+    "id": "release-rights",
+    "status": "ready",
+    "title": "The factory may start workflows and write releases",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": true,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "factory",
+   "release": {
+    "stagingWorkflow": ".github/workflows/staging.yml",
+    "productionWorkflow": ".github/workflows/deploy.yml",
+    "versionInput": "version",
+    "stagingAddress": "https://staging.example.com",
+    "commitEndpoint": false,
+    "lastVersion": "v0.6.0",
+    "canWrite": true
+   }
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "release-staging-deploy",
+    "status": "ready",
+    "title": "Staging deploys on every merge",
+    "detail": "Workflow .github/workflows/staging.yml, environment staging.",
+    "fix": null
+   },
+   {
+    "id": "release-staging-address",
+    "status": "ready",
+    "title": "Staging address",
+    "detail": "https://staging.example.com",
+    "fix": null
+   },
+   {
+    "id": "release-production-deploy",
+    "status": "ready",
+    "title": "Production deploys from a workflow",
+    "detail": "Workflow .github/workflows/deploy.yml, environment production.",
+    "fix": null
+   },
+   {
+    "id": "release-version-input",
+    "status": "ready",
+    "title": "Production deploy takes a version",
+    "detail": "Input version, no rebuild needed.",
+    "fix": null
+   },
+   {
+    "id": "release-commit-endpoint",
+    "status": "gap",
+    "title": "Version endpoint missing",
+    "detail": "Staging and production must show which commit they run, for example at /api/health. Without it the factory cannot verify a deploy.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Show the running commit at /api/health",
+     "ask": "Add an endpoint such as /api/health that answers with the version and the commit the site was built from."
+    }
+   },
+   {
+    "id": "release-last-version",
+    "status": "ready",
+    "title": "Last version found",
+    "detail": "v0.6.0 (tags and releases).",
+    "fix": null
+   },
+   {
+    "id": "release-rights",
+    "status": "ready",
+    "title": "The factory may start workflows and write releases",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": true,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "factory",
+   "release": {
+    "stagingWorkflow": ".github/workflows/staging.yml",
+    "productionWorkflow": ".github/workflows/deploy.yml",
+    "versionInput": "version",
+    "stagingAddress": "https://staging.example.com",
+    "commitEndpoint": true,
+    "lastVersion": null,
+    "canWrite": true
+   }
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "release-staging-deploy",
+    "status": "ready",
+    "title": "Staging deploys on every merge",
+    "detail": "Workflow .github/workflows/staging.yml, environment staging.",
+    "fix": null
+   },
+   {
+    "id": "release-staging-address",
+    "status": "ready",
+    "title": "Staging address",
+    "detail": "https://staging.example.com",
+    "fix": null
+   },
+   {
+    "id": "release-production-deploy",
+    "status": "ready",
+    "title": "Production deploys from a workflow",
+    "detail": "Workflow .github/workflows/deploy.yml, environment production.",
+    "fix": null
+   },
+   {
+    "id": "release-version-input",
+    "status": "ready",
+    "title": "Production deploy takes a version",
+    "detail": "Input version, no rebuild needed.",
+    "fix": null
+   },
+   {
+    "id": "release-commit-endpoint",
+    "status": "ready",
+    "title": "Staging shows its commit",
+    "detail": "The staging address answers with the commit.",
+    "fix": null
+   },
+   {
+    "id": "release-last-version",
+    "status": "gap",
+    "title": "No version found",
+    "detail": "Neither a tag nor a release with a semantic version exists, so the factory cannot name the next one.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Tag the first version",
+     "ask": "Tag the current release as v0.1.0 so the factory can count from it."
+    }
+   },
+   {
+    "id": "release-rights",
+    "status": "ready",
+    "title": "The factory may start workflows and write releases",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": true,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "factory",
+   "release": {
+    "stagingWorkflow": ".github/workflows/staging.yml",
+    "productionWorkflow": ".github/workflows/deploy.yml",
+    "versionInput": "version",
+    "stagingAddress": "https://staging.example.com",
+    "commitEndpoint": true,
+    "lastVersion": "v0.6.0",
+    "canWrite": false
+   }
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "release-staging-deploy",
+    "status": "ready",
+    "title": "Staging deploys on every merge",
+    "detail": "Workflow .github/workflows/staging.yml, environment staging.",
+    "fix": null
+   },
+   {
+    "id": "release-staging-address",
+    "status": "ready",
+    "title": "Staging address",
+    "detail": "https://staging.example.com",
+    "fix": null
+   },
+   {
+    "id": "release-production-deploy",
+    "status": "ready",
+    "title": "Production deploys from a workflow",
+    "detail": "Workflow .github/workflows/deploy.yml, environment production.",
+    "fix": null
+   },
+   {
+    "id": "release-version-input",
+    "status": "ready",
+    "title": "Production deploy takes a version",
+    "detail": "Input version, no rebuild needed.",
+    "fix": null
+   },
+   {
+    "id": "release-commit-endpoint",
+    "status": "ready",
+    "title": "Staging shows its commit",
+    "detail": "The staging address answers with the commit.",
+    "fix": null
+   },
+   {
+    "id": "release-last-version",
+    "status": "ready",
+    "title": "Last version found",
+    "detail": "v0.6.0 (tags and releases).",
+    "fix": null
+   },
+   {
+    "id": "release-rights",
+    "status": "gap",
+    "title": "The factory may not write to the repository",
+    "detail": "The connection has no write access, so it cannot start the production workflow or write a release.",
+    "fix": {
+     "kind": "ticket",
+     "label": "Make it a ticket",
+     "title": "Give the factory write access",
+     "ask": "Give the account behind the factory connection write access to this repository."
+    }
+   }
+  ],
+  "blocked": true,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ },
+ {
+  "facts": {
+   "requiredChecks": [
+    "test"
+   ],
+   "riskAreas": [
+    "auth"
+   ],
+   "pulls": [
+    {
+     "checks": [
+      "test",
+      "lint"
+     ]
+    },
+    {
+     "checks": [
+      "test"
+     ]
+    }
+   ],
+   "repository": {
+    "branchProtected": "yes",
+    "hasAgentsFile": true,
+    "agentsFile": "## Commands\n\n`pnpm test` runs the tests.",
+    "issueFormCount": 2,
+    "riskSuggestions": []
+   },
+   "executor": "session",
+   "rolesSeen": [
+    "builder",
+    "reviewer",
+    "verifier"
+   ],
+   "waiting": [],
+   "releaseMode": "direct",
+   "release": {
+    "stagingWorkflow": ".github/workflows/staging.yml",
+    "productionWorkflow": ".github/workflows/deploy.yml",
+    "versionInput": "version",
+    "stagingAddress": "https://staging.example.com",
+    "commitEndpoint": true,
+    "lastVersion": "v0.6.0",
+    "canWrite": false
+   }
+  },
+  "evaluate": [
+   {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  ],
+  "blocked": false,
+  "singles": {
+   "requiredChecks": {
+    "id": "required-checks",
+    "status": "ready",
+    "title": "required checks that ran (1)",
+    "detail": "",
+    "fix": null
+   },
+   "ciRuns": {
+    "id": "ci-runs",
+    "status": "ready",
+    "title": "CI runs on pull requests",
+    "detail": "",
+    "fix": null
+   },
+   "riskAreas": {
+    "id": "risk-areas",
+    "status": "ready",
+    "title": "risk areas (1)",
+    "detail": "",
+    "fix": null
+   },
+   "agentsFile": {
+    "id": "agents-file",
+    "status": "ready",
+    "title": "AGENTS.md with a test command",
+    "detail": "",
+    "fix": null
+   },
+   "issueForms": {
+    "id": "issue-forms",
+    "status": "ready",
+    "title": "issue forms (2)",
+    "detail": "",
+    "fix": null
+   },
+   "sessions": {
+    "id": "sessions",
+    "status": "ready",
+    "title": "a builder, reviewer and verifier session seen today",
+    "detail": "",
+    "fix": null
+   },
+   "branchProtection": {
+    "id": "branch-protection",
+    "status": "ready",
+    "title": "branch protection on",
+    "detail": "",
+    "fix": null
+   },
+   "checksNotStarted": {
+    "id": "checks-not-started",
+    "status": "ready",
+    "title": "no ticket waits for checks that have not started",
+    "detail": "",
+    "fix": null
+   }
+  }
+ }
+]

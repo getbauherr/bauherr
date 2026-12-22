@@ -1,0 +1,440 @@
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { emptyRecord } from '../../../../../apps/server/src/core/record/schema'
+import { renderStatus } from '../../../../../apps/server/src/core/forge/status'
+import { pullDescription, pullTitle } from '../../../../../apps/server/src/core/forge/pull-description'
+import { reviewText } from '../../../../../apps/server/src/core/forge/review-text'
+import { disclosed, hashBody, planStageLabels } from '../../../../../apps/server/src/core/forge/disclosure'
+import { checkRelation, normalised } from '../../../../../apps/server/src/core/relations/rules'
+import { RELATION_TYPES, typeOf } from '../../../../../apps/server/src/core/relations/types'
+import {
+  agentsFile,
+  branchProtection,
+  checksNotStarted,
+  ciRuns,
+  describeChange,
+  evaluate,
+  issueForms,
+  namesTestCommand,
+  requiredChecks,
+  riskAreas,
+  sessions,
+} from '../../../../../apps/server/src/core/readiness/checks'
+import { settingData } from '../../../../../apps/server/src/core/readiness/fix'
+import { heldUp } from '../../../../../apps/server/src/core/readiness/held-up'
+import { releaseBlocked } from '../../../../../apps/server/src/core/readiness/release-checks'
+import {
+  highestVersion,
+  isRelease,
+  isVersion,
+  sortVersions,
+  versionInputOf,
+} from '../../../../../apps/server/src/core/readiness/release-facts'
+import { formatPathSets, parsePathSets } from '../../../../../apps/server/src/lib/path-sets'
+
+const out = (name: string, rows: unknown[]) =>
+  writeFileSync(join(import.meta.dir, `${name}.json`), JSON.stringify(rows, null, 1) + '\n')
+const attempt = <T>(run: () => T) => {
+  try {
+    return { ok: run() }
+  } catch (error) {
+    return { error: (error as Error).message }
+  }
+}
+
+const source = { forge: 'github', repo: 'acme/app', number: 7, reporter: 'jo', external: false, backlog: false } as const
+const criterion = (n: number, extra: object = {}) => ({
+  id: `c${n}`,
+  text: `criterion ${n}`,
+  verify: { kind: 'test', how: 'a test' },
+  status: 'open',
+  proof: [],
+  ...extra,
+})
+const finding = (id: string, status: string, kind = 'test') => ({
+  id,
+  axis: 'spec',
+  text: `finding ${id}`,
+  evidence: { kind, pointer: `tests/${id}.test.ts` },
+  status,
+})
+const record = (extra: object = {}) => ({
+  ...emptyRecord(source, 'bug'),
+  goal: 'Fix the thing',
+  criteria: [criterion(1), criterion(2), criterion(3)],
+  ...extra,
+})
+
+const statusInputs = [
+  {
+    record: record({ criteria: [criterion(1, { status: 'met' }), criterion(2), criterion(3)] }),
+    stage: 'verify',
+    pr: 12,
+    changedAt: '2026-11-19T10:00:00.000Z',
+    conflict: null,
+  },
+  { record: record({ goal: '', criteria: [] }), stage: 'build', pr: null, changedAt: null, conflict: null },
+  { record: record(), stage: 'intake', pr: null, changedAt: null, conflict: null },
+  { record: record(), stage: 'done', pr: 3, changedAt: '2026-11-19T10:00:00.000Z', conflict: 'main' },
+  {
+    record: record({
+      criteria: [criterion(1, { status: 'met' }), criterion(2, { status: 'met' }), criterion(3, { status: 'waived' })],
+    }),
+    stage: 'ship',
+    pr: 0,
+    changedAt: null,
+    conflict: null,
+  },
+]
+out(
+  'status',
+  statusInputs.map((input) => ({ input, text: renderStatus(input as never) })),
+)
+
+const long = 'x'.repeat(130)
+const goals = [
+  'Show the rows',
+  '',
+  '  \t\n ',
+  '  Show   the\n\n rows  ',
+  long,
+  `${long.slice(0, 119)}😀tail`,
+  `${long.slice(0, 118)}😀tail`,
+  'ünï — ✓ ok',
+  '\u00a0padded\u00a0',
+  'a\u0085b',
+]
+const pulls = [
+  ...goals.map((goal) => record({ goal: goal.trim(), criteria: [criterion(1), criterion(2)], outOfScope: ['export'] })),
+  record({ goal: 'Show the rows', criteria: [], outOfScope: [] }),
+  record({ goal: 'Show the rows', criteria: [criterion(1)], outOfScope: [] }),
+  record({ goal: 'Show the rows', criteria: [], outOfScope: ['export', 'import'] }),
+]
+out(
+  'pull',
+  pulls.map((rec) => ({ record: rec, title: pullTitle(rec as never).replace(/[\ud800-\udbff]$/, ''), description: pullDescription(rec as never) })),
+)
+
+const reviews = [
+  { headSha: 'abcdef1234', findings: [finding('f1', 'open'), finding('f2', 'fixed'), finding('f3', 'open')], criteria: [] },
+  {
+    headSha: 'abcdef1234',
+    findings: [finding('f1', 'open')],
+    criteria: [criterion(1, { status: 'met' }), criterion(2, { status: 'partial' }), criterion(3)],
+  },
+  { headSha: 'abcdef1234', findings: [], criteria: [criterion(1, { status: 'met' }), criterion(2, { status: 'missing' })] },
+  {
+    headSha: 'abc',
+    findings: [finding('f4', 'fixing'), finding('f5', 'invalid'), finding('f6', 'open', 'repro')],
+    criteria: [criterion(1, { status: 'waived' })],
+  },
+  { headSha: '', findings: [], criteria: [] },
+]
+out(
+  'review',
+  reviews.map((row) => ({ ...row, text: reviewText(row.headSha, row.findings as never, row.criteria as never) })),
+)
+
+const DISC = '_AI-generated by Bauherr. Not a maintainer decision._'
+const bodies = [
+  'hello',
+  `${DISC}\n\nhello`,
+  '',
+  `  ${DISC}  `,
+  `${DISC}${DISC}\n\nx`,
+  `\n\n${DISC}\n\n\n hello \n`,
+  `x ${DISC}`,
+  '\u00a0hi\u00a0',
+  'a\u0085',
+]
+const labels = [
+  ['bug', 'bauherr:stage:intake', 'bauherr:approved:plan', 'stage:other'],
+  ['bug', 'bauherr:stage:build'],
+  [],
+  ['bauherr:stage:build', 'bauherr:stage:verify', 'bauherr:stage:ship'],
+  ['bauherr:stage:nonsense', 'x'],
+]
+const stages = ['intake', 'brief', 'build', 'verify', 'ship', 'done']
+out('disclosure', [
+  { disclosed: bodies.map((body) => ({ body, out: disclosed(body) })) },
+  { hash: ['a', 'b', '', 'héllo'].map((body) => ({ body, out: hashBody(body) })) },
+  {
+    plans: labels.flatMap((current) =>
+      stages.map((stage) => ({ current, stage, out: planStageLabels(current, stage as never) })),
+    ),
+  },
+])
+
+const e = (from: number, to: number, type: string) => ({ from, to, type })
+const label = (n: number) => `#${n}`
+const relationCases = [
+  [e(1, 1, 'blocks'), []],
+  [e(3, 1, 'blocks'), [e(1, 2, 'blocks'), e(2, 3, 'blocks')]],
+  [e(1, 2, 'blocks'), [e(1, 2, 'blocks')]],
+  [e(3, 2, 'part-of'), [e(3, 1, 'part-of')]],
+  [e(3, 1, 'part-of'), [e(3, 1, 'part-of')]],
+  [e(2, 1, 'part-of'), [e(1, 2, 'part-of')]],
+  [e(1, 3, 'part-of'), [e(3, 2, 'part-of'), e(2, 1, 'part-of')]],
+  [e(2, 1, 'relates-to'), [e(1, 2, 'relates-to')]],
+  [e(5, 5, 'relates-to'), []],
+  [e(4, 5, 'blocks'), [e(1, 2, 'blocks'), e(5, 4, 'part-of')]],
+  [e(4, 5, 'blocks'), [e(5, 4, 'relates-to')]],
+  [e(4, 1, 'blocks'), [e(1, 2, 'blocks'), e(1, 3, 'blocks'), e(2, 4, 'blocks'), e(3, 4, 'blocks')]],
+] as const
+out('relations', [
+  ...relationCases.map(([edge, existing]) => ({
+    edge,
+    existing,
+    out: attempt(() => checkRelation(edge, typeOf(edge.type), [...existing], label)),
+  })),
+  ...['blocks', 'part-of', 'relates-to', 'nonsense', ''].map((key) => ({
+    key,
+    out: attempt(() => typeOf(key).key),
+  })),
+  ...[e(1, 2, 'relates-to'), e(2, 1, 'relates-to'), e(2, 1, 'blocks')].map((edge) => ({
+    normalise: edge,
+    out: normalised(edge, typeOf(edge.type)),
+  })),
+])
+
+const repo = (extra: object = {}) => ({
+  branchProtected: 'yes',
+  hasAgentsFile: true,
+  agentsFile: '## Commands\n\n`pnpm test` runs the tests.',
+  issueFormCount: 2,
+  riskSuggestions: [],
+  ...extra,
+})
+const fullRelease = {
+  stagingWorkflow: '.github/workflows/staging.yml',
+  productionWorkflow: '.github/workflows/deploy.yml',
+  versionInput: 'version',
+  stagingAddress: 'https://staging.example.com',
+  commitEndpoint: true,
+  lastVersion: 'v0.6.0',
+  canWrite: true,
+}
+const facts = (extra: object = {}) => ({
+  requiredChecks: ['test'],
+  riskAreas: ['auth'],
+  pulls: [{ checks: ['test', 'lint'] }, { checks: ['test'] }],
+  repository: repo(),
+  executor: 'session',
+  rolesSeen: ['builder', 'reviewer', 'verifier'],
+  waiting: [],
+  releaseMode: 'direct',
+  release: null,
+  ...extra,
+})
+const sets = [{ name: 'auth', paths: ['src/auth/**'] }]
+const waiting = (n: number) => ({ recordId: 9, number: 643, waitedMinutes: n })
+const factsCases = [
+  facts(),
+  facts({ requiredChecks: [] }),
+  facts({ requiredChecks: [], pulls: [{ checks: [] }] }),
+  facts({ requiredChecks: [], pulls: [] }),
+  facts({ requiredChecks: ['test', 'e2e'] }),
+  facts({ requiredChecks: ['test', 'e2e', 'zeta'] }),
+  facts({ pulls: [] }),
+  facts({ pulls: [{ checks: [] }, { checks: [] }] }),
+  facts({ pulls: [{ checks: ['b', 'B', 'a', 'é', 'a'] }], requiredChecks: [] }),
+  facts({ riskAreas: [], repository: repo({ riskSuggestions: sets }) }),
+  facts({
+    riskAreas: [],
+    repository: repo({ riskSuggestions: [...sets, { name: 'infra', paths: ['infra/**', 'ops/**'] }] }),
+  }),
+  facts({ riskAreas: [] }),
+  facts({ riskAreas: [], repository: null }),
+  facts({ riskAreas: ['a', 'b'] }),
+  facts({ repository: repo({ hasAgentsFile: false, agentsFile: null }) }),
+  facts({ repository: repo({ agentsFile: '# Project\n\nBe kind.' }) }),
+  facts({ repository: repo({ agentsFile: null }) }),
+  facts({ repository: null }),
+  facts({ repository: repo({ issueFormCount: 0 }) }),
+  facts({ rolesSeen: ['builder'] }),
+  facts({ rolesSeen: [] }),
+  facts({ executor: 'runner', rolesSeen: [] }),
+  facts({ repository: repo({ branchProtected: 'no' }) }),
+  facts({ repository: repo({ branchProtected: 'unknown' }) }),
+  facts({ waiting: [waiting(180), { recordId: 10, number: 650, waitedMinutes: 70 }] }),
+  facts({ waiting: [waiting(5)] }),
+  facts({ waiting: [waiting(119)] }),
+  facts({ waiting: [waiting(120)] }),
+  facts({ releaseMode: 'factory', release: null }),
+  facts({ releaseMode: 'factory', release: fullRelease }),
+  facts({ releaseMode: 'factory', release: { ...fullRelease, stagingWorkflow: null } }),
+  facts({ releaseMode: 'factory', release: { ...fullRelease, stagingAddress: null, commitEndpoint: null } }),
+  facts({ releaseMode: 'factory', release: { ...fullRelease, productionWorkflow: null, versionInput: null } }),
+  facts({ releaseMode: 'factory', release: { ...fullRelease, versionInput: null } }),
+  facts({ releaseMode: 'factory', release: { ...fullRelease, commitEndpoint: false } }),
+  facts({ releaseMode: 'factory', release: { ...fullRelease, lastVersion: null } }),
+  facts({ releaseMode: 'factory', release: { ...fullRelease, canWrite: false } }),
+  facts({ releaseMode: 'direct', release: { ...fullRelease, canWrite: false } }),
+]
+out(
+  'readiness',
+  factsCases.map((f) => {
+    const found = evaluate(f as never)
+    const input = f as never
+    return {
+      facts: f,
+      evaluate: found,
+      blocked: releaseBlocked(found),
+      singles: {
+        requiredChecks: requiredChecks(input),
+        ciRuns: ciRuns(input),
+        riskAreas: riskAreas(input),
+        agentsFile: agentsFile(input),
+        issueForms: issueForms(input),
+        sessions: sessions(input),
+        branchProtection: branchProtection(input),
+        checksNotStarted: checksNotStarted(input),
+      },
+    }
+  }),
+)
+
+const agents = [
+  'Run `pnpm test` before a push.',
+  '```bash\npnpm test\n```',
+  'We test a lot.\n```bash\npnpm build\n```',
+  '',
+  'no test span `build` and `lint`',
+  '`a` `TEST` `b`',
+  'one ` tick test',
+  'test `',
+  'x\n   ```\nTest it\n```\nTest again',
+  '  ```js\n  npm run build\n  ```\n tests',
+  '``test``',
+  '`a\\`test`',
+  '```\nnothing\n```\n`Test`',
+  '`` test',
+  'text `a` `b test c` x',
+  '`te`st`',
+  'TEsT in prose',
+  '~~~\ntest\n~~~',
+]
+const changes = [
+  { setting: 'required-checks', names: ['lint', 'test'] },
+  { setting: 'required-checks', names: [] },
+  {
+    setting: 'risk-areas',
+    sets: [
+      { name: 'auth', paths: ['src/auth/**'] },
+      { name: 'infra', paths: ['infra/**'] },
+    ],
+  },
+  { setting: 'risk-areas', sets: [] },
+]
+const targets = [
+  { pathSets: {}, riskAreas: [] },
+  { pathSets: { auth: ['lib/auth/**'] }, riskAreas: [] },
+  { pathSets: { auth: ['lib/auth/**'], zed: [] }, riskAreas: ['zed', 'auth', 'zed'] },
+]
+out('readiness_text', [
+  { agents: agents.map((text) => ({ text, out: namesTestCommand(text) })) },
+  {
+    settings: changes.flatMap((change) =>
+      targets.map((target) => ({
+        change,
+        target,
+        out: settingData(change as never, target),
+        described: describeChange(change as never),
+      })),
+    ),
+  },
+])
+
+const names = [
+  'v1.2.3', '1.2.3', 'v1.2', 'v1.2.3.4', 'v01.02.03', 'V1.2.3', 'v1.2.3-rc.1', 'v1.2.3-rc.10', 'v1.2.3-rc.2',
+  'v1.2.3-RC.1', 'v1.2.3-alpha', 'v1.2.3-Alpha', 'v1.2.3-alpha.1', 'v1.2.3-alpha-1', 'v1.2.3-1', 'v1.2.3-a',
+  'v1.2.3-A', 'v1.2.3+build', 'v1.2.3-rc.1+build.5', 'v1.2.3-', 'v1.2.3+', 'v1.2.3-+x', 'latest', '', 'v1.2.3 ',
+  'v1.10.0', 'v1.9.0', 'v2.0.0', 'v10.0.0', 'v0.3.0', 'v0.3.0-rc.1', 'v0.2.9', 'v1.2.3-beta.2', 'v1.2.3-beta.11',
+  'v1.2.3-rc.01', 'v1.2.3-rc.1.1', 'v1.2.3-x.y', 'v1.2.3-x_y', 'v1.2.3-é', 'v1.2.3-0', 'v1.2.3-00', 'v1.2.3-01',
+  'v1.2.3-1a', 'v1.2.3-a1', 'v1.2.3-a10', 'v1.2.3-a2', 'v1.2.3-B', 'v1.2.3-b',
+]
+const lists = [
+  ['v0.3.0-rc.1', 'v0.3.0', 'v0.2.9', 'latest'],
+  ['v0.10.0', 'v0.9.0'],
+  ['latest'],
+  [],
+  names,
+  [
+    'v1.2.3-rc.1', 'v1.2.3-rc.10', 'v1.2.3-rc.2', 'v1.2.3-alpha', 'v1.2.3-Alpha', 'v1.2.3-beta.2', 'v1.2.3-beta.11',
+    'v1.2.3-alpha.1', 'v1.2.3-alpha-1', 'v1.2.3-1', 'v1.2.3-a', 'v1.2.3-A',
+  ],
+  [
+    'v1.2.3-a10', 'v1.2.3-a2', 'v1.2.3-a1', 'v1.2.3-B', 'v1.2.3-b', 'v1.2.3-RC.1', 'v1.2.3-rc.1', 'v1.2.3-x.y',
+    'v1.2.3-rc.1.1', 'v1.2.3-0', 'v1.2.3-00', 'v1.2.3-01', 'v1.2.3-1a',
+  ],
+  ['v1.2.3', '1.2.3', 'v01.02.03', 'v1.2.3+build'],
+]
+const inputLists = [
+  ['environment', 'version'],
+  ['TAG'],
+  ['force_refresh'],
+  ['tagline'],
+  ['sha_check'],
+  ['preference'],
+  ['x', 'Release_Version', 'ref'],
+  [],
+  ['COMMIT_SHA'],
+]
+out('semver', [
+  { names: names.map((name) => ({ name, version: isVersion(name), release: isRelease(name) })) },
+  { lists: lists.map((list) => ({ list, sorted: sortVersions(list), highest: highestVersion(list) })) },
+  { inputs: inputLists.map((list) => ({ list, out: versionInputOf(list) })) },
+])
+
+const texts = [
+  'auth: src/auth/**, lib/auth/**\ninfra:',
+  'a:\nb: x',
+  '  a : x,y ,  z  \n\n  b',
+  'A: x',
+  '1a: x',
+  'a b: x',
+  'a: x y',
+  'a: x\na: y',
+  'a: x\nb: y\na:',
+  ': x',
+  'constructor: x',
+  'tostring: x',
+  ':',
+  'a:b:c',
+  'a-1: x\na-0: y\na: z\nb: ',
+  'a\u00a0: x',
+  'a: x\u00a0y',
+  'a: \u0085x',
+  '\u00a0\n',
+  '',
+  'a: , ,',
+  'z: 1\ny: 2',
+  'a-b: x\na1: y\nab: z',
+]
+out(
+  'path_sets',
+  texts.map((text) => ({
+    text,
+    parsed: attempt(() => parsePathSets(text)),
+    formatted: attempt(() => formatPathSets(parsePathSets(text))),
+  })),
+)
+
+const stay = (stage: string, ci: number, queued: number) => ({
+  stage,
+  seconds: ci + queued,
+  split: { agent: 0, you: 0, ci, queued },
+})
+const times = [
+  [[stay('verify', 180 * 60, 0)], [stay('build', 0, 30 * 60), stay('verify', 20 * 60, 0)], [stay('verify', 10 * 60, 0)]],
+  [],
+  [[stay('verify', 3600, 0)], [stay('verify', 3601, 0)], [stay('build', 7200, 0)], [stay('ship', 5000, 10)]],
+  [[stay('verify', 3601.5, 1.25), stay('verify', 4000, 100)], [stay('brief', 1, 0)], [], [stay('verify', 0, 0)]],
+]
+out(
+  'held_up',
+  times.map((tickets) => ({
+    tickets,
+    out: heldUp(tickets.map((stays) => ({ stays })) as never),
+  })),
+)

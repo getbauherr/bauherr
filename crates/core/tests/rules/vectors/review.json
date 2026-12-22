@@ -1,0 +1,168 @@
+[
+ {
+  "headSha": "abcdef1234",
+  "findings": [
+   {
+    "id": "f1",
+    "axis": "spec",
+    "text": "finding f1",
+    "evidence": {
+     "kind": "test",
+     "pointer": "tests/f1.test.ts"
+    },
+    "status": "open"
+   },
+   {
+    "id": "f2",
+    "axis": "spec",
+    "text": "finding f2",
+    "evidence": {
+     "kind": "test",
+     "pointer": "tests/f2.test.ts"
+    },
+    "status": "fixed"
+   },
+   {
+    "id": "f3",
+    "axis": "spec",
+    "text": "finding f3",
+    "evidence": {
+     "kind": "test",
+     "pointer": "tests/f3.test.ts"
+    },
+    "status": "open"
+   }
+  ],
+  "criteria": [],
+  "text": "Verification of abcdef1 asks for changes:\n- finding f1 (test: tests/f1.test.ts)\n- finding f3 (test: tests/f3.test.ts)"
+ },
+ {
+  "headSha": "abcdef1234",
+  "findings": [
+   {
+    "id": "f1",
+    "axis": "spec",
+    "text": "finding f1",
+    "evidence": {
+     "kind": "test",
+     "pointer": "tests/f1.test.ts"
+    },
+    "status": "open"
+   }
+  ],
+  "criteria": [
+   {
+    "id": "c1",
+    "text": "criterion 1",
+    "verify": {
+     "kind": "test",
+     "how": "a test"
+    },
+    "status": "met",
+    "proof": []
+   },
+   {
+    "id": "c2",
+    "text": "criterion 2",
+    "verify": {
+     "kind": "test",
+     "how": "a test"
+    },
+    "status": "partial",
+    "proof": []
+   },
+   {
+    "id": "c3",
+    "text": "criterion 3",
+    "verify": {
+     "kind": "test",
+     "how": "a test"
+    },
+    "status": "open",
+    "proof": []
+   }
+  ],
+  "text": "Verification of abcdef1 asks for changes:\n- finding f1 (test: tests/f1.test.ts)\n- criterion 2 (partial)\n- criterion 3 (open)"
+ },
+ {
+  "headSha": "abcdef1234",
+  "findings": [],
+  "criteria": [
+   {
+    "id": "c1",
+    "text": "criterion 1",
+    "verify": {
+     "kind": "test",
+     "how": "a test"
+    },
+    "status": "met",
+    "proof": []
+   },
+   {
+    "id": "c2",
+    "text": "criterion 2",
+    "verify": {
+     "kind": "test",
+     "how": "a test"
+    },
+    "status": "missing",
+    "proof": []
+   }
+  ],
+  "text": "Verification of abcdef1 asks for changes:\n- criterion 2 (missing)"
+ },
+ {
+  "headSha": "abc",
+  "findings": [
+   {
+    "id": "f4",
+    "axis": "spec",
+    "text": "finding f4",
+    "evidence": {
+     "kind": "test",
+     "pointer": "tests/f4.test.ts"
+    },
+    "status": "fixing"
+   },
+   {
+    "id": "f5",
+    "axis": "spec",
+    "text": "finding f5",
+    "evidence": {
+     "kind": "test",
+     "pointer": "tests/f5.test.ts"
+    },
+    "status": "invalid"
+   },
+   {
+    "id": "f6",
+    "axis": "spec",
+    "text": "finding f6",
+    "evidence": {
+     "kind": "repro",
+     "pointer": "tests/f6.test.ts"
+    },
+    "status": "open"
+   }
+  ],
+  "criteria": [
+   {
+    "id": "c1",
+    "text": "criterion 1",
+    "verify": {
+     "kind": "test",
+     "how": "a test"
+    },
+    "status": "waived",
+    "proof": []
+   }
+  ],
+  "text": "Verification of abc asks for changes:\n- finding f6 (repro: tests/f6.test.ts)"
+ },
+ {
+  "headSha": "",
+  "findings": [],
+  "criteria": [],
+  "text": "Verification of  asks for changes:"
+ }
+]
