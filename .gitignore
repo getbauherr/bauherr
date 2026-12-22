@@ -10,8 +10,8 @@ docs/site/site
 .uv-cache
 .venv
 apps/server/src/migrations/index.ts
-apps/server/src/app/(app)/tokens.css
-apps/server/src/app/(app)/typography.css
+web/src/tokens.css
+web/src/typography.css
 .test-dist/
 target/
 web/dist

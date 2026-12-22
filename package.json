@@ -19,7 +19,8 @@
   },
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "web"
   ],
   "trustedDependencies": [
     "sharp",
