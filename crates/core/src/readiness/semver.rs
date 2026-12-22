@@ -53,7 +53,6 @@ fn compare_numbers(a: &str, b: &str) -> Ordering {
     a.len().cmp(&b.len()).then_with(|| a.cmp(b))
 }
 
-/// One part of a pre-release in collation order: `-` before `.` before numbers before letters.
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 enum Piece<'a> {
     Dash,
@@ -91,7 +90,6 @@ fn piece_order(a: &Piece, b: &Piece) -> Ordering {
     }
 }
 
-/// `localeCompare(b, 'en', { numeric: true })` for the characters a pre-release holds.
 fn collate(a: &str, b: &str) -> Ordering {
     let (left, right) = (pieces(a), pieces(b));
     let primary = left
@@ -108,8 +106,8 @@ fn collate(a: &str, b: &str) -> Ordering {
             _ => Ordering::Equal,
         };
         a.chars()
-            .zip(b.chars())
-            .filter(|(x, y)| x.is_ascii_alphabetic() && y.is_ascii_alphabetic())
+            .filter(char::is_ascii_alphabetic)
+            .zip(b.chars().filter(char::is_ascii_alphabetic))
             .map(|(x, y)| lower_first(x, y))
             .find(|order| order.is_gt() || order.is_lt())
             .unwrap_or(Ordering::Equal)

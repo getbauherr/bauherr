@@ -70,3 +70,19 @@ fn counts_only_whole_input_names_as_a_version() {
         same(&to_json(&found), &row["out"], &row);
     }
 }
+
+#[test]
+fn orders_pre_releases_that_differ_in_zero_padding_and_case_without_panicking() {
+    let names = |tags: &[&str]| strings(&json!(tags));
+    assert_eq!(
+        sort_versions(&names(&["v1.0.0-01a", "v1.0.0-1A"])),
+        names(&["v1.0.0-1A", "v1.0.0-01a"])
+    );
+    let tags = [
+        "1A", "01a", "1a", "01A", "001a", "1Ab", "01ab", "a1A", "a01a", "A1a",
+    ];
+    let many: Vec<String> = (0..80)
+        .map(|at| format!("v1.0.0-{}", tags[(at * 7) % tags.len()]))
+        .collect();
+    assert_eq!(sort_versions(&many).len(), 80);
+}

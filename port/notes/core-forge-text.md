@@ -9,7 +9,6 @@ Tests: `crates/core/tests/rules/`; the TypeScript's answers are in `vectors/*.js
 Ported as they are.
 
 - `parsePathSets` (`lib/path-sets.ts`): `name in out` runs on a plain object, so the set name `constructor` is refused as "listed twice". Fix: `Object.hasOwn(out, name)`.
-- `checksNotStarted` (`readiness/checks.ts`): "waited up to X" reads the first entry of `waiting`, not the longest wait; right only if the loader sorts by wait, descending. Fix: take the maximum.
 - `planStageLabels` calls `assertNamespaced` on labels that are namespaced by construction; the check cannot fail. Ported as `assert_namespaced` (pinned by `forge-labels.test.ts`) but `plan_stage_labels` no longer calls it.
 
 ## Dropped
