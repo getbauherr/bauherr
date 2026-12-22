@@ -100,7 +100,6 @@ pub fn outcome_result(result: Result<Outcome>) -> Result<OutcomeResult, ApiError
     }
 }
 
-/// A whole number above zero, as `z.coerce.number().int().positive()` reads a form value.
 fn product_of(text: &str) -> Option<i64> {
     let number: f64 = text.trim().parse().ok()?;
     #[allow(

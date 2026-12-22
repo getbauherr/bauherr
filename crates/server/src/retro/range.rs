@@ -3,8 +3,8 @@
 use bauherr_core::insights::range::{Range, RangeInput, TagDate, resolve_range};
 use chrono::{DateTime, Datelike, Days, NaiveDate, TimeDelta, Utc};
 
-use super::Result;
 use super::history::product_source;
+use super::{Error, Result};
 use crate::forge_io::writer::WriteError;
 use crate::state::AppState;
 
@@ -30,7 +30,6 @@ pub struct RangeChoice {
     pub label: String,
 }
 
-/// `2026-02-30` is read as 2 March, as the JavaScript `Date` the form was written for reads it.
 fn day(text: &str) -> Option<DateTime<Utc>> {
     let bytes = text.as_bytes();
     let shaped = bytes.len() == 10
@@ -115,7 +114,7 @@ pub async fn range_of(
         .forges
         .forge(connection)
         .await
-        .map_err(WriteError::from)?;
+        .map_err(Error::Connect)?;
     let tags = if matches!(input, RangeInput::LastRelease) {
         forge.list_tags(&repo).await?
     } else {

@@ -4,6 +4,7 @@ use axum::http::StatusCode;
 use bauherr_core::insights::range::{RangeError, RangeInput};
 use bauherr_core::retro::RetroError;
 use bauherr_server::error::ApiError;
+use bauherr_server::forge_io::writer::WriteError;
 use bauherr_server::retro::range::{RangeParams, range_from_params, short_date};
 use bauherr_server::retro::{Error, MemoryError};
 use bauherr_server::state::LlmError;
@@ -131,6 +132,10 @@ fn an_action_answers_a_refusal_as_a_sentence_and_the_rest_as_an_error() {
         Error::Memory(MemoryError::NotAllowed("a".into())),
         Error::Model(LlmError::ModelUnavailable("a".into())),
         Error::Model(LlmError::ModelNotConnected("a".into())),
+        Error::Write(WriteError::ProductObserving("a".into())),
+        Error::Write(WriteError::TargetNotFound("a".into())),
+        Error::Write(WriteError::WrongItemKind("a".into())),
+        Error::Write(WriteError::HeadMoved("a".into())),
     ];
     for error in refusals {
         assert_eq!(error.into_action().unwrap(), "a");
@@ -141,6 +146,14 @@ fn an_action_answers_a_refusal_as_a_sentence_and_the_rest_as_an_error() {
     ));
     assert!(matches!(
         Error::Range(RangeError::NoTag).into_action(),
+        Err(ApiError::Internal(_))
+    ));
+    assert!(matches!(
+        Error::Write(WriteError::Db(sqlx::Error::PoolTimedOut)).into_action(),
+        Err(ApiError::Internal(_))
+    ));
+    assert!(matches!(
+        Error::Write(WriteError::MergePending("a".into())).into_action(),
         Err(ApiError::Internal(_))
     ));
     assert!(matches!(

@@ -38,6 +38,9 @@ Ported as they are.
 - `prepareOpening`: two concurrent calls both ask the model; only the first answer is stored. Fix: take the lock before asking.
 - `sendMessage`, `acceptProposal`, `prepareOpening` do not look at the state: they work on an applied Retro too (spec 3.1).
 - `instructionFiles` swallows every error without a log (spec, low).
+- `ticket_titles` of `history.ts`: the ids the model cited as evidence are read without the Workspace, so a foreign ticket's title can show on the conversation page. Fix: `AND r.workspace_id = $2`.
+- `sendMessage` unions the reply's agreed ids into the `agreed` loaded before the model call: a proposal accepted meanwhile is lost. Fix: union in SQL.
+- `applyRetro`: two concurrent calls both pass the `saved` check and write the kept changes into the Memory document twice (tickets are guarded by the forge reference). Fix: lock the retro row or re-read `saved` before each document.
 - `apply_retro` of an applied Retro answers before the permission check (core notes).
 
 ## Dropped

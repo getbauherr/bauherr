@@ -48,6 +48,9 @@ pub enum Error {
     Range(#[from] RangeError),
     #[error(transparent)]
     Forge(#[from] ForgeError),
+    /// The forge client of the Connection could not be built.
+    #[error(transparent)]
+    Connect(ApiError),
     #[error("the retro skill cannot be read: {0}")]
     Skill(#[from] std::io::Error),
     #[error(transparent)]
@@ -68,6 +71,18 @@ impl From<StoreError> for Error {
     }
 }
 
+fn is_refusal(error: &WriteError) -> bool {
+    matches!(
+        error,
+        WriteError::ProductObserving(_)
+            | WriteError::TargetNotFound(_)
+            | WriteError::WrongItemKind(_)
+            | WriteError::HeadMoved(_)
+            | WriteError::Held(_)
+            | WriteError::Relation(_)
+    )
+}
+
 impl Error {
     /// The answer of an action: the sentence for a refusal the owner reads, `NotFound` for a missing
     /// Retro, an internal error for the rest.
@@ -76,7 +91,7 @@ impl Error {
             Self::Retro(RetroError::NotFound(_)) => Err(ApiError::NotFound),
             Self::Retro(refusal) => Ok(refusal.to_string()),
             Self::Memory(refusal) => Ok(refusal.to_string()),
-            Self::Write(refusal) => Ok(refusal.to_string()),
+            Self::Write(refusal) if is_refusal(&refusal) => Ok(refusal.to_string()),
             Self::Model(refusal) => Ok(refusal.to_string()),
             other => Err(ApiError::Internal(Box::new(other))),
         }
@@ -91,7 +106,9 @@ impl From<Error> for ApiError {
             }
             Error::Retro(refusal) => Self::Invalid(refusal.to_string()),
             Error::Memory(refusal) => Self::Invalid(refusal.to_string()),
-            Error::Write(refusal) => Self::Refused(StatusCode::BAD_GATEWAY, refusal.to_string()),
+            Error::Write(refusal) if is_refusal(&refusal) => {
+                Self::Refused(StatusCode::BAD_GATEWAY, refusal.to_string())
+            }
             Error::Model(refusal) => Self::Refused(StatusCode::BAD_GATEWAY, refusal.to_string()),
             other => Self::Internal(Box::new(other)),
         }

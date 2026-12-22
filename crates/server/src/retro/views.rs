@@ -115,8 +115,6 @@ fn looks_released(tag: &str) -> bool {
     true
 }
 
-/// The newest release tags of the Product's repository; none when the repository cannot be read or a tag
-/// does not sort.
 async fn tags_of(state: &AppState, workspace: i64, product: i64) -> Vec<String> {
     let Ok(Some((repo, connection))) = product_source(&state.pool, workspace, product).await else {
         return Vec::new();

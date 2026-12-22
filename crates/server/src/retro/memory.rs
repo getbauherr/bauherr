@@ -92,7 +92,6 @@ fn target_of(choice: DocumentChoice, workspace: i64) -> DocumentTarget {
     }
 }
 
-/// The scope the query names; else the first Product's, else the Workspace's.
 fn pick_scope(products: &[MemoryProduct], query: &MemoryQuery) -> (String, DocumentChoice) {
     let asked = query.scope.clone().or_else(|| {
         query

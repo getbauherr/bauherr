@@ -136,7 +136,6 @@ async fn complete(
         .await?)
 }
 
-/// Asks the model; an answer that cannot be read is asked for once more.
 async fn ask(
     state: &AppState,
     workspace: i64,
