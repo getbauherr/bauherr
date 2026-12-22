@@ -31,16 +31,15 @@ const FACT_FIELDS: [&str; 3] = ["pr", "headSha", "patchId"];
 const NO_SKILL: &str =
     "No skill text is installed for this stage: do what the record and the result schema ask for.";
 
-/// The repository of a record and the Connection that reaches it.
 pub(super) struct Source {
     pub connection: ConnectionInput,
     pub repo: String,
 }
 
-const fn tier_of(role: Role) -> (Tier, &'static str) {
+const fn tier_of(role: Role) -> Tier {
     match role {
-        Role::Builder => (Tier::Standard, "standard"),
-        Role::Reviewer | Role::Verifier => (Tier::Strong, "strong"),
+        Role::Builder => Tier::Standard,
+        Role::Reviewer | Role::Verifier => Tier::Strong,
     }
 }
 
@@ -74,8 +73,6 @@ fn without_facts(schema: Value) -> Value {
     Value::Object(schema)
 }
 
-/// The files of `.bauherr/`: the pack without its skill and result schema, the skill, and the schema
-/// without the fields the Runner fills in itself.
 fn files_of(pack: Value) -> BTreeMap<String, String> {
     let mut context = match pack {
         Value::Object(context) => context,
@@ -93,7 +90,6 @@ fn files_of(pack: Value) -> BTreeMap<String, String> {
     ])
 }
 
-/// The head branch of pull request `pr` of the record's repository, as the Mirror has it.
 async fn head_ref_of(db: impl PgExecutor<'_>, stored: &StoredRecord, pr: i64) -> Result<String> {
     let head: Option<Option<String>> = sqlx::query_scalar(
         "SELECT head_ref FROM mirror_items
@@ -155,8 +151,6 @@ impl RunnerServer {
         }
     }
 
-    /// Where the run starts and what leaves the checkout: a Build pushes, onto the pull request it was sent
-    /// back to when there is one; a Verify reads the pull request; every other stage only reads.
     async fn plan(&self, run: &Run, stored: &StoredRecord, state: &State) -> Result<Plan> {
         let pool = &self.state.pool;
         let number = stored.record.source.number;
@@ -219,7 +213,7 @@ impl RunnerServer {
         let models = tier_models(&self.state.pool, workspace)
             .await
             .map_err(server_error)?;
-        Ok(models.get(tier_of(role).0).to_owned())
+        Ok(models.get(tier_of(role)).to_owned())
     }
 
     async fn gateway_key(&self, workspace: i64) -> Result<String> {
@@ -236,7 +230,6 @@ impl RunnerServer {
         decrypt(&self.state.keys, stored).map_err(server_error)
     }
 
-    /// Everything the run needs, read once. A stage no module works and a Connection on hold answer `Held`.
     pub(super) async fn work_of(&self, run: &Run, lease: &Lease) -> Result<Work> {
         if module_key(run.stage, run.role).is_none() {
             return Err(RunnerError::Held(format!(

@@ -116,7 +116,6 @@ impl RunnerServer {
             .map_err(lease_error)
     }
 
-    /// `Held` when the error put the record's Connection on hold: a used-up rate limit or an outage.
     async fn forge_error(&self, record_id: i64, error: &ForgeError) -> RunnerError {
         let held = match self.state.pool.acquire().await {
             Ok(mut conn) => hold_for_record_error(&mut conn, record_id, error, self.now()).await,
@@ -144,7 +143,6 @@ impl RunnerServer {
         }
     }
 
-    /// Ends a claimed run that cannot start the way the Runner ends one it cannot finish.
     async fn give_back(&self, lease: &Lease, error: RunnerError) {
         tracing::warn!(run = lease.run_id, %error, "the run did not start");
         let ended = match error {

@@ -18,7 +18,6 @@ use crate::store::events::read_events;
 use crate::store::records::{StoredRecord, read_record};
 use crate::store::runs::Run;
 
-/// How every failure of a git command of the Runner starts.
 const GIT_FAILURE: &str = "git ";
 
 async fn insert_proof(conn: &mut PgConnection, record_id: i64, proof: &Proof) -> sqlx::Result<i64> {
@@ -42,7 +41,6 @@ async fn insert_proof(conn: &mut PgConnection, record_id: i64, proof: &Proof) ->
     .await
 }
 
-/// The pull request of the record's repository whose head is `branch`, when the Mirror has one.
 async fn pull_on(pool: &sqlx::PgPool, stored: &StoredRecord, branch: &str) -> Result<Option<i64>> {
     let number: Option<i32> = sqlx::query_scalar(
         "SELECT number FROM mirror_items
@@ -95,8 +93,6 @@ impl RunnerServer {
         .map_err(server_error)
     }
 
-    /// The pull request of a pushed Build: the one it was sent back to, the one an earlier submit of this
-    /// run opened, or a new one from the run's branch onto the default branch.
     async fn pull_of(&self, run: &Run) -> Result<i64> {
         let pool = &self.state.pool;
         let stored = read_record(pool, run.record_id)
@@ -180,8 +176,6 @@ impl RunnerServer {
         })
     }
 
-    /// Fails the run for `reason`. A git command that failed because the forge did not answer puts the
-    /// Connection on hold and gives the run back instead.
     pub(super) async fn failed(&self, lease: &Lease, reason: &str) -> Result<Verdict> {
         if reason.starts_with(GIT_FAILURE) && is_git_outage(reason) {
             let held = {
