@@ -7,7 +7,9 @@ use bauherr_core::events::{Actor, parse_event};
 use bauherr_core::lifecycle::{CAPS, Config};
 use bauherr_core::record::schema::{RecordSource, RecordType, SourceForge};
 use bauherr_forge::fake::{FakeForge, FakeOptions};
-use bauherr_forge::{Check, Forge, ForgeWrite, Issue, NewIssue, NewPullRequest, PullRequest};
+use bauherr_forge::{
+    Check, Forge, ForgeError, ForgeWrite, Issue, NewIssue, NewPullRequest, PullRequest,
+};
 use bauherr_server::clock::{Clock, FixedClock};
 use bauherr_server::error::ApiError;
 use bauherr_server::mirror::sources::SourceRow;
@@ -37,9 +39,11 @@ pub fn config() -> Config {
     }
 }
 
-/// An engine that hands out one config and remembers what it was asked to do.
+/// An engine that hands out one config, or the forge error it was told to meet, and remembers what it was
+/// asked to do.
 pub struct RecordingEngine {
     pub config: Mutex<Config>,
+    pub forge_error: Mutex<Option<ForgeError>>,
     pub advanced: Mutex<Vec<i64>>,
     pub statuses: Mutex<Vec<i64>>,
 }
@@ -48,6 +52,7 @@ impl Default for RecordingEngine {
     fn default() -> Self {
         Self {
             config: Mutex::new(config()),
+            forge_error: Mutex::default(),
             advanced: Mutex::default(),
             statuses: Mutex::default(),
         }
@@ -57,6 +62,9 @@ impl Default for RecordingEngine {
 #[async_trait]
 impl Engine for RecordingEngine {
     async fn config_for(&self, _record_id: i64) -> Result<Config, BoxError> {
+        if let Some(error) = self.forge_error.lock().unwrap().clone() {
+            return Err(error.into());
+        }
         Ok(self.config.lock().unwrap().clone())
     }
 

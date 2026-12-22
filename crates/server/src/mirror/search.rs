@@ -1,9 +1,6 @@
 //! Full-text search over the Mirror, and the items that resemble one item.
 
-use std::sync::LazyLock;
-
 use bauherr_core::intake::{ItemKind, ItemState};
-use fancy_regex::Regex;
 use sqlx::postgres::PgRow;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection, PgExecutor, Row};
@@ -84,17 +81,11 @@ pub async fn search_items(
     .await
 }
 
-static WORD: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"[\p{L}\p{N}]+").ok());
-
 /// The words of a text that count for similarity: lower case, letters and digits, each once, in order.
 pub fn query_words(text: &str) -> Vec<String> {
     let lower = text.to_lowercase();
     let mut words: Vec<String> = Vec::new();
-    let Some(word) = WORD.as_ref() else {
-        return words;
-    };
-    for found in word.find_iter(&lower).flatten() {
-        let found = found.as_str();
+    for found in lower.split(|letter: char| !letter.is_alphanumeric()) {
         if found.chars().count() >= MIN_WORD_LENGTH && !words.iter().any(|known| known == found) {
             words.push(found.to_owned());
         }

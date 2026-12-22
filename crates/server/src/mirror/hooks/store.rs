@@ -14,6 +14,7 @@ use crate::secrets::decrypt;
 pub struct Webhook {
     /// `github` or `gitlab`; an LLM connection has no webhook.
     pub kind: String,
+    /// Never empty.
     pub secret: Option<Secret>,
 }
 
@@ -37,9 +38,10 @@ pub async fn webhook_of(
         return Ok(None);
     };
     let secret = match row.webhook_secret.as_deref() {
-        Some(stored) if !stored.is_empty() => Some(Secret::new(decrypt(keys, stored)?)),
+        Some(stored) if !stored.is_empty() => Some(decrypt(keys, stored)?),
         _ => None,
     };
+    let secret = secret.filter(|plain| !plain.is_empty()).map(Secret::new);
     Ok(Some(Webhook {
         kind: row.kind,
         secret,

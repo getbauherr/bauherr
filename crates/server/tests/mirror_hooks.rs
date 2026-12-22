@@ -94,6 +94,10 @@ async fn delivered_at(m: &Mirror) -> Value {
 async fn a_delivery_without_the_secret_of_its_connection_is_refused(pool: PgPool) {
     let m = hooked(pool).await;
     let plain = connection(&m.app.pool, m.world.workspace, "github").await;
+    let empty = connection(&m.app.pool, m.world.workspace, "github").await;
+    set_secret(&m, empty, "").await;
+    let empty_token = connection(&m.app.pool, m.world.workspace, "gitlab").await;
+    set_secret(&m, empty_token, "").await;
     let body = about(REPO, 3).to_string();
     let signed_by = |secret: &str| {
         headers(&[
@@ -120,6 +124,12 @@ async fn a_delivery_without_the_secret_of_its_connection_is_refused(pool: PgPool
             plain,
             signed_by("undefined"),
             "a Connection without a secret",
+        ),
+        (empty, signed_by(""), "an empty secret"),
+        (
+            empty_token,
+            headers(&[("x-gitlab-token", "")]),
+            "an empty token",
         ),
     ];
 

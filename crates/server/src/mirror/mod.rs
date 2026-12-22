@@ -51,7 +51,9 @@ impl MirrorError {
     pub fn forge(&self) -> Option<&ForgeError> {
         match self {
             Self::Forge(error) => Some(error),
-            Self::Outside(error) => error.downcast_ref(),
+            Self::Outside(error) => error
+                .downcast_ref()
+                .or_else(|| error.downcast_ref::<Self>().and_then(Self::forge)),
             _ => None,
         }
     }

@@ -245,17 +245,40 @@ async fn a_connection_without_a_forge_client_is_that_sources_error(pool: PgPool)
     assert_eq!(source["last_polled_at"], json!("2026-11-19T10:00:00+00:00"));
 }
 
+fn limited_for_ten_minutes() -> ForgeError {
+    ForgeError::RateLimited {
+        message: "rate limited".to_owned(),
+        status: 403,
+        reset_at: at(NOW) + TimeDelta::minutes(10),
+    }
+}
+
+#[sqlx::test]
+async fn a_rate_limit_a_reaction_met_after_the_poll_pauses_the_source_too(pool: PgPool) {
+    let m = Mirror::new(pool).await;
+    let issue = m.issue("a").await;
+    m.ticket(issue.number).await;
+    let met = &m.neighbours.engine.forge_error;
+    *met.lock().unwrap() = Some(limited_for_ten_minutes());
+
+    assert_eq!(m.sync().await, result(0, 0, 1));
+    assert_eq!(m.source(m.world.source).await["last_error"], Value::Null);
+
+    *met.lock().unwrap() = None;
+    m.later(TimeDelta::minutes(9));
+    assert_eq!(
+        m.sync().await,
+        result(0, 0, 1),
+        "the hold is still in force"
+    );
+}
+
 #[sqlx::test]
 async fn a_used_up_rate_limit_pauses_the_source_without_an_error(pool: PgPool) {
     let m = Mirror::new(pool).await;
     m.issue("a").await;
-    let reset_at = at(NOW) + TimeDelta::minutes(10);
-    let limited = ForgeError::RateLimited {
-        message: "rate limited".to_owned(),
-        status: 403,
-        reset_at,
-    };
-    m.forge().fail(failure(Op::PollIssues, limited));
+    m.forge()
+        .fail(failure(Op::PollIssues, limited_for_ten_minutes()));
 
     assert_eq!(m.sync().await, result(0, 0, 1));
     let source = m.source(m.world.source).await;

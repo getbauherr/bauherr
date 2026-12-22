@@ -369,6 +369,7 @@ fn query_words_are_lower_case_words_of_four_letters_each_once() {
         ("a to the", vec![]),
         ("日本語のテキスト abc", vec!["日本語のテキスト"]),
         ("user_name2024 x", vec!["user", "name2024"]),
+        ("Ma\u{308}rz export", vec!["export"]),
     ];
     for (text, words) in cases {
         assert_eq!(query_words(text), words, "{text}");
