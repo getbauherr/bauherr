@@ -73,7 +73,6 @@ fn issue_of(repo: &str, t: &Ticket, options: &FakeOptions) -> Issue {
     }
 }
 
-/// Every label change is an event of its own on the counting clock, so each one uses a tick.
 fn tick_label_events(counters: &mut Counters, labels: usize) {
     for _ in 0..labels {
         counters.now();
@@ -329,6 +328,10 @@ impl State {
 
     pub fn issues(&mut self, repo: &str) -> Vec<Issue> {
         let (r, _, o) = self.split(repo);
-        r.tickets.values().map(|t| issue_of(repo, t, o)).collect()
+        r.tickets
+            .values()
+            .filter(|t| !r.hidden.contains(&t.number))
+            .map(|t| issue_of(repo, t, o))
+            .collect()
     }
 }

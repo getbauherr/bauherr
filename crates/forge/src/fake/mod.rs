@@ -78,7 +78,6 @@ impl FakeForge {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Records the call, applies a matching [`Failure`], else runs `f`.
     fn run<T>(
         &self,
         op: Op,

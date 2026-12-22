@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, SubsecRound, Utc};
 
 use super::state::{State, not_found};
 use crate::types::{DeployStart, NewRelease, Release, Result};
@@ -18,7 +18,7 @@ impl State {
             tag: new.tag,
             sha: new.sha,
             body: new.body,
-            created_at: Some(created_at.unwrap_or_else(Utc::now)),
+            created_at: Some(created_at.unwrap_or_else(|| Utc::now().trunc_subsecs(3))),
             draft,
         };
         r.releases.push(release.clone());
@@ -77,8 +77,7 @@ impl State {
             return known.clone();
         }
         r.tags.retain(|t| *t != new.tag);
-        let sha = r.tag_shas.get(&new.tag).cloned().unwrap_or(new.sha);
-        self.add_release(repo, true, NewRelease { sha, ..new }, None)
+        self.add_release(repo, true, new, None)
     }
 
     pub fn publish_release(&mut self, repo: &str, id: &str, body: &str) -> Result<Release> {

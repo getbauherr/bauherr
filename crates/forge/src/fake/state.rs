@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use chrono::{DateTime, Duration, TimeZone, Utc};
+use chrono::{DateTime, Duration, SubsecRound, TimeZone, Utc};
 
 use super::FakeOptions;
 use super::record::{Call, Failure, Op};
@@ -21,7 +21,6 @@ pub(super) fn rejected(message: impl Into<String>, status: u16) -> ForgeError {
     }
 }
 
-/// The counting clock and the shared sequence behind shas, comment ids and release ids.
 #[derive(Debug, Default)]
 pub(super) struct Counters {
     tick: i64,
@@ -32,7 +31,7 @@ pub(super) struct Counters {
 impl Counters {
     pub fn now(&mut self) -> DateTime<Utc> {
         if self.wall {
-            return Utc::now();
+            return Utc::now().trunc_subsecs(3);
         }
         self.tick += 1;
         Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0)
@@ -47,7 +46,6 @@ impl Counters {
     }
 }
 
-/// Files of a branch in the order they were first written.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Files(Vec<(String, String)>);
 
@@ -201,7 +199,6 @@ impl State {
         }
     }
 
-    /// The repository, created on first use, with the clock and the options borrowed beside it.
     pub fn split(&mut self, name: &str) -> (&mut Repo, &mut Counters, &FakeOptions) {
         let at = self
             .repos
@@ -220,7 +217,6 @@ impl State {
 }
 
 impl State {
-    /// The failure that applies to this call, spent by one use when it counts them.
     pub fn take_failure(&mut self, op: Op, repo: &str, key: Option<&str>) -> Option<Failure> {
         let at = self.failures.iter().position(|f| {
             f.op == op

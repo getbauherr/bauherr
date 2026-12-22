@@ -3,8 +3,8 @@
 
 use bauherr_forge::fake::{Failure, FakeForge, FakeOptions, Op};
 use bauherr_forge::{
-    BranchMerge, CloseReason, DeployStart, Deployment, DeploymentState, ForgeError, ForgeRead,
-    ForgeWrite, IssueState, NewIssue, NewPullRequest, NewRelease, PullState,
+    BranchMerge, Check, CloseReason, DeployStart, Deployment, DeploymentState, ForgeError,
+    ForgeRead, ForgeWrite, IssueState, NewIssue, NewPullRequest, NewRelease, PullState,
 };
 use chrono::{DateTime, TimeZone, Utc};
 
@@ -175,8 +175,9 @@ async fn a_hidden_issue_is_not_found_and_left_out_of_lists_until_shown() {
         f.get_issue(R, t.number).await,
         Err(ForgeError::NotFound { .. })
     ));
-    assert_eq!(f.issues(R).len(), 1);
+    assert!(f.issues(R).is_empty());
     f.hide_ticket(R, t.number, false);
+    assert_eq!(f.issues(R).len(), 1);
     assert_eq!(f.list_open_issues(R).await.unwrap().len(), 1);
 }
 
@@ -431,11 +432,11 @@ async fn a_draft_release_is_hidden_until_published_and_drafting_again_returns_it
     let f = FakeForge::default();
     f.add_tag(R, "v3", Some("loose-sha"));
     let draft = f
-        .draft_release(R, new_release("v3", "ignored"))
+        .draft_release(R, new_release("v3", "given"))
         .await
         .unwrap();
     assert!(draft.draft);
-    assert_eq!(draft.sha, "loose-sha");
+    assert_eq!(draft.sha, "given");
     assert_eq!(
         f.draft_release(R, new_release("v3", "x")).await.unwrap(),
         draft
@@ -444,10 +445,7 @@ async fn a_draft_release_is_hidden_until_published_and_drafting_again_returns_it
     assert!(f.list_releases(R).await.unwrap().is_empty());
     assert_eq!(f.release_by_tag(R, "v3").await.unwrap(), None);
     assert_eq!(f.releases(R).len(), 1);
-    assert_eq!(
-        f.tag_sha(R, "v3").await.unwrap().as_deref(),
-        Some("loose-sha")
-    );
+    assert_eq!(f.tag_sha(R, "v3").await.unwrap().as_deref(), Some("given"));
 
     let published = f.publish_release(R, &draft.id, "final").await.unwrap();
     assert!(!published.draft);
@@ -471,6 +469,10 @@ async fn merge_into_branch_reports_contained_heads_and_conflicts() {
         panic!("clean merge");
     };
     assert_ne!(sha, tip);
+    assert_eq!(
+        f.merge_into_branch(R, "train", &a).await.unwrap(),
+        BranchMerge::Merged { sha: sha.clone() }
+    );
     let unknown = f.merge_into_branch(R, "train", "nope").await;
     assert!(matches!(unknown, Err(ForgeError::NotFound { .. })));
 }
@@ -609,4 +611,78 @@ async fn repositories_appear_on_first_use_and_the_fake_reports_the_default_login
         ]
     );
     assert_eq!(f.whoami().await.unwrap().as_deref(), Some("factory"));
+}
+
+#[tokio::test]
+async fn an_unmergeable_pull_request_makes_its_head_conflict() {
+    let (f, n) = with_pull().await;
+    f.create_branch(R, "train", None).unwrap();
+    let head = f.get_pull_request(R, n).await.unwrap().head_sha;
+    f.set_mergeable(R, n, Some(false)).unwrap();
+    assert_eq!(
+        f.merge_into_branch(R, "train", &head).await.unwrap(),
+        BranchMerge::Conflict
+    );
+}
+
+#[tokio::test]
+async fn set_checks_are_listed_for_their_commit_only() {
+    let f = FakeForge::default();
+    let sha = f.commit(R, "main", "a.txt", "a").unwrap();
+    let check = Check {
+        name: "ci".to_owned(),
+        status: "completed".to_owned(),
+        conclusion: Some("success".to_owned()),
+        started_at: None,
+        url: None,
+    };
+    f.set_checks(R, &sha, vec![check.clone()]);
+    assert_eq!(f.list_checks(R, &sha).await.unwrap(), [check]);
+    assert!(f.list_checks(R, "other").await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_pull_request_opened_after_acting_as_carries_that_author_and_flags() {
+    let f = FakeForge::new(FakeOptions {
+        trusted: Some(vec!["factory".to_owned()]),
+        bots: vec!["robot".to_owned()],
+        ..FakeOptions::default()
+    });
+    f.create_branch(R, "feat", None).unwrap();
+    f.acting_as("robot");
+    let n = f.open_pull_request(R, pull("feat")).await.unwrap().number;
+    let got = &f.pull_requests(R)[0];
+    assert_eq!(got.number, n);
+    assert_eq!(got.author, "robot");
+    assert!(!got.author_trusted);
+    assert!(got.author_is_bot);
+}
+
+#[tokio::test]
+async fn a_failure_with_times_two_fails_two_calls_then_clears() {
+    let f = FakeForge::default();
+    let t = f.create_issue(R, issue("a")).await.unwrap();
+    f.fail(Failure {
+        times: Some(2),
+        ..failure(Op::GetIssue)
+    });
+    assert_eq!(f.get_issue(R, t.number).await, Err(transient()));
+    assert_eq!(f.get_issue(R, t.number).await, Err(transient()));
+    f.get_issue(R, t.number).await.unwrap();
+}
+
+#[tokio::test]
+async fn the_wall_clock_stamps_whole_milliseconds() {
+    let f = FakeForge::new(FakeOptions {
+        wall_clock: true,
+        ..FakeOptions::default()
+    });
+    let t = f.create_issue(R, issue("a")).await.unwrap();
+    let got = f.get_issue(R, t.number).await.unwrap();
+    assert_eq!(got.updated_at.timestamp_subsec_nanos() % 1_000_000, 0);
+    let release = f.add_release(R, "v1", "s", "", None);
+    assert_eq!(
+        release.created_at.unwrap().timestamp_subsec_nanos() % 1_000_000,
+        0
+    );
 }

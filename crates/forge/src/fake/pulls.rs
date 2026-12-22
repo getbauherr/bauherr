@@ -15,7 +15,6 @@ fn state_word(state: PullState) -> &'static str {
     }
 }
 
-/// The pull request with the head commit of an open one read from its branch.
 fn find(r: &mut Repo, number: i64) -> Result<&mut PullRequest> {
     let Repo { prs, branches, .. } = r;
     let pr = prs
@@ -197,7 +196,6 @@ impl State {
         self.merge(repo, number)
     }
 
-    /// Merges without any check, as a person would.
     pub fn merge(&mut self, repo: &str, number: i64) -> Result<String> {
         let (r, c, _) = self.split(repo);
         let pr = r.pr_mut(number)?;

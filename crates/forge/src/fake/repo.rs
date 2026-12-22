@@ -19,7 +19,6 @@ fn named(rest: &str, extensions: &[&str]) -> bool {
             .any(|e| rest.strip_suffix(e).is_some_and(|stem| !stem.is_empty()))
 }
 
-/// `.github/ISSUE_TEMPLATE/*.yml|yaml` except `config.yml|yaml`, or `.gitlab/issue_templates/*.md`.
 fn is_issue_form(path: &str) -> bool {
     if let Some(rest) = path.strip_prefix(".github/ISSUE_TEMPLATE/") {
         return named(rest, &[".yml", ".yaml"]) && rest != "config.yml" && rest != "config.yaml";
@@ -68,7 +67,6 @@ impl State {
         Ok(branch)
     }
 
-    /// Writes the file on a new commit; pull requests from the branch lose `mergeable` and are touched.
     pub fn commit(
         &mut self,
         repo: &str,
