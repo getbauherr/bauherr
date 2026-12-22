@@ -22,7 +22,6 @@ pub struct SteerResult {
     pub outcome: Option<SteerOutcome>,
 }
 
-/// A ticket of the person's Workspace that they may decide on; anything else is a missing ticket.
 async fn allowed(state: &AppState, person: &Person, workspace: i64, record_id: i64) -> Result<()> {
     let scope = request_scope(&state.pool, record_id).await?;
     let fits =

@@ -32,7 +32,6 @@ pub enum RefineError {
 }
 
 impl RefineError {
-    /// The ticket does not exist.
     fn is_missing(&self) -> bool {
         let record = |error: &StoreError| {
             matches!(error, StoreError::Record(RecordError::RecordNotFound(_)))
@@ -43,7 +42,6 @@ impl RefineError {
         }
     }
 
-    /// The sentence of a refused decision.
     fn sentence(&self) -> Option<String> {
         match self {
             Self::Decision(refusal) | Self::Engine(EngineError::Decision(refusal)) => {

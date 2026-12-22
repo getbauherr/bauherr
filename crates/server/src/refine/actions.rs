@@ -10,12 +10,15 @@ use serde_json::Value;
 use sqlx::PgPool;
 use ts_rs::TS;
 
+use bauherr_core::record::guard::RecordError;
+
 use super::RefineError;
 use super::answer::{answer_decision, pin_comment, retry_source};
 use super::turn::{RefineOutcome, TurnInput, refine_turn};
 use crate::engine::{Decision, Engine};
 use crate::error::{ApiError, Result};
 use crate::state::AppState;
+use crate::store::StoreError;
 use crate::store::events::read_events;
 use crate::store::records::read_record;
 
@@ -82,8 +85,12 @@ async fn turn_for(
     record_id: i64,
     from: bauherr_core::events::RefineFrom,
 ) -> Result<RefineResult, RefineError> {
+    let stored = read_record(&state.pool, record_id).await?;
+    if stored.workspace != actor.workspace {
+        return Err(StoreError::Record(RecordError::RecordNotFound(record_id.to_string())).into());
+    }
     let input = TurnInput {
-        workspace: actor.workspace,
+        workspace: stored.workspace,
         record_id,
         from,
     };
@@ -103,6 +110,15 @@ async fn turn_for(
     Ok(RefineResult::default())
 }
 
+fn owned(state: &AppState, engine: &Engine, actor: &Actor<'_>) -> (AppState, Engine, Person, i64) {
+    (
+        state.clone(),
+        engine.clone(),
+        actor.person.clone(),
+        actor.workspace,
+    )
+}
+
 fn answered(outcome: Result<RefineResult, RefineError>) -> Result<RefineResult> {
     match outcome {
         Ok(result) => Ok(result),
@@ -117,18 +133,13 @@ fn answered(outcome: Result<RefineResult, RefineError>) -> Result<RefineResult> 
     }
 }
 
-async fn guarded(
-    state: &AppState,
-    engine: &Engine,
-    actor: &Actor<'_>,
-    record_id: i64,
-    start: impl AsyncFnOnce() -> Result<bauherr_core::events::RefineFrom, RefineError>,
-) -> Result<RefineResult> {
-    let outcome = async {
-        let from = start().await?;
-        turn_for(state, engine, actor, record_id, from).await
-    }
-    .await;
+async fn guarded<F>(call: F) -> Result<RefineResult>
+where
+    F: Future<Output = Result<RefineResult, RefineError>> + Send + 'static,
+{
+    let outcome = tokio::spawn(call)
+        .await
+        .map_err(|error| ApiError::Internal(Box::new(error)))?;
     answered(outcome)
 }
 
@@ -141,8 +152,14 @@ pub async fn answer_brief_question(
     raw: &Value,
 ) -> Result<RefineResult> {
     let input = AnswerInput::parse(raw).map_err(|_| ApiError::NotFound)?;
-    guarded(state, engine, actor, input.record_id, async || {
-        answer_decision(&state.pool, actor.person, &input, state.clock.now()).await
+    let (state, engine, person, workspace) = owned(state, engine, actor);
+    guarded(async move {
+        let actor = Actor {
+            person: &person,
+            workspace,
+        };
+        let from = answer_decision(&state.pool, &person, &input, state.clock.now()).await?;
+        turn_for(&state, &engine, &actor, input.record_id, from).await
     })
     .await
 }
@@ -155,8 +172,14 @@ pub async fn comment_on_mockup(
     raw: &Value,
 ) -> Result<RefineResult> {
     let input = PinInput::parse(raw).map_err(|_| ApiError::NotFound)?;
-    guarded(state, engine, actor, input.record_id, async || {
-        pin_comment(&state.pool, actor.person, &input).await
+    let (state, engine, person, workspace) = owned(state, engine, actor);
+    guarded(async move {
+        let actor = Actor {
+            person: &person,
+            workspace,
+        };
+        let from = pin_comment(&state.pool, &person, &input).await?;
+        turn_for(&state, &engine, &actor, input.record_id, from).await
     })
     .await
 }
@@ -181,8 +204,14 @@ pub async fn retry_refinement(
     raw: &Value,
 ) -> Result<RefineResult> {
     let (record_id, failed_id) = retry_input(raw).ok_or(ApiError::NotFound)?;
-    guarded(state, engine, actor, record_id, async || {
-        retry_source(&state.pool, actor.person, record_id, failed_id).await
+    let (state, engine, person, workspace) = owned(state, engine, actor);
+    guarded(async move {
+        let actor = Actor {
+            person: &person,
+            workspace,
+        };
+        let from = retry_source(&state.pool, &person, record_id, failed_id).await?;
+        turn_for(&state, &engine, &actor, record_id, from).await
     })
     .await
 }

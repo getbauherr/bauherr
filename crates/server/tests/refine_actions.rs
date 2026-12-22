@@ -6,13 +6,20 @@ mod engine_support;
 mod refine_support;
 mod writer_support;
 
+use std::sync::Arc;
+use std::time::Duration;
+
 use bauherr_core::decisions::Person;
 use bauherr_core::events::AppEvent;
+use bauherr_forge::ForgeRead;
+use bauherr_server::engine::{Decision, Unwired};
 use bauherr_server::error::ApiError;
 use bauherr_server::refine::{
     RefineResult, answer_brief_question, comment_on_mockup, retry_refinement,
 };
 use bauherr_server::state::LlmError;
+use common::REPO;
+use engine_support::{BUILDER, Wiring, brief};
 use refine_support::{Bed, PAGE, reply};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -174,5 +181,68 @@ async fn a_pin_comment_runs_a_turn_through_the_action(pool: PgPool) {
     assert_eq!(
         bed.llm().calls()[0].turns[0].content,
         "Comment on mockup pin 1 (at 10 % across, 20.5 % down): Here?"
+    );
+}
+
+#[sqlx::test]
+async fn a_caller_that_stops_waiting_does_not_cut_the_turn_off(pool: PgPool) {
+    let bed = Bed::new(pool).await;
+    let id = bed.brief().await;
+    bed.llm().answer(reply(&json!({ "status": "done" })));
+    let owner = bed.owner();
+    let waited =
+        tokio::time::timeout(Duration::ZERO, run(&bed, &owner, "answer", &answer(id))).await;
+    assert!(waited.is_err());
+    for _ in 0..200 {
+        if bed.kinds(id).await.contains(&"brief.refined") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert!(bed.kinds(id).await.contains(&"brief.refined"));
+}
+
+#[sqlx::test]
+async fn a_brief_of_another_workspace_is_not_found_and_costs_no_model_call(pool: PgPool) {
+    let bed = Bed::new(pool).await;
+    let id = bed.brief().await;
+    let owner = bed.owner();
+    let mut actor = bed.actor(&owner);
+    actor.workspace += 1;
+    let error = answer_brief_question(bed.state(), &bed.rig.engine, &actor, &answer(id))
+        .await
+        .unwrap_err();
+    assert!(matches!(error, ApiError::NotFound));
+    assert!(bed.llm().calls().is_empty());
+}
+
+#[sqlx::test]
+async fn an_answered_brief_that_came_back_shows_its_refined_goal_in_the_status_comment(
+    pool: PgPool,
+) {
+    let bed = Bed::wired(pool, Wiring::Writer, Arc::new(Unwired)).await;
+    let id = bed.rig.to_brief(false).await;
+    bed.rig.claim(BUILDER, "x").await;
+    let back = Decision {
+        ask: "working".to_owned(),
+        choice: "back-to-brief".to_owned(),
+        note: Some("Redo it".to_owned()),
+        ..Decision::default()
+    };
+    bed.rig.decide(id, back).await.unwrap();
+    bed.rig.accepted(id, BUILDER, &brief(true)).await;
+    bed.llm().answer(reply(
+        &json!({ "status": "done", "patch": { "goal": "A sharper goal." } }),
+    ));
+    let result = run(&bed, &bed.owner(), "answer", &answer(id))
+        .await
+        .unwrap();
+    assert_eq!(result, RefineResult::default());
+    let forge = &bed.rig.bench.app.forge;
+    let number = forge.issues(REPO).last().unwrap().number;
+    let comments = forge.list_issue_comments(REPO, number, None).await.unwrap();
+    assert!(
+        comments.iter().any(|c| c.body.contains("A sharper goal.")),
+        "{comments:?}"
     );
 }
