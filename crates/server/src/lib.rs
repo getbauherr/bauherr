@@ -28,6 +28,7 @@ pub mod runs;
 pub mod secrets;
 #[cfg(feature = "fake-forge")]
 pub mod seed;
+pub mod settings;
 pub mod state;
 pub mod steer;
 pub mod store;

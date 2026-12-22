@@ -2,7 +2,7 @@ use std::path::Path;
 
 use serde_yaml_ng::{Mapping, Value};
 use sqlx::types::Json;
-use sqlx::{FromRow, PgPool};
+use sqlx::{FromRow, PgExecutor};
 use tokio::sync::Mutex;
 
 use super::files::{provider_file, write_private};
@@ -254,14 +254,18 @@ impl Gateway {
 
     /// Rewrites the `ws-*` models of `config.yaml` from the stored Connections of live Workspaces. A
     /// Connection whose stored config or secret is invalid is skipped and logged, the others still render.
-    pub async fn render_models(&self, pool: &PgPool, keys: &Keys) -> Result<(), GatewayError> {
+    pub async fn render_models(
+        &self,
+        db: impl PgExecutor<'_>,
+        keys: &Keys,
+    ) -> Result<(), GatewayError> {
         let dir = self.config_dir();
         let connections: Vec<LlmConnection> = sqlx::query_as(
             "SELECT w.slug AS workspace_slug, c.slug, c.provider, c.config, c.secret
              FROM connections c JOIN workspaces w ON w.id = c.workspace_id
              WHERE c.kind = 'llm-provider' AND w.archived_at IS NULL ORDER BY c.id",
         )
-        .fetch_all(pool)
+        .fetch_all(db)
         .await?;
         let mut rendered = Vec::new();
         for conn in &connections {
