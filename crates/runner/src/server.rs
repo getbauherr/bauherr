@@ -18,6 +18,12 @@ pub enum RunnerError {
     Server(String),
 }
 
+impl From<std::io::Error> for RunnerError {
+    fn from(error: std::io::Error) -> Self {
+        Self::Server(error.to_string())
+    }
+}
+
 /// A claimed run and the secret that proves the claim.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lease {
@@ -40,6 +46,8 @@ pub struct Work {
     pub checkout: Checkout,
     /// Files put into `.bauherr/` before the first turn, name to content.
     pub files: BTreeMap<String, String>,
+    /// Ids of the record's criteria; the proofs of a verify run may name only these.
+    pub criteria: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
