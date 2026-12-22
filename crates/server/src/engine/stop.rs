@@ -4,15 +4,14 @@ use bauherr_core::fold::fold;
 use bauherr_core::lifecycle::{can_go_back, fold_options};
 use sqlx::PgConnection;
 
-use super::{Engine, EngineError, Result, append, lifecycle_config};
-use crate::db;
+use super::{Core, EngineError, Result, append, lifecycle_config};
 use crate::runs::leases::release_live;
 use crate::store::events::read_events;
 use crate::store::records::read_record;
 
 pub const STOP_TEXT: &str = "You stopped the run.";
 
-impl Engine {
+impl Core {
     async fn release_runs(
         &self,
         conn: &mut PgConnection,
@@ -51,9 +50,8 @@ impl Engine {
         Ok(())
     }
 
-    /// The owner ends the live run; the Ticket asks how to go on.
-    pub async fn stop_run(&self, record_id: i64, person: &Person) -> Result<()> {
-        db::with_record_lock(&self.pool, record_id, async |conn: &mut PgConnection| {
+    pub(super) async fn stop_run(&self, record_id: i64, person: &Person) -> Result<()> {
+        self.locked(record_id, async |conn: &mut PgConnection| {
             let config = lifecycle_config(&mut *conn, record_id).await?;
             self.release_runs(&mut *conn, record_id, person, "stop")
                 .await?;
@@ -76,9 +74,8 @@ impl Engine {
         self.advance(record_id).await
     }
 
-    /// The owner ends the live run and the Ticket queues a fresh one.
-    pub async fn restart_run(&self, record_id: i64, person: &Person) -> Result<()> {
-        db::with_record_lock(&self.pool, record_id, async |conn: &mut PgConnection| {
+    pub(super) async fn restart_run(&self, record_id: i64, person: &Person) -> Result<()> {
+        self.locked(record_id, async |conn: &mut PgConnection| {
             self.release_runs(conn, record_id, person, "restart").await
         })
         .await?;

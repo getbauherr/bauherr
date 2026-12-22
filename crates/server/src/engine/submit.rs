@@ -13,7 +13,7 @@ use serde_json::Value;
 use sqlx::PgConnection;
 
 use super::check::brief_check;
-use super::{CoreTexts, Engine, EngineError, Result, append, lifecycle_config, load_gate_facts};
+use super::{Core, CoreTexts, EngineError, Result, append, lifecycle_config, load_gate_facts};
 use crate::db;
 use crate::runs::leases::{EXPIRY_REASON, Expired, authorize, expire, release};
 use crate::store::StoreError;
@@ -42,7 +42,7 @@ async fn refuse(
     conn: &mut PgConnection,
     run: &Run,
     problems: Vec<Problem>,
-    engine: &Engine,
+    engine: &Core,
 ) -> Result<SubmitResult> {
     if run.attempt == 0 {
         mark_refused(&mut *conn, run.id).await?;
@@ -59,7 +59,7 @@ async fn refuse(
     Ok(SubmitResult::Failed { problems })
 }
 
-impl Engine {
+impl Core {
     async fn gate_problems(
         &self,
         conn: &mut PgConnection,
@@ -99,18 +99,21 @@ impl Engine {
         }
         let events = read_events(&mut *conn, run.record_id).await?;
         let state = fold(events.iter().map(|e| &e.event), fold_options(config));
-        let context = ApplyContext {
-            config,
-            state: &state,
-            texts: &CoreTexts,
-        };
         let refusal = |message: String| {
             Written::Problems(vec![Problem {
                 path: String::new(),
                 message,
             }])
         };
-        let applied = match apply(&stored.record, result, run.id, &context) {
+        let applied = {
+            let context = ApplyContext {
+                config,
+                state: &state,
+                texts: &CoreTexts,
+            };
+            apply(&stored.record, result, run.id, &context)
+        };
+        let applied = match applied {
             Ok(applied) => applied,
             Err(error) if error.is_refusal() => return Ok(refusal(error.to_string())),
             Err(error) => return Err(StoreError::Record(error).into()),
@@ -179,16 +182,18 @@ impl Engine {
         }
     }
 
-    /// Takes the result of a claimed run: read, checked, gated, written to the record, then the Ticket
-    /// advances. A first refusal leaves the run claimed for one corrected result, the second fails it.
-    pub async fn submit(&self, run_id: i64, token: &str, raw: &Value) -> Result<SubmitResult> {
+    pub(super) async fn submit(
+        &self,
+        run_id: i64,
+        token: &str,
+        raw: &Value,
+    ) -> Result<SubmitResult> {
         let run = read_run(&self.pool, run_id).await?;
-        let (taken, effects) = db::with_record_lock(
-            &self.pool,
-            run.record_id,
-            async |conn: &mut PgConnection| self.submit_locked(conn, run_id, token, raw).await,
-        )
-        .await?;
+        let (taken, effects) = self
+            .locked(run.record_id, async |conn: &mut PgConnection| {
+                self.submit_locked(conn, run_id, token, raw).await
+            })
+            .await?;
         if taken == SubmitResult::Accepted {
             self.run_effects(run.record_id, &effects).await?;
         }
@@ -198,9 +203,12 @@ impl Engine {
         Ok(taken)
     }
 
-    /// The agent gives its run back; with `need` the Ticket parks on what the agent is missing and asks the
-    /// owner.
-    pub async fn release_run(&self, run_id: i64, token: &str, need: Option<&str>) -> Result<()> {
+    pub(super) async fn release_run(
+        &self,
+        run_id: i64,
+        token: &str,
+        need: Option<&str>,
+    ) -> Result<()> {
         if let Some(need) = need {
             return self.park_on_need(run_id, token, need).await;
         }
@@ -217,34 +225,27 @@ impl Engine {
         self.advance(run.record_id).await
     }
 
-    /// The agent's run failed for `reason`, cut to 300 characters.
-    pub async fn fail_run(&self, run_id: i64, token: &str, reason: &str) -> Result<()> {
+    pub(super) async fn fail_run(&self, run_id: i64, token: &str, reason: &str) -> Result<()> {
         let run = read_run(&self.pool, run_id).await?;
         let text = match utf16_prefix(js_trim(reason), FAIL_REASON_MAX) {
             "" => "the run failed",
             text => text,
         };
-        db::with_record_lock(
-            &self.pool,
-            run.record_id,
-            async |conn: &mut PgConnection| {
-                let current = authorize(&mut *conn, run_id, token).await?;
-                finish_run(&mut *conn, run_id, Finish::Failed(text), self.now()).await?;
-                let failed = AppEvent::RunFailed {
-                    stage: current.stage,
-                    run_id: run_id.to_string(),
-                    reason: text.to_owned(),
-                };
-                append(conn, current.record_id, failed, Actor::Factory, None).await
-            },
-        )
+        self.locked(run.record_id, async |conn: &mut PgConnection| {
+            let current = authorize(&mut *conn, run_id, token).await?;
+            finish_run(&mut *conn, run_id, Finish::Failed(text), self.now()).await?;
+            let failed = AppEvent::RunFailed {
+                stage: current.stage,
+                run_id: run_id.to_string(),
+                reason: text.to_owned(),
+            };
+            append(conn, current.record_id, failed, Actor::Factory, None).await
+        })
         .await?;
         self.advance(run.record_id).await
     }
 
-    /// Ends every run whose lease ran out, logs `run.expired` for each in the same transaction, then advances
-    /// each record once.
-    pub async fn expire_runs(&self) -> Result<Vec<Expired>> {
+    pub(super) async fn expire_runs(&self) -> Result<Vec<Expired>> {
         let expired = db::transaction(&self.pool, async |conn: &mut PgConnection| {
             let expired = expire(&mut *conn, self.now()).await?;
             for run in &expired {
@@ -259,11 +260,19 @@ impl Engine {
         })
         .await?;
         let mut advanced = Vec::new();
+        let mut failed = None;
         for run in &expired {
-            if !advanced.contains(&run.record_id) {
-                advanced.push(run.record_id);
-                self.advance(run.record_id).await?;
+            if advanced.contains(&run.record_id) {
+                continue;
             }
+            advanced.push(run.record_id);
+            if let Err(error) = self.advance(run.record_id).await {
+                tracing::warn!(record_id = run.record_id, %error, "no advance after an expired run");
+                failed.get_or_insert(error);
+            }
+        }
+        if let Some(error) = failed {
+            return Err(error);
         }
         Ok(expired)
     }

@@ -1,17 +1,16 @@
+#![cfg(feature = "fake-forge")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
 mod writer_support;
 
-use bauherr_core::record::schema::RelationKind;
 use bauherr_core::relations::Edge;
 use bauherr_forge::fake::Op;
 use bauherr_forge::{ForgeRead, ForgeWrite, Issue};
-use bauherr_server::forge_io::writer::{
-    MirrorStore, NewIssue, Place, SeriesIssue, SeriesRelation, WriteError,
-};
+use bauherr_server::forge_io::writer::{MirrorStore, Place, WriteError};
 use bauherr_server::relations::RelationError;
-use bauherr_server::relations::relate::{add_relation, check_new_relation, remove_relation};
+use bauherr_server::relations::relate::check_new_relation;
+use bauherr_server::relations::store::insert_edge;
 use bauherr_server::store::records::StoredRecord;
 use common::{REPO, World, at, repository, ticket_source};
 use sqlx::PgPool;
@@ -118,7 +117,7 @@ async fn the_rules_refuse_an_edge_with_a_sentence_and_store_nothing(pool: PgPool
         edge(b, c, "blocks"),
         edge(c, a, "part-of"),
     ] {
-        add_relation(&mut conn, workspace, known).await.unwrap();
+        insert_edge(&mut *conn, workspace, &known).await.unwrap();
     }
     let foreign = in_another_workspace(&g).await;
 
@@ -142,7 +141,7 @@ async fn the_rules_refuse_an_edge_with_a_sentence_and_store_nothing(pool: PgPool
         ),
     ];
     for (refused, sentence) in cases {
-        let error = add_relation(&mut conn, workspace, refused)
+        let error = check_new_relation(&mut conn, workspace, refused)
             .await
             .unwrap_err();
         let RelationError::Refused(refusal) = error else {
@@ -158,20 +157,22 @@ async fn an_undirected_edge_is_stored_once_whichever_way_it_is_given(pool: PgPoo
     let g = graph(pool).await;
     let [a, _, c] = g.items;
     let workspace = g.bench.world.workspace;
+    let (writer, record) = (&g.bench.writer, g.record.id);
     let mut conn = g.bench.app.pool.acquire().await.unwrap();
+    let add = |from, to| writer.add_relation(record, edge(from, to, "relates-to"));
 
-    let stored = add_relation(&mut conn, workspace, edge(c, a, "relates-to")).await;
-    assert_eq!(stored.unwrap(), edge(a, c, "relates-to"));
+    add(c, a).await.unwrap();
     let again = check_new_relation(&mut conn, workspace, edge(a, c, "relates-to")).await;
-    assert!(again.unwrap().present);
-    add_relation(&mut conn, workspace, edge(a, c, "relates-to"))
-        .await
-        .unwrap();
+    let again = again.unwrap();
+    assert_eq!(
+        (again.edge, again.present),
+        (edge(a, c, "relates-to"), true)
+    );
+    add(a, c).await.unwrap();
     assert_eq!(g.bench.edges().await, [(a, c, "relates-to".to_owned())]);
 
-    remove_relation(&g.bench.app.pool, edge(c, a, "relates-to"))
-        .await
-        .unwrap();
+    let removed = writer.remove_relation(record, edge(c, a, "relates-to"));
+    removed.await.unwrap();
     assert_eq!(g.bench.edges().await, []);
 }
 
@@ -299,59 +300,4 @@ async fn the_writer_refuses_a_relation_before_it_calls_the_forge(pool: PgPool) {
     assert_eq!(g.bench.app.forge.calls().len(), calls);
     assert_eq!(g.bench.edges().await.len(), 1);
     assert_eq!(g.bench.write_events(record).await.len(), 2);
-}
-
-fn series(prefix: &str) -> Vec<SeriesIssue> {
-    let part = |title: &str, name: &str, relations: Vec<SeriesRelation>| SeriesIssue {
-        issue: NewIssue {
-            title: title.to_owned(),
-            body: "b".to_owned(),
-            reference: format!("{prefix}-{name}"),
-        },
-        relations,
-    };
-    let to_first = |kind| SeriesRelation { kind, with: 0 };
-    vec![
-        part("Add the table", "a", Vec::new()),
-        part(
-            "Fill the table",
-            "b",
-            vec![to_first(RelationKind::BlockedBy)],
-        ),
-        part("Show the table", "c", vec![to_first(RelationKind::PartOf)]),
-    ]
-}
-
-#[sqlx::test]
-async fn a_series_of_tickets_is_filed_with_its_relations_and_only_once(pool: PgPool) {
-    let bench = Bench::new(pool).await;
-    let forge = &bench.app.forge;
-
-    let filed = bench
-        .writer
-        .open_issues(bench.product(), &series("s"))
-        .await;
-    let numbers: Vec<i64> = filed.unwrap().iter().map(|issue| issue.number).collect();
-    bench
-        .writer
-        .open_issues(bench.product(), &series("s"))
-        .await
-        .unwrap();
-
-    assert_eq!(numbers, [1, 2, 3]);
-    assert_eq!(forge.issues(REPO).len(), 3);
-    assert_eq!(forge.get_issue(REPO, 2).await.unwrap().blocked_by, [1]);
-    assert_eq!(forge.get_issue(REPO, 3).await.unwrap().parent, Some(1));
-    let (first, second, third) = (
-        bench.item(1).await,
-        bench.item(2).await,
-        bench.item(3).await,
-    );
-    assert_eq!(
-        bench.edges().await,
-        [
-            (first, second, "blocks".to_owned()),
-            (third, first, "part-of".to_owned())
-        ]
-    );
 }

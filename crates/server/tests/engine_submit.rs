@@ -1,3 +1,4 @@
+#![cfg(feature = "fake-forge")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -5,12 +6,13 @@ mod engine_support;
 mod writer_support;
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use async_trait::async_trait;
 use bauherr_core::events::{AppEvent, Closed, Stage};
 use bauherr_core::lifecycle::Role;
 use bauherr_core::stages::NO_MOCKUP;
-use bauherr_server::engine::{Outside, SubmitResult};
+use bauherr_server::engine::{EngineError, Outside, SubmitResult};
 use bauherr_server::runs::leases::{Claimed, Expired, NewRun, enqueue};
 use bauherr_server::store::records::{StoredRecord, read_record};
 use bauherr_server::store::runs::{RunStatus, read_run};
@@ -285,6 +287,45 @@ async fn only_a_run_whose_lease_has_passed_expires_and_two_in_a_row_ask_the_owne
     let view = rig.view(id).await;
     assert_eq!(view.at().2.as_deref(), Some("question:failed-runs"));
     assert_eq!(view.options(), ["retry", "retry-with-guidance", "discard"]);
+}
+
+/// The first run that asks whether it may start gets a database error.
+struct FailsOnce(AtomicBool);
+
+#[async_trait]
+impl Outside for FailsOnce {
+    async fn start_refusal(
+        &self,
+        _conn: &mut PgConnection,
+        _stored: &StoredRecord,
+        _stage: Stage,
+    ) -> sqlx::Result<Option<String>> {
+        if self.0.swap(false, Ordering::SeqCst) {
+            return Err(sqlx::Error::PoolTimedOut);
+        }
+        Ok(None)
+    }
+}
+
+#[sqlx::test]
+async fn an_advance_that_fails_after_an_expiry_does_not_keep_the_other_records_from_theirs(
+    pool: PgPool,
+) {
+    let outside = Arc::new(FailsOnce(AtomicBool::new(false)));
+    let rig = Rig::with(pool, Wiring::Bare, outside.clone()).await;
+    let (one, two) = (rig.fresh().await, rig.fresh().await);
+    rig.claim(BUILDER, "x").await;
+    rig.claim(BUILDER, "y").await;
+    rig.bench.app.clock.advance(TimeDelta::minutes(31));
+    outside.0.store(true, Ordering::SeqCst);
+
+    let swept = rig.engine.expire_runs().await;
+
+    assert!(matches!(swept, Err(EngineError::Db(_))), "{swept:?}");
+    let mut statuses = [rig.run_statuses(one).await, rig.run_statuses(two).await];
+    statuses.sort();
+    assert_eq!(statuses[0], ["expired"]);
+    assert_eq!(statuses[1], ["expired", "queued"]);
 }
 
 struct Paced;

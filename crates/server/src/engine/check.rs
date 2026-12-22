@@ -54,8 +54,6 @@ async fn has_mockup(conn: &mut PgConnection, run: &Run) -> sqlx::Result<bool> {
     Ok(found.is_some())
 }
 
-/// What a Brief still lacks that only the database shows: a relation to a ticket that is not one, a relation
-/// the rules refuse, the mockup of a visible change. A Product worked by the runner needs no mockup.
 pub(super) async fn brief_check(
     conn: &mut PgConnection,
     run: &Run,

@@ -8,8 +8,7 @@ use bauherr_core::state::{BriefState, Card, State};
 use serde_json::json;
 use sqlx::PgConnection;
 
-use super::{Engine, EngineError, MAX_ADVANCE_STEPS, Result, append, lifecycle_config};
-use crate::db;
+use super::{Core, MAX_ADVANCE_STEPS, Result, append, lifecycle_config};
 use crate::forge_io::limits::hold_of_record;
 use crate::forge_io::writer::stacked_on_record;
 use crate::relations::blockers::{blocked_by_record, blockers_of};
@@ -27,9 +26,8 @@ pub(super) enum Outcome {
     Stop,
 }
 
-/// One step of an advance: the record and its folded state as read at the start of the step.
 pub(super) struct Ctx<'a> {
-    pub engine: &'a Engine,
+    pub engine: &'a Core,
     pub stored: StoredRecord,
     pub state: State,
     pub seq: u32,
@@ -237,7 +235,12 @@ impl Ctx<'_> {
     }
 }
 
-impl Engine {
+async fn still_held(lock: &mut PgConnection) -> sqlx::Result<()> {
+    sqlx::query("SELECT 1").execute(lock).await?;
+    Ok(())
+}
+
+impl Core {
     async fn step(&self, record_id: i64, config: &Config) -> Result<(Outcome, bool)> {
         let stored = read_record(&self.pool, record_id).await?;
         let events = read_events(&self.pool, record_id).await?;
@@ -257,15 +260,15 @@ impl Engine {
         Ok((ctx.handle(step).await?, finished))
     }
 
-    /// Whether the record ended merged or closed, so that the Tickets waiting for it may move.
     async fn advance_one(&self, record_id: i64) -> Result<bool> {
-        db::with_record_lock(&self.pool, record_id, async |_: &mut PgConnection| {
+        self.locked(record_id, async |lock: &mut PgConnection| {
             let config = lifecycle_config(&self.pool, record_id).await?;
             for _ in 0..MAX_ADVANCE_STEPS {
                 let (outcome, finished) = self.step(record_id, &config).await?;
                 if outcome == Outcome::Stop {
-                    return Ok::<_, EngineError>(finished);
+                    return Ok(finished);
                 }
+                still_held(lock).await?;
             }
             Ok(false)
         })
@@ -286,10 +289,7 @@ impl Engine {
         Ok(distinct)
     }
 
-    /// Takes the next steps of the record until it waits for someone, at most `MAX_ADVANCE_STEPS`. One
-    /// advance works on a record at a time; a second one waits and starts from what the first left. When the
-    /// record ends merged or closed, the Tickets it blocked, the ones stacked on it and its epics advance too.
-    pub async fn advance(&self, record_id: i64) -> Result<()> {
+    pub(super) async fn advance(&self, record_id: i64) -> Result<()> {
         let mut todo = vec![record_id];
         while let Some(id) = todo.pop() {
             if self.advance_one(id).await? {

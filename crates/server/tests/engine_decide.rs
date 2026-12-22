@@ -1,3 +1,4 @@
+#![cfg(feature = "fake-forge")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -181,9 +182,8 @@ async fn a_later_brief_card_refuses_the_seq_of_the_earlier_one(pool: PgPool) {
     assert_eq!(rig.view(id).await.count("brief.approved"), 1);
 }
 
-#[sqlx::test]
-async fn approving_a_brief_takes_an_own_answer_and_keeps_only_the_relations_left(pool: PgPool) {
-    let rig = Rig::with(pool, Wiring::Writer, Arc::new(Unwired)).await;
+/// A Brief on the owner's card that proposes to be blocked by tickets 2 and 3.
+async fn related_brief(rig: &Rig) -> i64 {
     let id = rig.fresh().await;
     rig.bench.issues(&["the other one", "a third"]).await;
     rig.bench.sync().await;
@@ -194,6 +194,13 @@ async fn approving_a_brief_takes_an_own_answer_and_keeps_only_the_relations_left
         { "type": "blocked-by", "ticket": 3, "reason": "same list" },
     ]);
     rig.accepted(id, BUILDER, &related).await;
+    id
+}
+
+#[sqlx::test]
+async fn approving_a_brief_takes_an_own_answer_and_keeps_only_the_relations_left(pool: PgPool) {
+    let rig = Rig::with(pool, Wiring::Writer, Arc::new(Unwired)).await;
+    let id = related_brief(&rig).await;
 
     let approve = Decision {
         own_answers: Some(answers(&[("d1", "  my way  ")])),
@@ -211,6 +218,35 @@ async fn approving_a_brief_takes_an_own_answer_and_keeps_only_the_relations_left
     let edges = rig.bench.edges().await;
     assert_eq!(edges.len(), 1, "{edges:?}");
     assert!(edges[0].0 == third || edges[0].1 == third);
+}
+
+#[sqlx::test]
+async fn a_decision_that_approves_no_brief_empties_the_proposed_relations(pool: PgPool) {
+    let rig = Rig::new(pool).await;
+    let id = related_brief(&rig).await;
+    let version = read_record(rig.pool(), id).await.unwrap().version;
+
+    rig.decide(id, noted("brief", "request-changes", "shorter"))
+        .await
+        .unwrap();
+
+    let stored = read_record(rig.pool(), id).await.unwrap();
+    assert_eq!(stored.record.relations, []);
+    assert_eq!(stored.version, version + 1);
+}
+
+#[sqlx::test]
+async fn a_note_is_measured_in_characters_not_in_utf16_units(pool: PgPool) {
+    let rig = Rig::new(pool).await;
+    let id = rig.to_brief(true).await;
+    let smileys = |count: usize| noted("brief", "request-changes", &"\u{1F642}".repeat(count));
+
+    assert_eq!(
+        refusal(rig.decide(id, smileys(1001)).await),
+        "InvalidDecision: The note of request-changes must have 1 to 1000 characters: fix it."
+    );
+    rig.decide(id, smileys(1000)).await.unwrap();
+    assert_eq!(rig.view(id).await.count("brief.changes-requested"), 1);
 }
 
 async fn at_rounds_question(rig: &Rig) -> (i64, Pull) {

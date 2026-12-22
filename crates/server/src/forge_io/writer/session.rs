@@ -12,14 +12,12 @@ use crate::store::events::{NewEvent, append_event};
 pub(super) const ISSUE: &str = "issue";
 pub(super) const PR: &str = "pr";
 
-/// One write to one mirrored item: the row it was checked against and the forge of its Connection.
 pub(super) struct Session {
     pub row: WriteRow,
     pub forge: Arc<dyn Forge>,
 }
 
 impl ForgeWriter {
-    /// The forge of a Connection, unless the Connection is on hold.
     async fn connect(&self, connection: i64) -> Result<Arc<dyn Forge>> {
         if let Some(hold) = limits::hold_of(&self.pool, connection, self.clock.now()).await? {
             return Err(WriteError::Held(hold));
@@ -27,7 +25,6 @@ impl ForgeWriter {
         Ok(self.forges.forge(connection).await?)
     }
 
-    /// Puts the Connection on hold when the forge answered with a used-up rate limit or not at all.
     pub(super) async fn noted<T>(&self, connection: i64, answer: Result<T>) -> Result<T> {
         if let Err(WriteError::Forge(error)) = &answer {
             let mut conn = self.pool.acquire().await?;
@@ -69,8 +66,6 @@ impl ForgeWriter {
         Ok(())
     }
 
-    /// Runs `call` between `forge.write.started` and `forge.write.done`; a failure leaves
-    /// `forge.write.failed` with its reason. The caller copies the result into the Mirror afterwards.
     pub(super) async fn perform<T>(
         &self,
         target: Target,

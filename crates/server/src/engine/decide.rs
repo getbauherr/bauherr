@@ -5,7 +5,7 @@ use bauherr_core::decisions::{
 use bauherr_core::events::{Actor, AppEvent, CloseReason, Stage};
 use bauherr_core::fold::fold;
 use bauherr_core::lifecycle::{fold_options, next};
-use bauherr_core::limits::{NOTE_MAX, js_trim, utf16_len};
+use bauherr_core::limits::{NOTE_MAX, js_trim, text_len};
 use bauherr_core::record::drop::{self, DROP_WRITES, dropped_by};
 use bauherr_core::record::guard::{PatchBy, RecordPatch};
 use bauherr_core::record::schema::{
@@ -15,8 +15,7 @@ use bauherr_core::stages::Effect;
 use bauherr_core::state::{FoldOptions, State};
 use sqlx::PgConnection;
 
-use super::{Engine, Result, append, lifecycle_config};
-use crate::db;
+use super::{Core, Result, append, lifecycle_config};
 use crate::relations::keep::create_kept;
 use crate::relations::parts::unfinished_parts;
 use crate::runs::leases::release_live;
@@ -60,7 +59,7 @@ fn owner_patch() -> PatchBy {
 
 fn note_of(entry: &DecisionEntry, decision: &Decision) -> Result<String, DecisionError> {
     let note = decision.note.as_deref().map(js_trim);
-    let fits = note.filter(|note| (1..=NOTE_MAX).contains(&utf16_len(note)));
+    let fits = note.filter(|note| (1..=NOTE_MAX).contains(&text_len(note)));
     if (entry.needs_note || decision.note.is_some()) && fits.is_none() {
         return invalid(format!(
             "The note of {} must have 1 to {NOTE_MAX} characters: fix it.",
@@ -236,7 +235,7 @@ async fn pass_if_settled(conn: &mut PgConnection, record_id: i64, person: &Perso
     append(conn, record_id, passed, Actor::Owner, Some(&person.id)).await
 }
 
-impl Engine {
+impl Core {
     async fn decide_locked(
         &self,
         conn: &mut PgConnection,
@@ -324,11 +323,14 @@ impl Engine {
         })
     }
 
-    /// Takes the owner's decision on the card the Ticket shows, then advances it and tells the forge what
-    /// follows. A decision on another card than the one shown is refused as stale.
-    pub async fn decide(&self, record_id: i64, person: &Person, decision: &Decision) -> Result<()> {
-        let followup =
-            db::with_record_lock(&self.pool, record_id, async |conn: &mut PgConnection| {
+    pub(super) async fn decide(
+        &self,
+        record_id: i64,
+        person: &Person,
+        decision: &Decision,
+    ) -> Result<()> {
+        let followup = self
+            .locked(record_id, async |conn: &mut PgConnection| {
                 self.decide_locked(conn, record_id, person, decision).await
             })
             .await?;

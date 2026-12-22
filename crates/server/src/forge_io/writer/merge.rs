@@ -69,8 +69,6 @@ fn is_transient(kind: ForgeKind, error: &ForgeError) -> bool {
         }
 }
 
-/// Reads the pull request again after GitHub answered a merge with a server error or "merge already in
-/// progress": the merge may have gone through, or may still run.
 pub(super) async fn settle_merge(
     forge: &dyn Forge,
     kind: ForgeKind,

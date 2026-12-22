@@ -9,7 +9,7 @@ use bauherr_core::record::schema::CriterionStatus;
 use bauherr_core::state::State;
 use sqlx::{FromRow, PgConnection};
 
-use super::{Engine, Result, append};
+use super::{Core, Result, append};
 use crate::attachments::pairs::load_shots;
 use crate::relations::parts::unfinished_parts;
 use crate::store::records::StoredRecord;
@@ -26,7 +26,7 @@ fn count(n: usize) -> i64 {
     i64::try_from(n).unwrap_or(i64::MAX)
 }
 
-impl Engine {
+impl Core {
     async fn needs_owner(&self, conn: &mut PgConnection, stored: &StoredRecord) -> Result<bool> {
         let source = &stored.record.source;
         let labelled: Option<i32> = sqlx::query_scalar(
@@ -42,8 +42,6 @@ impl Engine {
         Ok(labelled.is_some())
     }
 
-    /// How many before and after pictures a visible change still lacks; a visible change without a mockup
-    /// lacks one.
     async fn open_pictures(
         &self,
         conn: &mut PgConnection,
@@ -62,8 +60,6 @@ impl Engine {
         Ok(pair_problems(&pairs, head_sha).len())
     }
 
-    /// The facts of an acceptance without the owner, or `None` when the owner decides: the Product does not
-    /// accept by itself, or a fact speaks against it.
     async fn auto_accept_for(
         &self,
         conn: &mut PgConnection,
@@ -111,7 +107,6 @@ impl Engine {
         Ok(auto_accepted_of(&facts))
     }
 
-    /// What happens to a Result that is ready. An acceptance without the owner is logged here.
     pub(super) async fn gate_result(
         &self,
         stored: &StoredRecord,

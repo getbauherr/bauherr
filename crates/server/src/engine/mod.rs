@@ -5,6 +5,7 @@ mod advance;
 mod archive;
 mod ask;
 mod auto_accept;
+mod calls;
 mod check;
 mod config;
 mod decide;
@@ -28,8 +29,10 @@ use bauherr_core::state::Checks;
 use chrono::{DateTime, Utc};
 use sqlx::pool::PoolConnection;
 use sqlx::{PgConnection, PgExecutor, PgPool, Postgres};
+use tokio::sync::Semaphore;
 
 pub use self::ask::{AgentQuestion, PARKED_OPTIONS};
+pub use self::calls::Engine;
 pub use self::config::lifecycle_config;
 pub use self::decide::{Decision, drop_criteria};
 pub use self::effects::mirror_item;
@@ -38,8 +41,9 @@ pub use self::stop::STOP_TEXT;
 pub use self::submit::SubmitResult;
 pub use self::texts::CoreTexts;
 use crate::clock::Clock;
+use crate::db;
 use crate::forge_io::writer::ForgeWriter;
-use crate::state::{AppState, Merge};
+use crate::state::Merge;
 use crate::store::StoreError;
 use crate::store::events::{NewEvent, append_event};
 use crate::store::records::StoredRecord;
@@ -62,6 +66,9 @@ pub enum EngineError {
     /// `RecordClosed` or `ModuleMissing`.
     #[error(transparent)]
     Run(#[from] RunError),
+    /// The task of a call ended before it answered.
+    #[error("{0}")]
+    Interrupted(String),
     #[error(transparent)]
     Store(#[from] StoreError),
     #[error(transparent)]
@@ -127,34 +134,30 @@ pub struct Unwired;
 
 impl Outside for Unwired {}
 
-/// The one writer of lifecycle events. Cheap to clone.
-#[derive(Clone)]
-pub struct Engine {
+struct Core {
     pool: PgPool,
     clock: Arc<dyn Clock>,
     merge: Arc<dyn Merge>,
     forge: Option<ForgeWriter>,
     outside: Arc<dyn Outside>,
+    slots: Semaphore,
 }
 
-impl Engine {
-    /// The engine over the pool, clock and merge of `state`. Without `forge` nothing is written to a forge.
-    pub fn new(state: &AppState, forge: Option<ForgeWriter>, outside: Arc<dyn Outside>) -> Self {
-        Self {
-            pool: state.pool.clone(),
-            clock: state.clock.clone(),
-            merge: state.merge.clone(),
-            forge,
-            outside,
-        }
-    }
-
+impl Core {
     fn now(&self) -> DateTime<Utc> {
         self.clock.now()
     }
 
     async fn conn(&self) -> sqlx::Result<PoolConnection<Postgres>> {
         self.pool.acquire().await
+    }
+
+    async fn locked<T, F>(&self, record_id: i64, work: F) -> Result<T>
+    where
+        F: AsyncFnOnce(&mut PgConnection) -> Result<T>,
+    {
+        let _slot = self.slots.acquire().await.ok();
+        db::with_record_lock(&self.pool, record_id, work).await
     }
 }
 

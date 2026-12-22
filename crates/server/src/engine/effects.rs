@@ -6,7 +6,7 @@ use bauherr_core::state::State;
 use bauherr_core::text::status::{StatusInput, render_status};
 use sqlx::PgExecutor;
 
-use super::{Engine, Result, append, lifecycle_config};
+use super::{Core, Result, append, lifecycle_config};
 use crate::api::iso;
 use crate::forge_io::limits::{hold_for_record_error, hold_of_record};
 use crate::forge_io::writer::{ForgeWriter, Target, WriteError};
@@ -92,7 +92,6 @@ const fn changes_state(kind: WriteKind) -> bool {
     matches!(kind, WriteKind::Close | WriteKind::Reopen)
 }
 
-/// Whether the newest deferral of the kind's group is this kind and no write of the kind was done since.
 fn already_deferred(events: &[StoredEvent], kind: WriteKind) -> bool {
     let same_group =
         |other: WriteKind| other == kind || (changes_state(kind) && changes_state(other));
@@ -129,7 +128,7 @@ fn is_quiet(event: &AppEvent) -> bool {
     )
 }
 
-impl Engine {
+impl Core {
     async fn log(&self, record_id: i64, event: AppEvent) -> Result<()> {
         append(&self.pool, record_id, event, Actor::Factory, None).await
     }
@@ -182,8 +181,6 @@ impl Engine {
             .await
     }
 
-    /// A refused write of an observing Product is kept as a draft, except the status comment and a reopen;
-    /// every other refusal is noted as failed.
     async fn record_refusal(
         &self,
         stored: &StoredRecord,
@@ -237,10 +234,7 @@ impl Engine {
         Ok(())
     }
 
-    /// Writes the effects to the forge, one after the other. A write that cannot go out now is kept as a
-    /// deferred event for `send_deferred` or `send_held`; a forge failure never fails the caller. Without a
-    /// forge writer, and for a Ticket whose issue is not mirrored, nothing happens.
-    pub async fn run_effects(&self, record_id: i64, effects: &[Effect]) -> Result<()> {
+    pub(super) async fn run_effects(&self, record_id: i64, effects: &[Effect]) -> Result<()> {
         let Some(writer) = &self.forge else {
             return Ok(());
         };

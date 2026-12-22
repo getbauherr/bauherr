@@ -18,8 +18,6 @@ enum Attempt {
 }
 
 impl Ctx<'_> {
-    /// Brings the pull request's branch up to date with its base. `true` when that changed the Ticket, so
-    /// the step starts over. `moved` also takes a head that differs from the patch's as a change.
     pub(super) async fn bring_up(&self, retarget: bool, moved: bool) -> Result<bool> {
         let engine = self.engine;
         let (Some(writer), Some(patch), false) =

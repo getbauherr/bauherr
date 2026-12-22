@@ -21,7 +21,7 @@ use sqlx::PgPool;
 pub use self::branch::BranchUpdate;
 pub use self::error::WriteError;
 pub use self::merge::is_fixable_refusal;
-pub use self::product::{NewIssue, SeriesIssue, SeriesRelation};
+pub use self::product::NewIssue;
 pub use self::stack::{StackBase, stack_base_of, stacked_on_record};
 pub use self::store::{ProductTarget, Target};
 use crate::clock::Clock;
@@ -71,8 +71,7 @@ pub struct ForgeWriter {
     mirror: Arc<dyn MirrorStore>,
 }
 
-/// The writer over the forge Connections `forges` reaches.
-pub fn writer_for(
+pub(crate) fn writer_for(
     pool: PgPool,
     forges: Arc<dyn Forges>,
     clock: Arc<dyn Clock>,
@@ -84,4 +83,15 @@ pub fn writer_for(
         clock,
         mirror,
     }
+}
+
+/// The writer for tests outside the crate. The server builds its own, inside the crate.
+#[cfg(feature = "fake-forge")]
+pub fn test_writer(state: &crate::state::AppState, mirror: Arc<dyn MirrorStore>) -> ForgeWriter {
+    writer_for(
+        state.pool.clone(),
+        state.forges.clone(),
+        state.clock.clone(),
+        mirror,
+    )
 }

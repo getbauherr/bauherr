@@ -7,8 +7,7 @@ use bauherr_core::state::State;
 use sqlx::PgConnection;
 
 use super::effects::{PR, mirror_item};
-use super::{Engine, EngineError, Result, append, lifecycle_config};
-use crate::db;
+use super::{Core, EngineError, Result, append, lifecycle_config};
 use crate::store::events::read_events;
 use crate::store::records::{StoredRecord, read_record};
 
@@ -25,7 +24,7 @@ fn invalid<T>(message: String) -> Result<T> {
     Err(DecisionError::InvalidDecision(message).into())
 }
 
-impl Engine {
+impl Core {
     async fn state_of(&self, db: &mut PgConnection, record_id: i64) -> Result<State> {
         let config = lifecycle_config(&mut *db, record_id).await?;
         let events = read_events(db, record_id).await?;
@@ -68,7 +67,7 @@ impl Engine {
         event: AppEvent,
         allowed: fn(&State) -> bool,
     ) -> Result<()> {
-        db::with_record_lock(&self.pool, record_id, async |conn: &mut PgConnection| {
+        self.locked(record_id, async |conn: &mut PgConnection| {
             if allowed(&self.state_of(&mut *conn, record_id).await?) {
                 append(conn, record_id, event, Actor::Owner, Some(&person.id)).await?;
             }
@@ -105,20 +104,27 @@ impl Engine {
             .await
     }
 
-    /// The owner puts an open Ticket before Ship away; the issue closes as not planned.
-    pub async fn archive(&self, record_id: i64, person: &Person, note: Option<&str>) -> Result<()> {
+    pub(super) async fn archive(
+        &self,
+        record_id: i64,
+        person: &Person,
+        note: Option<&str>,
+    ) -> Result<()> {
         self.drop_with(Closed::Archived, record_id, person, note)
             .await
     }
 
-    /// The owner throws an open Ticket before Ship away; the issue closes as not planned.
-    pub async fn discard(&self, record_id: i64, person: &Person, note: Option<&str>) -> Result<()> {
+    pub(super) async fn discard(
+        &self,
+        record_id: i64,
+        person: &Person,
+        note: Option<&str>,
+    ) -> Result<()> {
         self.drop_with(Closed::Discarded, record_id, person, note)
             .await
     }
 
-    /// The owner takes an archived or forge-closed Ticket up again; the issue reopens first.
-    pub async fn restore(&self, record_id: i64, person: &Person) -> Result<()> {
+    pub(super) async fn restore(&self, record_id: i64, person: &Person) -> Result<()> {
         let (stored, state) = self.deciding(record_id, person).await?;
         if !restorable(&state) {
             return invalid(NOT_RESTORABLE.to_owned());

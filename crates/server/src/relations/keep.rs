@@ -16,6 +16,7 @@ fn is_refusal(error: &WriteError) -> bool {
             | WriteError::ProductObserving(_)
             | WriteError::TargetNotFound(_)
             | WriteError::WrongItemKind(_)
+            | WriteError::Held(_)
     )
 }
 
@@ -42,8 +43,9 @@ async fn record_refusal(
     Ok(())
 }
 
-/// Writes the relations an approved Brief kept, to the forge and the store. A relation the rules or the
-/// Product refuse leaves a `forge.write.failed` event on the record; the others are still written.
+/// Writes the relations an approved Brief kept, to the forge and the store. A relation the rules, the
+/// Product or a Connection on hold refuse leaves a `forge.write.failed` event on the record; the others are
+/// still written.
 pub async fn create_kept(
     writer: &ForgeWriter,
     pool: &PgPool,

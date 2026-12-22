@@ -2,7 +2,7 @@
 //! forge, and what the edges say about blockers and parts.
 
 pub mod blockers;
-pub mod forge_link;
+pub(crate) mod forge_link;
 pub mod keep;
 pub mod parts;
 pub mod proposal;

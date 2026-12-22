@@ -2,10 +2,9 @@ use bauherr_core::events::WriteKind;
 use bauherr_core::relations::{
     Edge, RELATION_TYPES, RelationRefused, RelationType, TicketIs, normalised, type_of,
 };
-use bauherr_forge::Forge;
 
 use super::session::ISSUE;
-use super::store::{ProductRow, forge_kind};
+use super::store::forge_kind;
 use super::{ForgeWriter, Result, Target, WriteError};
 use crate::relations::forge_link::{Change, Link, sync_forge_link};
 use crate::relations::relate::check_new_relation;
@@ -19,7 +18,6 @@ struct Ends {
 }
 
 impl Ends {
-    /// The link on the forge, with the issue that holds it first; `None` for a type kept in the factory only.
     fn link(&self) -> Option<(&ItemFacts, Link)> {
         let forge = self.relation.forge?;
         let (mine, other) = match forge.ticket_is {
@@ -112,23 +110,5 @@ impl ForgeWriter {
 
     pub async fn remove_relation(&self, record_id: i64, edge: Edge) -> Result<()> {
         self.change_relation(record_id, edge, Change::Remove).await
-    }
-
-    /// Relates two issues the factory just filed: no record, so no event.
-    pub(super) async fn link_series(
-        &self,
-        row: &ProductRow,
-        forge: &dyn Forge,
-        input: Edge,
-    ) -> Result<()> {
-        let ends = self.relation_ends(input).await?;
-        self.check_new(&ends).await?;
-        if let Some((_, link)) = ends.link() {
-            let kind = forge_kind(&row.connection_kind);
-            let linked =
-                sync_forge_link(forge, kind, &row.repo, ends.relation, link, Change::Add).await;
-            self.noted(row.connection, linked).await?;
-        }
-        self.save(&ends, Change::Add).await
     }
 }

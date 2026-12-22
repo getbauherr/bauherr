@@ -1,30 +1,19 @@
+#![cfg(feature = "fake-forge")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
 mod writer_support;
 
-use bauherr_core::relations::{ForgeField, RELATION_TYPES, type_of};
-use bauherr_forge::fake::{Failure, FakeForge, FakeOptions, Op};
-use bauherr_forge::{ForgeKind, ForgeRead, ForgeWrite};
-use bauherr_server::relations::forge_link::{Change, Link, sync_forge_link};
+use bauherr_core::relations::Edge;
+use bauherr_forge::ForgeRead;
+use bauherr_forge::fake::{Failure, Op};
 use common::REPO;
-use writer_support::{failing, github};
-
-async fn three_issues() -> FakeForge {
-    let forge = FakeForge::new(FakeOptions::default());
-    for title in ["one", "two", "three"] {
-        let new = bauherr_forge::NewIssue {
-            title: title.to_owned(),
-            ..Default::default()
-        };
-        forge.create_issue(REPO, new).await.unwrap();
-    }
-    forge
-}
+use sqlx::PgPool;
+use writer_support::{Bench, failing, github};
 
 struct LinkCase {
     name: &'static str,
-    kind: ForgeKind,
+    gitlab: bool,
     status: u16,
     times: Option<u32>,
     after_effect: bool,
@@ -34,11 +23,13 @@ struct LinkCase {
     linked: bool,
 }
 
-#[tokio::test]
-async fn a_link_write_github_answers_with_a_server_error_is_read_again_and_tried_once_more() {
+#[sqlx::test]
+async fn a_link_write_github_answers_with_a_server_error_is_read_again_and_tried_once_more(
+    pool: PgPool,
+) {
     let base = LinkCase {
         name: "",
-        kind: ForgeKind::Github,
+        gitlab: false,
         status: 500,
         times: Some(1),
         after_effect: false,
@@ -76,22 +67,30 @@ async fn a_link_write_github_answers_with_a_server_error_is_read_again_and_tried
         },
         LinkCase {
             name: "another forge is not read again",
-            kind: ForgeKind::Gitlab,
+            gitlab: true,
             error: Some("GitHub POST /repos/acme/app/x -> 500: cycle"),
             writes: 1,
             linked: false,
             ..base
         },
     ];
-    let blocks = type_of("blocks", &RELATION_TYPES).unwrap();
-    let link = Link {
-        field: ForgeField::BlockedBy,
-        mine: 3,
-        other: 2,
-    };
-    for case in cases {
-        let forge = three_issues().await;
+    let bench = Bench::new(pool).await;
+    bench.issues(&["ticket"; 10]).await;
+    bench.sync().await;
+    let record = bench.record(1).await.id;
+    let forge = &bench.app.forge;
+    let mut stored = 0;
+    for (case, blocker) in cases.iter().zip([1, 3, 5, 7, 9]) {
+        let blocked = blocker + 1;
+        if case.gitlab {
+            sqlx::query("UPDATE connections SET kind = 'gitlab' WHERE id = $1")
+                .bind(bench.world.connection)
+                .execute(&bench.app.pool)
+                .await
+                .unwrap();
+        }
         forge.fail(Failure {
+            number: Some(blocked),
             after_effect: case.after_effect,
             ..failing(
                 Op::AddBlockedBy,
@@ -99,15 +98,25 @@ async fn a_link_write_github_answers_with_a_server_error_is_read_again_and_tried
                 case.times,
             )
         });
+        let edge = Edge {
+            from: bench.item(blocker).await,
+            to: bench.item(blocked).await,
+            kind: "blocks".to_owned(),
+        };
 
-        let done = sync_forge_link(&forge, case.kind, REPO, blocks, link, Change::Add).await;
+        let done = bench.writer.add_relation(record, edge).await;
 
         let error = done.err().map(|error| error.to_string());
         assert_eq!(error.as_deref(), case.error, "{}", case.name);
+        let key = Some(blocked.to_string());
         let calls = forge.calls();
-        let writes = calls.iter().filter(|call| call.op == Op::AddBlockedBy);
+        let writes = calls
+            .iter()
+            .filter(|call| call.op == Op::AddBlockedBy && call.key == key);
         assert_eq!(writes.count(), case.writes, "{}", case.name);
-        let linked = forge.get_issue(REPO, 3).await.unwrap().blocked_by == [2];
+        let linked = forge.get_issue(REPO, blocked).await.unwrap().blocked_by == [blocker];
         assert_eq!(linked, case.linked, "{}", case.name);
+        stored += usize::from(case.linked);
+        assert_eq!(bench.edges().await.len(), stored, "{}", case.name);
     }
 }

@@ -26,7 +26,6 @@ pub(super) struct ProductRow {
     pub repo: String,
     #[sqlx(rename = "connection_id")]
     pub connection: i64,
-    pub connection_kind: String,
     pub product_name: String,
     pub product_state: String,
 }
@@ -64,11 +63,9 @@ pub(super) async fn load_product_row(
     target: ProductTarget,
 ) -> Result<ProductRow> {
     let row: Option<ProductRow> = sqlx::query_as(
-        "SELECT s.id AS source_id, s.repo, s.connection_id, c.kind AS connection_kind,
-           p.name AS product_name, p.state AS product_state
-         FROM products p
-         JOIN ticket_sources s ON s.product_id = p.id
-         JOIN connections c ON c.id = s.connection_id
+        "SELECT s.id AS source_id, s.repo, s.connection_id, p.name AS product_name,
+           p.state AS product_state
+         FROM products p JOIN ticket_sources s ON s.product_id = p.id
          WHERE p.id = $1 AND p.workspace_id = $2
          ORDER BY s.id LIMIT 1",
     )
@@ -119,7 +116,6 @@ fn like_escaped(text: &str) -> String {
     escaped
 }
 
-/// The newest mirrored issue of the source whose body ends with `reference`.
 pub(super) async fn find_issue_by_reference(
     db: impl PgExecutor<'_>,
     source: i64,
@@ -150,7 +146,6 @@ pub(super) async fn save_labels(
     Ok(())
 }
 
-/// `state` is `closed` or `merged`.
 pub(super) async fn save_closed(
     db: impl PgExecutor<'_>,
     item: i64,

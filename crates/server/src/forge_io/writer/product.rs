@@ -1,11 +1,8 @@
-use bauherr_core::record::schema::RelationKind;
-use bauherr_core::relations::edge_of;
 use bauherr_core::text::disclosure::disclosed;
 use bauherr_forge::{DeployStart, Issue, NewRelease, Release};
 
 use super::store::find_issue_by_reference;
 use super::{ForgeWriter, Place, ProductTarget, Result, WriteError};
-use crate::relations::store::items_by_number;
 
 /// An issue the factory files. `reference` names what it is filed for: a second write with the same
 /// reference finds the first issue instead of opening another.
@@ -14,19 +11,6 @@ pub struct NewIssue {
     pub title: String,
     pub body: String,
     pub reference: String,
-}
-
-/// A relation of one issue of a series to another, named by its place in the series.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SeriesRelation {
-    pub kind: RelationKind,
-    pub with: usize,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SeriesIssue {
-    pub issue: NewIssue,
-    pub relations: Vec<SeriesRelation>,
 }
 
 impl ForgeWriter {
@@ -74,35 +58,6 @@ impl ForgeWriter {
         self.noted(row.connection, answer.map_err(WriteError::from))
             .await?;
         Ok(())
-    }
-
-    /// Files the issues in order, then relates them to each other on the forge and in the store.
-    pub async fn open_issues(
-        &self,
-        target: ProductTarget,
-        inputs: &[SeriesIssue],
-    ) -> Result<Vec<Issue>> {
-        let mut issues = Vec::with_capacity(inputs.len());
-        for input in inputs {
-            issues.push(self.open_issue(target, &input.issue).await?);
-        }
-        let (row, forge) = self.open_product(target).await?;
-        let numbers: Vec<i64> = issues.iter().map(|issue| issue.number).collect();
-        let ids = items_by_number(&self.pool, target.workspace, &row.repo, &numbers).await?;
-        let item_at = |index: usize| numbers.get(index).and_then(|number| ids.get(number));
-        for (index, input) in inputs.iter().enumerate() {
-            for relation in &input.relations {
-                let (Some(own), Some(other)) = (item_at(index), item_at(relation.with)) else {
-                    return Err(WriteError::TargetNotFound(format!(
-                        "Series tickets {index} and {} must both be mirrored.",
-                        relation.with
-                    )));
-                };
-                let edge = edge_of(relation.kind, *own, *other);
-                self.link_series(&row, forge.as_ref(), edge).await?;
-            }
-        }
-        Ok(issues)
     }
 
     /// Creates the tag and a draft release in the Product's repository.

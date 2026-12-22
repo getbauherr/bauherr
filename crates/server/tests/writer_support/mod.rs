@@ -11,7 +11,7 @@ use bauherr_forge::{
     PullState,
 };
 use bauherr_server::forge_io::writer::{
-    ForgeWriter, MirrorStore, Place, ProductTarget, Target, writer_for,
+    ForgeWriter, MirrorStore, Place, ProductTarget, Target, test_writer,
 };
 use bauherr_server::relations::sync::sync_relations;
 use bauherr_server::store::events::read_events;
@@ -200,12 +200,7 @@ impl Bench {
         let app = TestApp::new(pool);
         let world = World::seed(&app.pool, "alpha").await;
         let mirror = Arc::new(TestMirror(app.pool.clone()));
-        let writer = writer_for(
-            app.pool.clone(),
-            app.state.forges.clone(),
-            app.clock.clone(),
-            mirror.clone(),
-        );
+        let writer = test_writer(&app.state, mirror.clone());
         Self {
             app,
             world,

@@ -5,8 +5,7 @@ use bauherr_core::lifecycle::{can_go_back, fold_options};
 use bauherr_core::state::State;
 use sqlx::PgConnection;
 
-use super::{Engine, EngineError, Result, append, lifecycle_config};
-use crate::db;
+use super::{Core, EngineError, Result, append, lifecycle_config};
 use crate::runs::leases::release;
 use crate::store::events::read_events;
 use crate::store::records::read_record;
@@ -51,22 +50,18 @@ fn assert_stage(suggestion: &Suggestion, state: &State) -> Result<()> {
     ))
 }
 
-impl Engine {
+impl Core {
     async fn raise(&self, run_id: i64, token: &str, asked: AppEvent) -> Result<()> {
         let run = read_run(&self.pool, run_id).await?;
-        db::with_record_lock(
-            &self.pool,
-            run.record_id,
-            async |conn: &mut PgConnection| {
-                release(&mut *conn, run_id, token, self.now()).await?;
-                append(&mut *conn, run.record_id, asked, Actor::Agent, None).await?;
-                let released = AppEvent::RunReleased {
-                    stage: run.stage,
-                    run_id: run.id.to_string(),
-                };
-                append(conn, run.record_id, released, Actor::Factory, None).await
-            },
-        )
+        self.locked(run.record_id, async |conn: &mut PgConnection| {
+            release(&mut *conn, run_id, token, self.now()).await?;
+            append(&mut *conn, run.record_id, asked, Actor::Agent, None).await?;
+            let released = AppEvent::RunReleased {
+                stage: run.stage,
+                run_id: run.id.to_string(),
+            };
+            append(conn, run.record_id, released, Actor::Factory, None).await
+        })
         .await?;
         self.advance(run.record_id).await
     }
@@ -85,8 +80,12 @@ impl Engine {
         Ok(())
     }
 
-    /// The agent gives its run back and asks the owner; the Ticket shows the question as a card.
-    pub async fn ask_owner(&self, run_id: i64, token: &str, question: AgentQuestion) -> Result<()> {
+    pub(super) async fn ask_owner(
+        &self,
+        run_id: i64,
+        token: &str,
+        question: AgentQuestion,
+    ) -> Result<()> {
         if let Some(suggestion) = &question.suggestion {
             self.assert_suggestible(run_id, suggestion).await?;
         }
@@ -99,8 +98,7 @@ impl Engine {
         self.raise(run_id, token, asked).await
     }
 
-    /// The agent gives its run back because it lacks `need`; the owner resumes or discards.
-    pub async fn park_on_need(&self, run_id: i64, token: &str, need: &str) -> Result<()> {
+    pub(super) async fn park_on_need(&self, run_id: i64, token: &str, need: &str) -> Result<()> {
         let asked = AppEvent::QuestionAsked {
             reason: "parked".to_owned(),
             options: PARKED_OPTIONS.map(str::to_owned).to_vec(),

@@ -8,7 +8,7 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::{FromRow, PgExecutor};
 
-use super::{Engine, Result, lifecycle_config};
+use super::{Core, Result, lifecycle_config};
 use crate::store::StoreError;
 use crate::store::events::read_events;
 
@@ -66,8 +66,6 @@ fn pending(rows: Vec<PendingRow>) -> Result<Vec<Pending>> {
     Ok(found)
 }
 
-/// The deferred writes of the Product that were not sent yet, oldest first. Of the deferred closes and
-/// reopens of a record only the newest counts.
 async fn pending_of_product(db: impl PgExecutor<'_>, product: i64) -> Result<Vec<Pending>> {
     let rows = sqlx::query_as(pending_sql!("r.product_id = $1"))
         .bind(product)
@@ -76,8 +74,6 @@ async fn pending_of_product(db: impl PgExecutor<'_>, product: i64) -> Result<Vec
     pending(rows)
 }
 
-/// The writes that were deferred while a Connection was on hold, of every active Product none of whose
-/// Connections is on hold at `now`.
 async fn pending_held(db: impl PgExecutor<'_>, now: DateTime<Utc>) -> Result<Vec<Pending>> {
     let rows = sqlx::query_as(pending_sql!(
         "p.state = 'active' AND e.data->>'held' = 'true' AND NOT EXISTS (
@@ -103,7 +99,7 @@ fn effect_of(write: Deferred) -> Effect {
     }
 }
 
-impl Engine {
+impl Core {
     async fn send(&self, pending: Pending) -> Result<()> {
         let record_id = pending.record_id;
         if matches!(pending.write, Deferred::Close { .. })
@@ -122,10 +118,7 @@ impl Engine {
         Ok(state.brief == BriefState::Approved)
     }
 
-    /// Sends what a Product deferred while it only observed, once it is active: the kept questions, reviews
-    /// and closes, then a step for every live Ticket, then the status comment of every Ticket whose Brief
-    /// was approved.
-    pub async fn send_deferred(&self, product: i64) -> Result<()> {
+    pub(super) async fn send_deferred(&self, product: i64) -> Result<()> {
         for pending in pending_of_product(&self.pool, product).await? {
             self.send(pending).await?;
         }
@@ -147,8 +140,7 @@ impl Engine {
         Ok(())
     }
 
-    /// Sends the writes that waited for a Connection on hold, where no hold is in force any more.
-    pub async fn send_held(&self) -> Result<()> {
+    pub(super) async fn send_held(&self) -> Result<()> {
         for pending in pending_held(&self.pool, self.now()).await? {
             self.send(pending).await?;
         }

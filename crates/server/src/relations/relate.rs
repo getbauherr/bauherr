@@ -1,10 +1,10 @@
 use bauherr_core::relations::{
     Edge, Presence, RELATION_TYPES, RelationRefused, check_relation, normalised, type_of,
 };
-use sqlx::{PgConnection, PgExecutor};
+use sqlx::PgConnection;
 
 use super::RelationError;
-use super::store::{delete_edge, insert_edge, item_facts, load_edges};
+use super::store::{item_facts, load_edges};
 
 /// An edge the rules let in, as it is stored.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,23 +43,4 @@ pub async fn check_new_relation(
         edge,
         present: presence == Presence::Present,
     })
-}
-
-/// Checks the edge and stores it, in the factory only: the forge is not told.
-pub async fn add_relation(
-    conn: &mut PgConnection,
-    workspace: i64,
-    input: Edge,
-) -> Result<Edge, RelationError> {
-    let Checked { edge, .. } = check_new_relation(&mut *conn, workspace, input).await?;
-    insert_edge(conn, workspace, &edge).await?;
-    Ok(edge)
-}
-
-/// Removes the edge from the store, in the factory only.
-pub async fn remove_relation(db: impl PgExecutor<'_>, input: Edge) -> Result<Edge, RelationError> {
-    let relation = type_of(&input.kind, &RELATION_TYPES)?;
-    let edge = normalised(input, relation);
-    delete_edge(db, &edge).await?;
-    Ok(edge)
 }

@@ -7,6 +7,7 @@ use bauherr_core::events::AppEvent;
 use bauherr_core::lifecycle::Role;
 use bauherr_forge::{ForgeRead, ForgeWrite};
 use bauherr_server::engine::{Decision, Engine, EngineError, Outside, SubmitResult, Unwired};
+use bauherr_server::forge_io::writer::MirrorStore;
 use bauherr_server::runs::leases::{ClaimInput, Claimed, claim};
 use bauherr_server::state::Merge;
 use bauherr_server::store::events::{NewEvent, append_event};
@@ -95,8 +96,9 @@ impl Rig {
         if let Some(merge) = merge {
             state.merge = merge;
         }
-        let writer = (wiring != Wiring::Bare).then(|| bench.writer.clone());
-        let engine = Engine::new(&state, writer, outside);
+        let mirror =
+            (wiring != Wiring::Bare).then(|| -> Arc<dyn MirrorStore> { bench.mirror.clone() });
+        let engine = Engine::new(&state, mirror, outside);
         Self { bench, engine }
     }
 

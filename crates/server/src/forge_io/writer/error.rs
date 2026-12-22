@@ -52,7 +52,6 @@ impl From<RelationError> for WriteError {
     }
 }
 
-/// The reason a failed write leaves in its event: the sentence, cut to 1000 characters.
 pub(super) fn error_text(error: &WriteError) -> String {
     error.to_string().chars().take(REASON_CHARS).collect()
 }

@@ -1,9 +1,10 @@
+#![cfg(feature = "fake-forge")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
 mod writer_support;
 
-use bauherr_core::events::{Actor, AppEvent, Closed, WriteKind};
+use bauherr_core::events::{Actor, AppEvent, Closed, Target, WriteKind};
 use bauherr_core::lifecycle::{Blocker, BlockerState};
 use bauherr_core::record::schema::{ProposedRelation, RelationKind};
 use bauherr_core::relations::Edge;
@@ -16,7 +17,8 @@ use bauherr_server::relations::parts::{parts_of, unfinished_parts, waiting_epics
 use bauherr_server::relations::proposal::refused_relations;
 use bauherr_server::store::events::{NewEvent, append_event};
 use bauherr_server::store::records::StoredRecord;
-use common::REPO;
+use chrono::TimeDelta;
+use common::{REPO, at};
 use sqlx::PgPool;
 use writer_support::{Bench, failing, github};
 
@@ -173,6 +175,36 @@ async fn a_kept_relation_that_is_refused_leaves_an_event_and_the_others_are_stil
     let issue = g.bench.app.forge.get_issue(REPO, 3).await.unwrap();
     assert_eq!(issue.blocked_by, [2]);
     assert_eq!(g.bench.edges().await.len(), 2);
+}
+
+#[sqlx::test]
+async fn a_kept_relation_leaves_an_event_while_the_connection_is_on_hold(pool: PgPool) {
+    let g = graph(pool).await;
+    let until = at(common::NOW) + TimeDelta::minutes(10);
+    sqlx::query("UPDATE connections SET forge_limits = $2 WHERE id = $1")
+        .bind(g.bench.world.connection)
+        .bind(serde_json::json!({ "pausedUntil": until, "pauseReason": "rate-limit" }))
+        .execute(&g.bench.app.pool)
+        .await
+        .unwrap();
+    let calls = g.bench.app.forge.calls().len();
+    let kept = [proposed(RelationKind::BlockedBy, 1)];
+
+    create_kept(&g.bench.writer, &g.bench.app.pool, g.record.id, &kept)
+        .await
+        .unwrap();
+
+    let failed = AppEvent::ForgeWriteFailed {
+        kind: WriteKind::RelationAdd,
+        target: Target {
+            repo: REPO.to_owned(),
+            number: 3,
+        },
+        reason: "GitHub limit reached, resumes at 10:10 UTC".to_owned(),
+    };
+    assert_eq!(g.bench.events(g.record.id).await, [failed]);
+    assert_eq!(g.bench.app.forge.calls().len(), calls);
+    assert_eq!(g.bench.edges().await, []);
 }
 
 #[sqlx::test]
