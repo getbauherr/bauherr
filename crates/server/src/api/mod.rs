@@ -2,6 +2,7 @@ pub mod auth;
 pub mod csrf;
 pub mod extract;
 pub mod health;
+pub mod refs;
 
 use std::path::Path;
 
@@ -44,7 +45,7 @@ fn api(state: &AppState) -> Router<AppState> {
 
 /// Routes that authenticate by the session cookie. Every unsafe method on them passes `csrf::guard`.
 fn session_routes() -> Router<AppState> {
-    Router::new().merge(auth::routes())
+    Router::new().merge(auth::routes()).merge(refs::routes())
 }
 
 /// Routes that authenticate by token, signature or bearer key, or not at all.
