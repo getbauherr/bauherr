@@ -8,31 +8,28 @@ use axum::http::header::SET_COOKIE;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
-use bauherr_core::events::Stage;
 use chrono::{DateTime, NaiveDateTime, Utc};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::extract::{Bauherr, ProductOwner, Role, WORKSPACE_COOKIE, WorkspaceRef};
 use crate::auth::cookies::{self, SetCookie};
 use crate::config::Config;
 use crate::error::Result;
 use crate::state::AppState;
+use crate::views::holds::{Hold, StageQueued, no_agent_connected};
+use crate::views::owner::waiting_on_owner;
 
 const WORKSPACE_COOKIE_MAX_AGE_S: i64 = 31_536_000;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct StageQueue {
-    pub stage: Stage,
-    pub queued: i64,
-}
-
 /// Queued work of a role no agent session is connected for.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename = "no-agent-connected", rename_all = "camelCase")]
+#[ts(export, rename = "NoAgentHold")]
 pub struct NoAgentHold {
     pub role: String,
     pub queued: i64,
-    pub by_stage: Vec<StageQueue>,
+    pub by_stage: Vec<StageQueued>,
 }
 
 /// What the sidebar counts in a Workspace.
@@ -49,17 +46,40 @@ pub trait SidebarSource: Send + Sync {
     async fn sidebar(&self, state: &AppState, workspace_id: i64) -> Result<Sidebar>;
 }
 
-/// Counts nothing: stands in until the views can count.
-pub struct EmptySidebar;
+/// Counts with the views of the board: the Tickets that wait on the owner, the queued runs no session takes.
+pub struct ViewsSidebar;
 
 #[async_trait]
-impl SidebarSource for EmptySidebar {
-    async fn sidebar(&self, _state: &AppState, _workspace_id: i64) -> Result<Sidebar> {
-        Ok(Sidebar::default())
+impl SidebarSource for ViewsSidebar {
+    async fn sidebar(&self, state: &AppState, workspace_id: i64) -> Result<Sidebar> {
+        let now = state.clock.now();
+        let mut conn = state.pool.acquire().await?;
+        let waiting_on_you = waiting_on_owner(&mut *conn, workspace_id, now).await?;
+        let holds = no_agent_connected(&mut conn, workspace_id, now)
+            .await?
+            .into_iter()
+            .filter_map(|hold| match hold {
+                Hold::NoAgentConnected {
+                    role,
+                    queued,
+                    by_stage,
+                } => Some(NoAgentHold {
+                    role,
+                    queued,
+                    by_stage,
+                }),
+                _ => None,
+            })
+            .collect();
+        Ok(Sidebar {
+            waiting_on_you,
+            holds,
+        })
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, rename = "WorkspaceRef")]
 struct WorkspaceItem {
     id: i64,
     slug: String,
@@ -76,11 +96,13 @@ impl From<WorkspaceRef> for WorkspaceItem {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 struct Me {
     id: i64,
     email: String,
+    #[ts(type = "\"admin\" | \"bauherr\" | \"product-owner\"")]
     role: Role,
     admin: bool,
     product_owner: bool,
@@ -255,8 +277,8 @@ mod tests {
         let hold = NoAgentHold {
             role: "builder".to_owned(),
             queued: 3,
-            by_stage: vec![StageQueue {
-                stage: Stage::Build,
+            by_stage: vec![StageQueued {
+                stage: bauherr_core::events::Stage::Build,
                 queued: 3,
             }],
         };
