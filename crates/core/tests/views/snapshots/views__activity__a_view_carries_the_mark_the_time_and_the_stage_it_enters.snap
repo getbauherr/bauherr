@@ -1,0 +1,17 @@
+---
+source: crates/core/tests/views/activity.rs
+expression: "serde_json::to_string_pretty(&views).unwrap()"
+---
+[
+  {
+    "id": 3,
+    "type": "brief.approved",
+    "actor": "owner",
+    "at": "2026-11-01T00:03:00.000Z",
+    "label": "The owner approved the Brief",
+    "kind": "owner",
+    "tone": "ok",
+    "state": "Approved",
+    "enters": "build"
+  }
+]
