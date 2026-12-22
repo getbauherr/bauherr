@@ -3,6 +3,7 @@ pub mod board;
 pub mod csrf;
 pub mod extract;
 pub mod files;
+pub mod forms;
 pub mod health;
 pub mod insights;
 pub mod refs;

@@ -1,5 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+mod api_settings_support;
 mod common;
 
 use axum::body::Body;
@@ -148,11 +149,22 @@ fn check(reply: &Reply, expected: u16, case: &str) {
 
 #[sqlx::test]
 async fn every_route_answers_each_actor_as_its_group_says(pool: PgPool) {
-    let app = TestApp::with_flags(pool, &["--trusted-proxy-hops", "0"]);
+    let app = TestApp::with_flags(
+        pool,
+        &["--trusted-proxy-hops", "0", "--prices-refresh", "0"],
+    );
     let actors = Actors::seed(&app).await;
     let router = app.router();
 
-    for (method, path, group) in ROWS {
+    let writes = api_settings_support::WRITES.map(|(path, admin_only)| {
+        let group = if admin_only {
+            Group::Admin
+        } else {
+            Group::Bauherr
+        };
+        ("POST", path, group)
+    });
+    for (method, path, group) in ROWS.into_iter().chain(writes) {
         let cookies = actors.cookies(&app).await;
         let visitor = ask(&router, method, path, None).await.status.as_u16();
         if matches!(group, Group::Public) {
