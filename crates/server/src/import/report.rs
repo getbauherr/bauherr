@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use sqlx::migrate::MigrateError;
 use sqlx::postgres::PgDatabaseError;
 
 use crate::secrets::SecretError;
@@ -65,6 +66,11 @@ pub struct Failure {
 pub enum ImportError {
     #[error("The target database is not empty: {} hold rows. Import into a fresh database.", .0.join(", "))]
     NotEmpty(Vec<String>),
+    /// The target holds tables but not the new schema, for example the old database itself.
+    #[error("The target database holds tables that are not the new schema: {}. Import into a fresh database.", some(.0))]
+    Foreign(Vec<String>),
+    #[error("the schema could not be brought up to date: {0}")]
+    Migrate(#[from] MigrateError),
     /// Nothing was written: the old data breaks a rule of the new schema or of the strict parsers.
     #[error("{}", refusal(.problems, .failures))]
     Refused {
@@ -80,6 +86,15 @@ pub enum ImportError {
     Database(#[from] sqlx::Error),
     #[error(transparent)]
     Secret(#[from] SecretError),
+}
+
+fn some(tables: &[String]) -> String {
+    let shown = tables.len().min(3);
+    let names = tables[..shown].join(", ");
+    match tables.len() - shown {
+        0 => names,
+        more => format!("{names} and {more} more"),
+    }
 }
 
 fn refusal(problems: &[String], failures: &[Failure]) -> String {

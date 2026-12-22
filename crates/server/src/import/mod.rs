@@ -20,6 +20,10 @@ use tables::{TABLES, Table};
 const SNAPSHOT: &str = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY";
 const COPY_BUFFER: usize = 1 << 20;
 
+const PRESENT: &str =
+    "SELECT tablename::text FROM pg_tables WHERE schemaname = current_schema() ORDER BY 1";
+const MIGRATIONS: &str = "_sqlx_migrations";
+
 const FILLED: &str = "SELECT 'workspaces' WHERE EXISTS (SELECT FROM workspaces)
     UNION ALL SELECT 'accounts' WHERE EXISTS (SELECT FROM accounts)
     UNION ALL SELECT 'memory_document_versions' WHERE EXISTS (SELECT FROM memory_document_versions)
@@ -28,16 +32,16 @@ const FILLED: &str = "SELECT 'workspaces' WHERE EXISTS (SELECT FROM workspaces)
 
 const FINDINGS: &str = concat!(include_str!("kept.sql"), include_str!("checks.sql"));
 
-const PLAIN_SECRETS: &str = concat!(
+const SECRETS: &str = concat!(
     include_str!("kept.sql"),
     "SELECT 'workspaces.gateway_key' AS field, id::bigint AS id, gateway_key AS value FROM workspaces
-       WHERE gateway_key <> '' AND gateway_key NOT LIKE 'enc:v1:%'
+       WHERE gateway_key <> ''
      UNION ALL SELECT 'connections.secret', id, secret FROM connections JOIN k_connections USING (id)
-       WHERE secret <> '' AND secret NOT LIKE 'enc:v1:%'
+       WHERE secret <> ''
      UNION ALL SELECT 'connections.webhook_secret', id, webhook_secret FROM connections JOIN k_connections USING (id)
-       WHERE webhook_secret <> '' AND webhook_secret NOT LIKE 'enc:v1:%'
+       WHERE webhook_secret <> ''
      UNION ALL SELECT 'products.incident_secret', id, incident_secret FROM products JOIN k_products USING (id)
-       WHERE incident_secret <> '' AND incident_secret NOT LIKE 'enc:v1:%'
+       WHERE incident_secret <> ''
      ORDER BY 1, 2"
 );
 
@@ -54,7 +58,7 @@ struct Finding {
 }
 
 #[derive(FromRow)]
-struct PlainSecret {
+struct StoredSecret {
     field: String,
     id: i64,
     value: String,
@@ -70,22 +74,30 @@ async fn next<S: Stream + Unpin>(stream: &mut S) -> Option<S::Item> {
     poll_fn(|context| Pin::new(&mut *stream).poll_next(context)).await
 }
 
-/// Copies every product table of the old Payload database behind `old` into the empty new schema behind `new`,
-/// in one transaction: either everything arrives or nothing. `old` is only read. A secret that the old
-/// database holds unencrypted is sealed with `encryption_key`.
+fn keys(encryption_key: &Secret) -> Keys {
+    Keys {
+        secret_key: Secret::new(""),
+        encryption_key: encryption_key.clone(),
+    }
+}
+
+/// Copies every product table of the old Payload database behind `old` into the new schema behind `new`, in one
+/// transaction: either everything arrives or nothing. `new` must be a database without tables, which gets the
+/// schema first, or hold the schema without rows; any other target is refused untouched. `old` is only read.
+/// A secret that the old database holds unencrypted is sealed with `encryption_key`.
 pub async fn run(
     old: &mut PgConnection,
     new: &PgPool,
     encryption_key: Option<&Secret>,
 ) -> Result<Report, ImportError> {
+    prepare(new).await?;
     let mut old = old.begin_with(SNAPSHOT).await?;
     let report = db::transaction(new, async |new: &mut PgConnection| {
-        let filled: Vec<String> = sqlx::query_scalar(FILLED).fetch_all(&mut *new).await?;
-        if !filled.is_empty() {
-            return Err(ImportError::NotEmpty(filled));
-        }
-        let plain: Vec<PlainSecret> = sqlx::query_as(PLAIN_SECRETS).fetch_all(&mut *old).await?;
-        let notes = check(&mut old, &plain, encryption_key).await?;
+        let secrets: Vec<StoredSecret> = sqlx::query_as(SECRETS).fetch_all(&mut *old).await?;
+        let (sealed, plain): (Vec<StoredSecret>, Vec<StoredSecret>) = secrets
+            .into_iter()
+            .partition(|secret| secrets::is_encrypted(&secret.value));
+        let notes = check(&mut old, &plain, &sealed, encryption_key).await?;
         let mut counts = Vec::with_capacity(TABLES.len());
         for table in &TABLES {
             counts.push(copy(&mut old, new, table).await?);
@@ -97,7 +109,7 @@ pub async fn run(
         for sequence in TABLES.iter().filter_map(|table| table.sequence) {
             sqlx::query(sequence).execute(&mut *new).await?;
         }
-        Ok(Report {
+        Ok::<_, ImportError>(Report {
             tables: counts,
             sealed: plain.len(),
             notes,
@@ -108,9 +120,24 @@ pub async fn run(
     Ok(report)
 }
 
+async fn prepare(new: &PgPool) -> Result<(), ImportError> {
+    let present: Vec<String> = sqlx::query_scalar(PRESENT).fetch_all(new).await?;
+    if present.iter().any(|table| table == MIGRATIONS) {
+        let filled: Vec<String> = sqlx::query_scalar(FILLED).fetch_all(new).await?;
+        if !filled.is_empty() {
+            return Err(ImportError::NotEmpty(filled));
+        }
+    } else if !present.is_empty() {
+        return Err(ImportError::Foreign(present));
+    }
+    db::migrate(new).await?;
+    Ok(())
+}
+
 async fn check(
     old: &mut PgConnection,
-    plain: &[PlainSecret],
+    plain: &[StoredSecret],
+    sealed: &[StoredSecret],
     encryption_key: Option<&Secret>,
 ) -> Result<Vec<String>, ImportError> {
     let findings: Vec<Finding> = sqlx::query_as(FINDINGS).fetch_all(&mut *old).await?;
@@ -122,13 +149,28 @@ async fn check(
         lines
     };
     let mut problems = lines(fatal);
-    if encryption_key.is_none() {
-        problems.extend(plain.iter().map(|secret| {
+    match encryption_key {
+        None => problems.extend(plain.iter().map(|secret| {
             format!(
-                "{} of row {} is stored unencrypted: set ENCRYPTION_KEY so that the import can seal it",
+                "{} of row {} is stored unencrypted: set ENCRYPTION_KEY or ENCRYPTION_KEY_FILE so that the \
+                 import can seal it",
                 secret.field, secret.id
             )
-        }));
+        })),
+        Some(key) if !plain.is_empty() && !sealed.is_empty() => {
+            let keys = keys(key);
+            if !sealed
+                .iter()
+                .any(|secret| secrets::decrypt(&keys, &secret.value).is_ok())
+            {
+                problems.push(format!(
+                    "ENCRYPTION_KEY opens none of the {} encrypted secrets of the old database: pass the key they \
+                     were sealed with, or the server cannot read the secrets this import seals",
+                    sealed.len()
+                ));
+            }
+        }
+        Some(_) => {}
     }
     let failures = validate::failures(old).await?;
     if problems.is_empty() && failures.is_empty() {
@@ -192,13 +234,10 @@ async fn link_knowledge(old: &mut PgConnection, new: &mut PgConnection) -> Resul
 
 async fn seal(
     new: &mut PgConnection,
-    plain: &[PlainSecret],
+    plain: &[StoredSecret],
     key: &Secret,
 ) -> Result<(), ImportError> {
-    let keys = Keys {
-        secret_key: Secret::new(""),
-        encryption_key: key.clone(),
-    };
+    let keys = keys(key);
     for secret in plain {
         let statement = match secret.field.as_str() {
             "workspaces.gateway_key" => "UPDATE workspaces SET gateway_key = $2 WHERE id = $1",

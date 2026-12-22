@@ -1,6 +1,6 @@
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use sqlx::{AssertSqlSafe, ConnectOptions, Connection, PgConnection, PgExecutor, PgPool};
 
@@ -23,7 +23,8 @@ pub async fn source(pool: &PgPool, database: &str) -> PgConnection {
         .unwrap()
 }
 
-/// A database made from the seeded `old` with the seed shortcuts repaired and `changes` applied.
+/// A database made from the seeded `old` with the seed shortcuts repaired and `changes` applied. Its name is its
+/// own, so that two checkouts can run the suite on one server, and it is dropped with the value.
 pub struct OldCopy<'a> {
     pool: &'a PgPool,
     name: String,
@@ -31,11 +32,14 @@ pub struct OldCopy<'a> {
 
 impl<'a> OldCopy<'a> {
     pub async fn make(pool: &'a PgPool, label: &str, changes: &'static str) -> Self {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
         let copy = Self {
             pool,
-            name: format!("import_old_{label}"),
+            name: format!("import_old_{label}_{}_{stamp}", std::process::id()),
         };
-        copy.drop_database().await;
         let create = format!("CREATE DATABASE {} TEMPLATE old", copy.name);
         for attempt in 0.. {
             match sqlx::query(AssertSqlSafe(create.clone()))
@@ -70,17 +74,26 @@ impl<'a> OldCopy<'a> {
         sqlx::raw_sql(changes).execute(&mut old).await.unwrap();
         old.close().await.unwrap();
     }
+}
 
-    async fn drop_database(&self) {
+impl Drop for OldCopy<'_> {
+    fn drop(&mut self) {
+        let server = self.pool.connect_options().as_ref().clone();
         let drop = format!("DROP DATABASE IF EXISTS {} WITH (FORCE)", self.name);
-        sqlx::query(AssertSqlSafe(drop))
-            .execute(self.pool)
-            .await
-            .unwrap();
-    }
-
-    pub async fn remove(self) {
-        self.drop_database().await;
+        let dropped = std::thread::spawn(move || {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap()
+                .block_on(async {
+                    let mut server = server.connect().await?;
+                    sqlx::query(AssertSqlSafe(drop)).execute(&mut server).await
+                })
+        })
+        .join();
+        if !std::thread::panicking() {
+            dropped.unwrap().unwrap();
+        }
     }
 }
 

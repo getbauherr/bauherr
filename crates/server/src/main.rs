@@ -1,7 +1,9 @@
+use std::path::PathBuf;
+
 use anyhow::{Context, bail};
 use bauherr_server::api::health;
 use bauherr_server::cli;
-use bauherr_server::config::{Config, DatabaseConfig, Secret};
+use bauherr_server::config::{self, Config, DatabaseConfig, Secret};
 use bauherr_server::db;
 use bauherr_server::import;
 use clap::{Parser, Subcommand};
@@ -30,6 +32,9 @@ enum Command {
         /// Seals secrets the old database holds unencrypted.
         #[arg(long, env = "ENCRYPTION_KEY", hide_env_values = true)]
         encryption_key: Option<Secret>,
+        /// A file that holds the encryption key; it wins over `--encryption-key`.
+        #[arg(long, env = "ENCRYPTION_KEY_FILE")]
+        encryption_key_file: Option<PathBuf>,
         #[command(flatten)]
         database: DatabaseConfig,
     },
@@ -105,18 +110,20 @@ async fn main() -> anyhow::Result<()> {
         Command::Import {
             from,
             encryption_key,
+            encryption_key_file,
             database,
         } => {
+            let key = config::read_secret(
+                "ENCRYPTION_KEY",
+                encryption_key.as_ref(),
+                encryption_key_file.as_deref(),
+            )?;
             let pool = db::connect(&database)
                 .await
                 .context("cannot connect to the database")?;
-            db::migrate(&pool)
-                .await
-                .context("the schema could not be brought up to date")?;
             let mut old = PgConnection::connect(from.expose())
                 .await
                 .context("cannot connect to the old database")?;
-            let key = encryption_key.filter(|key| !key.expose().is_empty());
             let report = import::run(&mut old, &pool, key.as_ref()).await?;
             println!("{report}");
             Ok(())

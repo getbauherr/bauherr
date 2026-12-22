@@ -399,7 +399,8 @@ impl Config {
     }
 }
 
-fn read_secret(
+/// The trimmed content of `file` when one is named, else `value`; nothing when that is empty.
+pub fn read_secret(
     name: &str,
     value: Option<&Secret>,
     file: Option<&Path>,

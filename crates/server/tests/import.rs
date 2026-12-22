@@ -145,6 +145,8 @@ async fn a_repaired_copy_arrives_whole(pool: PgPool) {
         ids(&mut new, "accounts").await,
         ids(&mut old, "bauherren").await
     );
+    let next_account = "SELECT (nextval(pg_get_serial_sequence('accounts', 'id')) - (SELECT max(id) FROM accounts))::text";
+    assert_eq!(text(&mut *new, next_account).await.as_deref(), Some("1"));
     assert_eq!(
         text(&mut *new, EVENT_DIGEST).await,
         text(&mut old, EVENT_DIGEST).await
@@ -270,13 +272,30 @@ async fn a_repaired_copy_arrives_whole(pool: PgPool) {
         rows(&mut *new, "events").await,
         rows(&mut old, "events").await
     );
-
-    drop((old, again));
-    copy.remove().await;
 }
 
-#[sqlx::test]
-async fn a_corrupted_event_stops_the_import_and_the_next_run_works(pool: PgPool) {
+#[sqlx::test(migrations = false)]
+async fn a_target_that_holds_other_tables_is_refused_untouched(pool: PgPool) {
+    sqlx::query("CREATE TABLE workspaces (id integer)")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let mut old = source(&pool, "old").await;
+
+    let refused = import::run(&mut old, &pool, None).await.unwrap_err();
+
+    assert_eq!(
+        refused.to_string(),
+        "The target database holds tables that are not the new schema: workspaces. Import into a fresh database."
+    );
+    let migrations = "SELECT to_regclass('_sqlx_migrations')::text";
+    assert_eq!(text(&pool, migrations).await, None);
+}
+
+#[sqlx::test(migrations = false)]
+async fn a_corrupted_event_stops_the_import_of_a_fresh_database_and_the_next_run_works(
+    pool: PgPool,
+) {
     let copy = OldCopy::make(
         &pool,
         "corrupted",
@@ -337,6 +356,4 @@ async fn a_corrupted_event_stops_the_import_and_the_next_run_works(pool: PgPool)
         .unwrap();
     assert_eq!((events.source, events.imported), (2393, 2393));
     assert_eq!(rows(&pool, "events").await, 2393);
-
-    copy.remove().await;
 }
