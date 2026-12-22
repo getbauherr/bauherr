@@ -1,3 +1,4 @@
+pub mod auth;
 pub mod csrf;
 pub mod extract;
 pub mod health;
@@ -23,6 +24,7 @@ pub fn router(state: AppState) -> Router {
     let dist = state.config.web_dist.clone();
     Router::new()
         .nest("/api", api(&state))
+        .nest("/auth/oidc", auth::oidc_routes())
         .nest_service("/assets", ServeDir::new(dist.join("assets")))
         .fallback_service(spa(&dist))
         .with_state(state)
@@ -42,7 +44,7 @@ fn api(state: &AppState) -> Router<AppState> {
 
 /// Routes that authenticate by the session cookie. Every unsafe method on them passes `csrf::guard`.
 fn session_routes() -> Router<AppState> {
-    Router::new()
+    Router::new().merge(auth::routes())
 }
 
 /// Routes that authenticate by token, signature or bearer key, or not at all.
