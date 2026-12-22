@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import { RequestRows } from '@/components/request/RequestRows'
 import { listRequests } from '@/core/views/request-status'
 import type { TicketRow } from '@/core/views/rows'
+import { inRouter } from './helpers/router'
 
 afterEach(cleanup)
 
@@ -29,7 +30,8 @@ const ticket = (recordId: number, title: string, reporter: string) =>
 const rows = [ticket(7, 'Mine', 'Jo'), ticket(8, 'Theirs', 'al')]
 
 const show = (staff: boolean) => {
-  render(createElement(RequestRows, { list: listRequests(rows, { forgeLogins: ['jo'], sentRecordIds: [] }), staff }))
+  const list = listRequests(rows, { forgeLogins: ['jo'], sentRecordIds: [] })
+  render(inRouter(createElement(RequestRows, { list, staff })))
   return (title: string) => screen.getByRole('link', { name: title }).getAttribute('href')
 }
 

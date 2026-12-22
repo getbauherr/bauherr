@@ -1,18 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it, mock } from 'bun:test'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { ResultDocument } from '@/components/ticket/ResultDocument'
 import { toneOf } from '@/components/ticket/Terminal'
 import { askedCriterion, resultModelOf, summaryOf, type ResultModel } from '@/lib/ticket-result'
 import type { Criterion } from '@/core/record/schema'
 import { emptyRecord } from '@/core/record/schema'
 import { criterion, source } from './helpers/ticket-source'
-
-void mock.module('../../src/app/(app)/(shell)/tickets/refine-actions', () => ({
-  answerBriefQuestion: mock(),
-  commentOnMockup: mock(),
-  retryRefinement: mock(),
-}))
 
 afterEach(cleanup)
 

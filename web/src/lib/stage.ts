@@ -31,6 +31,11 @@ export const waitingStage = (view: Placed): Stage | null => {
 export const defaultStage = (view: Placed): Stage =>
   waitingStage(view) ?? currentOf(view)
 
+export const selectStage = (view: Placed, raw: string | undefined): Stage => {
+  const asked = parseStage(raw)
+  return asked !== null && stepsOf(view).includes(asked) ? asked : defaultStage(view)
+}
+
 export const stageHref = (recordId: number, stage: Stage | null = null): string =>
   stage === null ? `/tickets/${recordId}` : `/tickets/${recordId}?stage=${stage}`
 

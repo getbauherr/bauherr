@@ -2,14 +2,13 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from 'bun:test'
 
-const app = join(import.meta.dirname, '..', '..', 'src', 'app', '(app)')
+const app = join(import.meta.dirname, '..', 'src')
 
 const SURFACES = [
   'components/assistant-ui/elements/thread.aui.tsx',
   'components/assistant-ui/elements/thread-composer.tsx',
   'components/conversation/ConversationView.tsx',
   'components/request/NewRequest.tsx',
-  'components/request/CommentList.tsx',
   'components/ticket/CommentRuntime.tsx',
   'components/retro/RetroThread.tsx',
 ]

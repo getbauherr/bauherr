@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'bun:test'
 import { ConnectBar } from '@/components/connect/ConnectBar'
+import { inRouter } from './helpers/router'
 
 const hold = (role: string, queued: number, byStage: { stage: 'brief' | 'build'; queued: number }[]) => ({
   kind: 'no-agent-connected' as const,
@@ -10,7 +11,7 @@ const hold = (role: string, queued: number, byStage: { stage: 'brief' | 'build';
   byStage,
 })
 
-const render = (holds: ReturnType<typeof hold>[]) => renderToStaticMarkup(createElement(ConnectBar, { holds }))
+const render = (holds: ReturnType<typeof hold>[]) => renderToStaticMarkup(inRouter(createElement(ConnectBar, { holds })))
 
 describe('the bar for a missing session', () => {
   it('renders nothing when every role has a session', () => {

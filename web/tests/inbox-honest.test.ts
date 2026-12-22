@@ -19,12 +19,6 @@ import {
   sourceOf,
 } from "./helpers/ticket-source";
 
-void mock.module("../../src/app/(app)/(shell)/tickets/refine-actions", () => ({
-  answerBriefQuestion: mock(),
-  commentOnMockup: mock(),
-  retryRefinement: mock(),
-}));
-
 afterEach(cleanup);
 
 const brief = cardOf("brief", "one-way-door", [], 2);

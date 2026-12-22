@@ -168,6 +168,7 @@ export type RetroView = {
   entries: RetroEntry[]
   titles: Record<string, string>
   agreedProposals: Proposal[]
+  opening: Opening
 }
 
 export type RetroOutcomeView = {

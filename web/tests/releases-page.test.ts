@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it, mock } from 'bun:test'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { OPTIONS } from '@/core/releases/run-steps'
 import type { ReleasePanel } from '@/core/releases/panel'
 import type { ReleasesView } from '@/core/releases/view'
@@ -11,12 +11,6 @@ class Watcher implements ResizeObserver {
   disconnect() {}
 }
 globalThis.ResizeObserver = Watcher
-void mock.module('../../src/app/(app)/(shell)/settings/products/[id]/actions', () => ({
-  checkReadinessNow: async () => ({}),
-  makeReadinessTicket: async () => ({}),
-  saveReadinessFix: async () => ({}),
-}))
-
 const { ReleaseControl } = await import('@/components/releases/ReleaseControl')
 const { ReleasesUnread } = await import('@/components/releases/ReleasesCheck')
 const { PastVersions } = await import('@/components/releases/PastVersions')

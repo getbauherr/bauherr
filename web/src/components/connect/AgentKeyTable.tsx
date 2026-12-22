@@ -1,9 +1,10 @@
+import type { AgentKeyRow } from '@/api/types/pages'
 import { SettingsForm } from '../SettingsForm'
 import { Table } from '../ui/table'
 import { revokeOwnAgentKey } from '@/api/actions/settings'
 import { Input } from '../ui/input'
 
-type Key = { id: number; label: string; prefix: string; lastUsedAt?: string; revokedAt?: string }
+type Key = AgentKeyRow
 
 const lastUsed = (key: Key): string =>
   key.revokedAt ? 'revoked' : (key.lastUsedAt?.slice(0, 16).replace('T', ' ') ?? 'never')

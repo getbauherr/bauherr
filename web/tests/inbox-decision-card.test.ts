@@ -7,13 +7,8 @@ import { decisionOf } from '@/lib/inbox-decision'
 import type { ThreadSource } from '@/lib/inbox-thread'
 import type { StoredCard } from '@/core/record/store'
 import { emptyRecord } from '@/core/record/schema'
+import { inRouter } from './helpers/router'
 import { cardOf, need, criterion, source, sourceOf } from './helpers/ticket-source'
-
-void mock.module('../../src/app/(app)/(shell)/tickets/refine-actions', () => ({
-  answerBriefQuestion: mock(),
-  commentOnMockup: mock(),
-  retryRefinement: mock(),
-}))
 
 afterEach(cleanup)
 
@@ -31,7 +26,7 @@ const show = (
   onOwn: ((text: string) => void) | undefined = undefined,
 ) => {
   const model = need(decisionOf(sourceOf(card, extra)))
-  render(createElement(DecisionCard, { model, pending, ...(onOwn ? { onOwn } : {}) }))
+  render(inRouter(createElement(DecisionCard, { model, pending, ...(onOwn ? { onOwn } : {}) })))
   return { model, pending }
 }
 

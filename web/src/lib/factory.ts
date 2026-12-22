@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { Stage } from '@/core/events'
 import { type Board, type BoardCard } from '@/core/views/board'
 import type { BoardView } from './board-relations'
@@ -24,6 +25,16 @@ export const SHOW_LABELS: Record<Show, string> = {
   working: 'Agents working',
   stuck: 'Stuck',
   others: 'Waiting on others',
+}
+
+const search = z.object({
+  show: z.enum(SHOWS).catch('all'),
+  product: z.coerce.number().int().positive().optional().catch(undefined),
+})
+
+export const parseSearch = (raw: { show?: string; product?: string }): { show: Show; product?: number } => {
+  const parsed = search.parse(raw)
+  return parsed.product === undefined ? { show: parsed.show } : { show: parsed.show, product: parsed.product }
 }
 
 export const whoOf = (card: Pick<BoardCard, 'state' | 'stage'>): Who | null => {

@@ -9,12 +9,6 @@ import { NO_REFINEMENT } from '@/core/refine/view'
 import { emptyRecord, type TicketRecord } from '@/core/record/schema'
 import { cardOf, need, refsOf, source, sourceOf } from './helpers/ticket-source'
 
-void mock.module('../../src/app/(app)/(shell)/tickets/refine-actions', () => ({
-  answerBriefQuestion: mock(),
-  commentOnMockup: mock(),
-  retryRefinement: mock(),
-}))
-
 afterEach(cleanup)
 
 const STORAGE = {
