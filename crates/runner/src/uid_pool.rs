@@ -107,11 +107,13 @@ fn kill_command(identity: Identity) -> Command {
     command
 }
 
-/// Kills every process of `identity`, so no leftover of a run survives into the next run of that uid.
+/// Kills every process of `identity` and waits until none runs, so no leftover of a run survives into the
+/// next run of that uid.
 pub async fn kill_all(identity: Identity) {
     if let Ok(mut child) = kill_command(identity).spawn() {
         let _ = child.wait().await;
     }
+    crate::group::until_dead(|process| process.uid == identity.uid).await;
 }
 
 /// [`kill_all`] for a `Drop`, where nothing can be awaited.
