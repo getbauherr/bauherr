@@ -7,6 +7,10 @@ config:
     mode: hybrid
   database:
     url: "__GATEWAY_DATABASE_URL__"
+  # agentgateway 1.8 stopped using the key name as user; request_logs.agentgateway_user must stay the key name
+  # (budgetStatus, gatewayRequests). This is the 1.7 default expression from the v1.8.0 release notes.
+  standardAttributes:
+    user: 'coalesce(apiKey["agentgateway.dev/owner"], apiKey.user, apiKey.name, apiKey.owner, jwt.sub, jwt.email, basicAuth.username, source.identity.namespace + "/" + source.identity.serviceAccount, source.subjectCn, null)'
   modelCatalog:
   - file: /gateway/catalogs/anthropic.json
   metrics:
