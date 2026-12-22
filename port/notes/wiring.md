@@ -6,7 +6,8 @@ Tests: `crates/server/tests/{wiring,worker,worker_jobs,shell}.rs`, helpers in `t
 ## What runs
 
 - `bauherr serve`: JSON logs, pool, `AppState::live`, axum on `0.0.0.0:PORT`, ends on SIGTERM or SIGINT after open requests.
-- `bauherr worker`: `jobs::Worker::run`, a tick every 5 s. A tick takes `pg_try_advisory_xact_lock(146, 0)`; the holder starts every due schedule, one after the other; then every worker claims up to 10 due jobs. A signal lets the running handler finish and starts no other.
+- `bauherr worker`: `jobs::Worker::run`, a tick every 5 s. A tick takes `pg_try_advisory_lock(146, 0)` on a connection of the worker's own (outside the pool, kept between ticks, reopened after an error), so a pool of one is enough; the holder starts every due schedule at once and waits for all of them before it unlocks. Next to that, every worker claims up to 10 due jobs, one after the other. A signal lets the running handlers finish and starts no other.
+- Log lines of the queue: `reclaimed stale job` (warn, `job`, `kind`) per job given up, `job lost its claim` (warn) when `complete` or `fail` find the claim gone.
 - `bauherr hook pre-tool-use --policy <json>`: prints `bauherr_runner::guards::pre_tool_use(stdin, policy)`.
 - `jobs::Handlers::standard()` has handlers for `reclaim-jobs`, `resync-knowledge`, `watch-gateway`, `refresh-prices`, `purge-workspaces`, `measure-cost`, `prune-request-logs`.
 
@@ -26,6 +27,7 @@ Register with `Handlers::standard().register(name, handler)` in `jobs/handlers.r
 
 ## Needs from other slices
 
+- Schema (`migrations/0001_init.sql`, `port/design/schema.md`): a column `schedules.first_started_at timestamptz(3)`. Then `start_schedule` inserts `(name, last_started_at, first_started_at)`, leaves `last_finished_at` NULL until a completion, and `stale_schedules` reads `coalesce(last_finished_at, first_started_at)` (TS `r.last ?? r.first`). See Defects.
 - Forge writer: the real `state::Merge` (`mergeVia` of `jobs/engine-deps.ts`). `AppState::live` holds a placeholder that answers `MergeError::NotReady`.
 - Views: an `api::shell::SidebarSource` (`waitingOnOwner` of `core/views/owner.ts`, `noAgentConnected` of `core/views/holds.ts`) in place of `shell::EmptySidebar` in `api/mod.rs`. Until then `Me.waitingOnYou` is 0 and `Me.holds` is `[]`.
 - Runner: `bauherr_runner::start_pool` with `config.max_runs` inside `work` of `main.rs`, once `bauherr_runner::Server` is implemented; stop it next to `worker.stop()`.
@@ -52,6 +54,7 @@ Ported as they are.
 | `jobs/schedule.rs#stale_schedules` (TS `lib/health.ts#staleTasks`) | A schedule that never started is never stale: a worker that never ran leaves `/api/health` green | Answer 503 when no schedule started within 5 minutes of the server's start |
 | `jobs/worker.rs` (TS `retries: 0`) | A failed schedule waits for its next cron time, a failed job is never tried again | Retry a job with back-off before it stays `failed` |
 | `api/shell.rs#select_workspace` (TS `selectWorkspace`) | An unknown slug answers 204 like a known one | Fine for the switcher; 404 would tell a stale tab |
+| `jobs/schedule.rs#start_schedule` (not in the TS: it kept `max(completed_at)` and `min(created_at)` apart) | `schedules.last_finished_at` holds the first start until the first completion: a schedule that never completed reads as finished once. Staleness is right, any other reader of the column is misled | Add `schedules.first_started_at` (see Needs) |
 | `jobs/handlers.rs#resync_knowledge` (TS `resyncKnowledge`) | Only the first 1000 live Workspaces are indexed, without a word | Page through all |
 
 ## Dropped
@@ -77,12 +80,11 @@ Ported as they are.
 
 | What | Reason |
 |---|---|
-| Due schedules run one after the other under one lock per tick | DECISIONS 5. Payload ran up to 10 at once, each under its own concurrency key; a slow `sync-mirror` now delays the others |
-| Jobs are claimed outside the tick lock | The lease is their lock; a second worker works the queue while the first runs schedules |
+| One lock per tick in place of a concurrency key per task | DECISIONS 5. The due schedules of a tick run at once, as a Payload batch did; the next tick waits for the slowest (`protect: true` did the same), so no schedule overlaps itself |
+| Jobs are claimed outside the tick lock, at the same time as the schedules run | The lease is their lock; a slow schedule or a second worker does not hold the queue back. Payload ran them in the same batch |
 | A handler is cut off after 60 minutes: `timed out after 3600s` | Payload had no timeout and reclaimed a job without progress after `STALE_JOB_MS`; the job lease is the timeout plus a minute |
 | A job whose lease ran out three times fails with `reclaimed: no progress` | Asked for by the task; no TypeScript twin |
 | Failed jobs are deleted after 7 days | Asked for by the task; Payload kept them |
-| `schedules.last_finished_at` is set at the first start ever, then only by a completion | The stale rule counts from the last completion or, before any, the first start (`last ?? first`); the schema has no column for the first start |
 | A schedule that never started is due at its first cron time after the worker's start; after a pause it runs once | Payload queued the next cron time when it started |
 | A handler that panics records `crashed: ...` and the loop goes on | It runs as its own task |
 | `bauherr hook`: a policy that does not parse exits 2 | Exit 2 blocks the tool call; any other failure code would let it through |
@@ -94,6 +96,7 @@ Ported as they are.
 
 ## Files of other owners I changed
 
+- `Cargo.toml` (root): `futures-util` (`join_all` for the due schedules of a tick; already in the lock file through sqlx).
 - `config.rs`: `public_url` is private and optional; `public_url()`, `public_url_is_set()`.
 - `auth/cookies.rs`, `auth/oidc/mod.rs`: read `public_url()`; `missing` has the `PUBLIC_URL` branch and its test cases.
 - `api/mod.rs`: `pub mod shell`, one `.merge(...)` line.

@@ -1,7 +1,10 @@
 use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
+use futures_util::future::join_all;
 use serde_json::Value;
+use sqlx::{Connection, PgConnection};
+use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
 use super::handlers::Handlers;
@@ -39,6 +42,7 @@ pub struct Worker {
     /// The pause between two ticks.
     pub tick_every: Duration,
     stop: CancellationToken,
+    lock: Mutex<Option<PgConnection>>,
 }
 
 impl Worker {
@@ -50,10 +54,11 @@ impl Worker {
             handler_timeout: HANDLER_TIMEOUT,
             tick_every: TICK_EVERY,
             stop: CancellationToken::new(),
+            lock: Mutex::new(None),
         }
     }
 
-    /// Ends `run` after the handler that is running; no further one is started.
+    /// Ends `run` after the handlers that are running; no further one is started.
     pub fn stop(&self) {
         self.stop.cancel();
     }
@@ -71,35 +76,59 @@ impl Worker {
         }
     }
 
-    /// One pass. Under the tick lock, which one worker holds at a time, every due schedule is started, one
-    /// after the other. Then up to ten due jobs are claimed and run; their lease is their lock.
+    /// One pass. Under the tick lock, which one worker holds at a time, every due schedule is started, all at
+    /// once, and the pass waits for them. Meanwhile up to ten due jobs are claimed and run, one after the
+    /// other; their lease is their lock.
     pub async fn tick(&self) -> Result<Tick, sqlx::Error> {
-        let mut lock = self.state.pool.begin().await?;
-        let mine: bool = sqlx::query_scalar("SELECT pg_try_advisory_xact_lock($1, 0)")
-            .bind(TICK_LOCK_SPACE)
-            .fetch_one(&mut *lock)
-            .await?;
-        let mut schedules = Vec::new();
-        if mine {
-            let last = last_starts(&self.state.pool).await?;
-            for schedule in SCHEDULES {
-                let since = last
-                    .get(schedule.name)
-                    .copied()
-                    .unwrap_or(self.state.started_at);
-                if self.stop.is_cancelled() || !schedule.is_due(since, self.now()) {
-                    continue;
-                }
-                self.run_schedule(&schedule).await?;
-                schedules.push(schedule.name);
-            }
-        }
-        lock.commit().await?;
+        let (schedules, jobs) = tokio::join!(self.run_schedules(), self.run_jobs());
+        let schedules = schedules?;
         Ok(Tick {
-            locked_out: !mine,
-            schedules,
-            jobs: self.run_jobs().await?,
+            locked_out: schedules.is_none(),
+            schedules: schedules.unwrap_or_default(),
+            jobs: jobs?,
         })
+    }
+
+    /// `None` when another worker holds the tick lock. The lock lives on a connection of the worker's own,
+    /// outside the pool, so a long pass keeps no pool slot; a connection that failed is opened anew.
+    async fn run_schedules(&self) -> Result<Option<Vec<&'static str>>, sqlx::Error> {
+        let mut kept = self.lock.lock().await;
+        let mut lock = match kept.take() {
+            Some(open) => open,
+            None => PgConnection::connect_with(&self.state.pool.connect_options()).await?,
+        };
+        let mine: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock($1, 0)")
+            .bind(TICK_LOCK_SPACE)
+            .fetch_one(&mut lock)
+            .await?;
+        let started = if mine {
+            let started = self.run_due().await;
+            sqlx::query("SELECT pg_advisory_unlock($1, 0)")
+                .bind(TICK_LOCK_SPACE)
+                .execute(&mut lock)
+                .await?;
+            Some(started)
+        } else {
+            None
+        };
+        *kept = Some(lock);
+        started.transpose()
+    }
+
+    async fn run_due(&self) -> Result<Vec<&'static str>, sqlx::Error> {
+        let last = last_starts(&self.state.pool).await?;
+        let now = self.now();
+        let due: Vec<&Schedule> = SCHEDULES
+            .iter()
+            .filter(|schedule| {
+                let since = last.get(schedule.name).copied();
+                schedule.is_due(since.unwrap_or(self.state.started_at), now)
+            })
+            .collect();
+        for outcome in join_all(due.iter().map(|schedule| self.run_schedule(schedule))).await {
+            outcome?;
+        }
+        Ok(due.iter().map(|schedule| schedule.name).collect())
     }
 
     fn now(&self) -> DateTime<Utc> {
@@ -120,20 +149,25 @@ impl Worker {
         let pool = &self.state.pool;
         let lease =
             TimeDelta::from_std(self.handler_timeout).unwrap_or(TimeDelta::MAX) + LEASE_MARGIN;
-        give_up(pool, self.now(), MAX_ATTEMPTS).await?;
+        for (job, kind) in give_up(pool, self.now(), MAX_ATTEMPTS).await? {
+            tracing::warn!(job, kind, "reclaimed stale job");
+        }
         let mut claimed = 0;
         while claimed < JOBS_PER_TICK && !self.stop.is_cancelled() {
             let Some(job) = claim(pool, self.now(), lease).await? else {
                 break;
             };
             claimed += 1;
-            match self.call(&job.kind, job.payload.clone()).await {
+            let mine = match self.call(&job.kind, job.payload.clone()).await {
                 Ok(()) => complete(pool, &job).await?,
                 Err(error) => {
                     tracing::error!(job = job.id, kind = job.kind, error, "job failed");
                     fail(pool, &job, &error, self.now()).await?
                 }
             };
+            if !mine {
+                tracing::warn!(job = job.id, kind = job.kind, "job lost its claim");
+            }
         }
         Ok(claimed)
     }

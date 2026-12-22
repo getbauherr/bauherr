@@ -5,11 +5,12 @@ mod worker_support;
 
 use axum::http::StatusCode;
 use bauherr_server::jobs::{self, Handlers, NO_HANDLER, NO_PROGRESS, Worker};
+use bauherr_server::state::AppState;
 use chrono::TimeDelta;
 use common::{NOW, TestApp, account, at, workspace};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use worker_support::{Calls, errors, job};
+use worker_support::{Calls, Logs, errors, job};
 
 #[sqlx::test]
 async fn a_tick_works_the_queue_a_finished_job_goes_and_a_failed_one_stays_with_its_error(
@@ -115,9 +116,18 @@ async fn a_job_that_lost_its_lease_three_times_is_given_up_one_that_lost_it_twic
     let lost = ids[0];
     let calls = Calls::default();
     let worker = Worker::new(app.state.clone(), calls.handlers(&["mirror-item"]));
+    let (logs, _guard) = Logs::capture();
 
     assert_eq!(worker.tick().await.unwrap().jobs, 1);
 
+    let logged = logs.text();
+    assert!(
+        logged.contains(&format!(
+            "WARN bauherr_server::jobs::worker: reclaimed stale job job={lost} kind=\"mirror-item\""
+        )),
+        "{logged}"
+    );
+    assert_eq!(logged.lines().count(), 1, "{logged}");
     assert_eq!(calls.seen(), [json!({ "item": "twice" })]);
     let rows: Vec<(i64, String, Option<String>)> =
         sqlx::query_as("SELECT id, status, last_error FROM jobs")
@@ -128,6 +138,51 @@ async fn a_job_that_lost_its_lease_three_times_is_given_up_one_that_lost_it_twic
         rows,
         [(lost, "failed".to_owned(), Some(NO_PROGRESS.to_owned()))]
     );
+}
+
+#[sqlx::test]
+async fn a_job_whose_claim_went_to_another_worker_is_left_to_it_and_logged(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let mut ids = Vec::new();
+    for item in ["done", "failing"] {
+        let new = job("mirror-item", json!(item), at(NOW));
+        ids.push(jobs::enqueue(&app.pool, &new).await.unwrap());
+    }
+    let taken_over =
+        Handlers::default().register("mirror-item", |state: AppState, payload| async move {
+            sqlx::query("UPDATE jobs SET attempts = attempts + 1 WHERE payload = $1")
+                .bind(&payload)
+                .execute(&state.pool)
+                .await?;
+            if payload == "failing" {
+                return Err("the forge is down".into());
+            }
+            Ok(())
+        });
+    let worker = Worker::new(app.state.clone(), taken_over);
+    let (logs, _guard) = Logs::capture();
+
+    assert_eq!(worker.tick().await.unwrap().jobs, 2);
+
+    let rows: Vec<(String, i32, Option<String>)> =
+        sqlx::query_as("SELECT status, attempts, last_error FROM jobs ORDER BY id")
+            .fetch_all(&app.pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        rows,
+        [
+            ("running".to_owned(), 2, None),
+            ("running".to_owned(), 2, None)
+        ]
+    );
+    let logged = logs.text();
+    for id in ids {
+        let line = format!(
+            "WARN bauherr_server::jobs::worker: job lost its claim job={id} kind=\"mirror-item\""
+        );
+        assert!(logged.contains(&line), "{logged}");
+    }
 }
 
 #[sqlx::test]

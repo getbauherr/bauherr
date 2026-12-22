@@ -3,16 +3,19 @@
 mod common;
 mod worker_support;
 
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use axum::http::StatusCode;
-use bauherr_server::jobs::{self, Handlers, NO_HANDLER, Tick, Worker};
+use bauherr_server::jobs::{self, Handlers, NO_HANDLER, Outcome, Tick, Worker};
+use bauherr_server::state::AppState;
 use chrono::{DateTime, TimeDelta, Utc};
 use common::{NOW, TestApp, at};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use sqlx::postgres::PgPoolOptions;
 use tokio::sync::Notify;
 use worker_support::{Calls, MINUTELY, errors, every_schedule, job};
 
@@ -29,7 +32,7 @@ async fn a_tick_starts_the_schedules_that_are_due_and_no_other(pool: PgPool) {
 
     app.clock.advance(TimeDelta::seconds(1));
     assert_eq!(started(worker.tick().await.unwrap()), MINUTELY);
-    assert_eq!(calls.seen(), MINUTELY.map(|name| json!(name)));
+    assert_eq!(calls.sorted(), sorted(&MINUTELY));
     assert_eq!(worker.tick().await.unwrap(), Tick::default());
 
     app.clock.set(at("2026-11-19T10:05:03Z"));
@@ -61,22 +64,113 @@ async fn a_tick_starts_the_schedules_that_are_due_and_no_other(pool: PgPool) {
     );
 }
 
+fn sorted(names: &[&str]) -> Vec<Value> {
+    let mut names = names.to_vec();
+    names.sort_unstable();
+    names.into_iter().map(Value::from).collect()
+}
+
+/// A handler that says it was entered and then waits for the gate.
+fn gated(entered: &Arc<Notify>, gate: &Arc<Notify>) -> impl Fn(AppState, Value) -> Gated + use<> {
+    let (entered, gate) = (entered.clone(), gate.clone());
+    move |_, _| {
+        let (entered, gate) = (entered.clone(), gate.clone());
+        Box::pin(async move {
+            entered.notify_one();
+            gate.notified().await;
+            Ok(())
+        })
+    }
+}
+
+type Gated = Pin<Box<dyn Future<Output = Outcome> + Send>>;
+
+#[sqlx::test]
+async fn the_schedules_of_a_tick_and_the_jobs_do_not_wait_for_a_slow_schedule(pool: PgPool) {
+    let app = TestApp::new(pool);
+    app.clock.advance(TimeDelta::minutes(1));
+    jobs::enqueue(&app.pool, &job("mirror-item", json!("job"), at(NOW)))
+        .await
+        .unwrap();
+    let (entered, gate) = (Arc::new(Notify::new()), Arc::new(Notify::new()));
+    let calls = Calls::default();
+    let mut others = MINUTELY[1..].to_vec();
+    others.push("mirror-item");
+    let handlers = calls
+        .handlers(&others)
+        .register("reclaim-jobs", gated(&entered, &gate));
+    let worker = Arc::new(Worker::new(app.state.clone(), handlers));
+    let ticking = tokio::spawn({
+        let worker = worker.clone();
+        async move { worker.tick().await }
+    });
+    entered.notified().await;
+
+    let mut expected = MINUTELY[1..].to_vec();
+    expected.push("job");
+    let expected = sorted(&expected);
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while calls.sorted() != expected {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert!(!ticking.is_finished());
+
+    gate.notify_one();
+    assert_eq!(
+        ticking.await.unwrap().unwrap(),
+        Tick {
+            locked_out: false,
+            schedules: MINUTELY.to_vec(),
+            jobs: 1
+        }
+    );
+}
+
+#[sqlx::test]
+async fn a_tick_keeps_no_pooled_connection_so_a_pool_of_one_is_enough(pool: PgPool) {
+    let one = PgPoolOptions::new()
+        .max_connections(1)
+        .acquire_timeout(Duration::from_secs(5))
+        .connect_with((*pool.connect_options()).clone())
+        .await
+        .unwrap();
+    let app = TestApp::new(one);
+    app.clock.advance(TimeDelta::minutes(1));
+    jobs::enqueue(&app.pool, &job("mirror-item", json!("job"), at(NOW)))
+        .await
+        .unwrap();
+    let reads = |state: AppState, _| async move {
+        sqlx::query("SELECT 1").execute(&state.pool).await?;
+        Ok(())
+    };
+    let handlers = Handlers::default()
+        .register("reclaim-jobs", reads)
+        .register("mirror-item", reads);
+    let worker = Worker::new(app.state.clone(), handlers);
+
+    let tick = worker.tick().await.unwrap();
+
+    assert_eq!((tick.schedules, tick.jobs), (MINUTELY.to_vec(), 1));
+    assert_eq!(
+        errors(&app.pool).await[3],
+        ("reclaim-jobs".to_owned(), None)
+    );
+    let jobs_left: i64 = sqlx::query_scalar("SELECT count(*) FROM jobs")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(jobs_left, 0);
+}
+
 #[sqlx::test]
 async fn while_one_worker_ticks_another_starts_no_schedule(pool: PgPool) {
     let app = TestApp::new(pool);
     app.clock.advance(TimeDelta::minutes(1));
     let (entered, gate) = (Arc::new(Notify::new()), Arc::new(Notify::new()));
-    let slow = Handlers::default().register("reclaim-jobs", {
-        let (entered, gate) = (entered.clone(), gate.clone());
-        move |_, _| {
-            let (entered, gate) = (entered.clone(), gate.clone());
-            async move {
-                entered.notify_one();
-                gate.notified().await;
-                Ok(())
-            }
-        }
-    });
+    let slow = Handlers::default().register("reclaim-jobs", gated(&entered, &gate));
     let first = Arc::new(Worker::new(app.state.clone(), slow));
     let ticking = tokio::spawn({
         let first = first.clone();
@@ -190,28 +284,13 @@ async fn a_schedule_that_is_started_every_minute_and_never_completes_turns_healt
 #[sqlx::test]
 async fn stopping_lets_the_running_handler_finish_and_starts_no_other(pool: PgPool) {
     let app = TestApp::new(pool);
-    app.clock.advance(TimeDelta::minutes(1));
-    jobs::enqueue(&app.pool, &job("mirror-item", json!({}), at(NOW)))
-        .await
-        .unwrap();
+    for item in [1, 2] {
+        jobs::enqueue(&app.pool, &job("mirror-item", json!(item), at(NOW)))
+            .await
+            .unwrap();
+    }
     let (entered, gate) = (Arc::new(Notify::new()), Arc::new(Notify::new()));
-    let finished = Arc::new(AtomicBool::new(false));
-    let calls = Calls::default();
-    let mut others = every_schedule();
-    others.remove(0);
-    others.push("mirror-item");
-    let handlers = calls.handlers(&others).register("reclaim-jobs", {
-        let (entered, gate, finished) = (entered.clone(), gate.clone(), finished.clone());
-        move |_, _| {
-            let (entered, gate, finished) = (entered.clone(), gate.clone(), finished.clone());
-            async move {
-                entered.notify_one();
-                gate.notified().await;
-                finished.store(true, Ordering::SeqCst);
-                Ok(())
-            }
-        }
-    });
+    let handlers = Handlers::default().register("mirror-item", gated(&entered, &gate));
     let mut worker = Worker::new(app.state.clone(), handlers);
     worker.tick_every = Duration::from_millis(5);
     let worker = Arc::new(worker);
@@ -227,7 +306,9 @@ async fn stopping_lets_the_running_handler_finish_and_starts_no_other(pool: PgPo
     gate.notify_one();
     running.await.unwrap();
 
-    assert!(finished.load(Ordering::SeqCst));
-    assert_eq!(calls.seen(), Vec::<Value>::new());
-    assert_eq!(errors(&app.pool).await, [("reclaim-jobs".to_owned(), None)]);
+    let left: Vec<(Value, String)> = sqlx::query_as("SELECT payload, status FROM jobs")
+        .fetch_all(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(left, [(json!(2), "queued".to_owned())]);
 }

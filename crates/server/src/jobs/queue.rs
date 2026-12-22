@@ -98,22 +98,22 @@ pub async fn fail(
 }
 
 /// Fails every running job whose lease ran out for the `max_attempts`th time: a job that takes its worker
-/// down, or never ends, is not tried forever. Returns how many.
+/// down, or never ends, is not tried forever. Returns the id and kind of each.
 pub async fn give_up(
     db: impl PgExecutor<'_>,
     now: DateTime<Utc>,
     max_attempts: i32,
-) -> Result<u64, sqlx::Error> {
-    let done = sqlx::query(
+) -> Result<Vec<(i64, String)>, sqlx::Error> {
+    sqlx::query_as(
         "UPDATE jobs SET status = 'failed', locked_until = NULL, last_error = $3, updated_at = $1
-         WHERE status = 'running' AND locked_until < $1 AND attempts >= $2",
+         WHERE status = 'running' AND locked_until < $1 AND attempts >= $2
+         RETURNING id, kind",
     )
     .bind(now)
     .bind(max_attempts)
     .bind(NO_PROGRESS)
-    .execute(db)
-    .await?;
-    Ok(done.rows_affected())
+    .fetch_all(db)
+    .await
 }
 
 /// Deletes the failed jobs that failed before `before`. Returns how many.
