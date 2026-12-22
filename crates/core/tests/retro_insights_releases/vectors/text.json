@@ -1,0 +1,299 @@
+[
+ {
+  "text": "",
+  "clean": "",
+  "sentence3": "",
+  "sentence20": "",
+  "title2": "",
+  "title4": "",
+  "firstWords3": ""
+ },
+ {
+  "text": "   ",
+  "clean": "",
+  "sentence3": "",
+  "sentence20": "",
+  "title2": "",
+  "title4": "",
+  "firstWords3": ""
+ },
+ {
+  "text": "Hello world",
+  "clean": "Hello world",
+  "sentence3": "Hello world.",
+  "sentence20": "Hello world.",
+  "title2": "Hello world",
+  "title4": "Hello world",
+  "firstWords3": "Hello world"
+ },
+ {
+  "text": "  - leading dash and   spaces ",
+  "clean": "leading dash and spaces",
+  "sentence3": "Leading dash and.",
+  "sentence20": "Leading dash and spaces.",
+  "title2": "Leading dash",
+  "title4": "Leading dash and spaces",
+  "firstWords3": "- leading dash"
+ },
+ {
+  "text": "* star item",
+  "clean": "star item",
+  "sentence3": "Star item.",
+  "sentence20": "Star item.",
+  "title2": "Star item",
+  "title4": "Star item",
+  "firstWords3": "* star item"
+ },
+ {
+  "text": "• bullet text",
+  "clean": "bullet text",
+  "sentence3": "Bullet text.",
+  "sentence20": "Bullet text.",
+  "title2": "Bullet text",
+  "title4": "Bullet text",
+  "firstWords3": "• bullet text"
+ },
+ {
+  "text": "--- many dashes",
+  "clean": "many dashes",
+  "sentence3": "Many dashes.",
+  "sentence20": "Many dashes.",
+  "title2": "Many dashes",
+  "title4": "Many dashes",
+  "firstWords3": "--- many dashes"
+ },
+ {
+  "text": "Contact jo@example.com, see https://x.test or @jo. Closes #9 now.",
+  "clean": "Contact see or jo. Closes now.",
+  "sentence3": "Contact see or.",
+  "sentence20": "Contact see or jo.",
+  "title2": "Contact see",
+  "title4": "Contact see or jo.",
+  "firstWords3": "Contact jo@example.com, see"
+ },
+ {
+  "text": "See owner/repo#12 and #7 for <b>bold</b> details",
+  "clean": "See and for bold details",
+  "sentence3": "See and for.",
+  "sentence20": "See and for bold details.",
+  "title2": "See and",
+  "title4": "See and for bold",
+  "firstWords3": "See owner/repo#12 and"
+ },
+ {
+  "text": "a/b/c#1 tail",
+  "clean": "a/ tail",
+  "sentence3": "A/ tail.",
+  "sentence20": "A/ tail.",
+  "title2": "A/ tail",
+  "title4": "A/ tail",
+  "firstWords3": "a/b/c#1 tail"
+ },
+ {
+  "text": "foo#12bar and x#3",
+  "clean": "foo bar and x",
+  "sentence3": "Foo bar and.",
+  "sentence20": "Foo bar and x.",
+  "title2": "Foo bar",
+  "title4": "Foo bar and x",
+  "firstWords3": "foo#12bar and x#3"
+ },
+ {
+  "text": "version#2/3 owner.name/re-po#44",
+  "clean": "version /3",
+  "sentence3": "Version /3.",
+  "sentence20": "Version /3.",
+  "title2": "Version /3",
+  "title4": "Version /3",
+  "firstWords3": "version#2/3 owner.name/re-po#44"
+ },
+ {
+  "text": "mail me: a@b, not a mail; a@b.c is one",
+  "clean": "mail me: ab, not a mail; is one",
+  "sentence3": "Mail me: ab.",
+  "sentence20": "Mail me: ab, not a mail; is one.",
+  "title2": "Mail me:",
+  "title4": "Mail me: ab, not",
+  "firstWords3": "mail me: a@b,"
+ },
+ {
+  "text": "@@x@@ y@z.",
+  "clean": "x yz.",
+  "sentence3": "X yz.",
+  "sentence20": "X yz.",
+  "title2": "X yz",
+  "title4": "X yz",
+  "firstWords3": "@@x@@ y@z."
+ },
+ {
+  "text": "http://a.b ftp://no https:// nothing",
+  "clean": "ftp://no https:// nothing",
+  "sentence3": "Ftp://no https:// nothing.",
+  "sentence20": "Ftp://no https:// nothing.",
+  "title2": "Ftp://no https://",
+  "title4": "Ftp://no https:// nothing",
+  "firstWords3": "http://a.b ftp://no https://"
+ },
+ {
+  "text": "https://one.test/a?b=c, then http://two.test",
+  "clean": "then",
+  "sentence3": "Then.",
+  "sentence20": "Then.",
+  "title2": "Then",
+  "title4": "Then",
+  "firstWords3": "https://one.test/a?b=c, then http://two.test"
+ },
+ {
+  "text": "`code` and _under_score and [link](x) <tag",
+  "clean": "code and underscore and link(x) tag",
+  "sentence3": "Code and underscore.",
+  "sentence20": "Code and underscore and link(x) tag.",
+  "title2": "Code and",
+  "title4": "Code and underscore and",
+  "firstWords3": "`code` and _under_score"
+ },
+ {
+  "text": "<a href=\"x\">link</a> text <",
+  "clean": "link text",
+  "sentence3": "Link text.",
+  "sentence20": "Link text.",
+  "title2": "Link text",
+  "title4": "Link text",
+  "firstWords3": "<a href=\"x\">link</a> text"
+ },
+ {
+  "text": "First sentence. Second sentence here! Third?",
+  "clean": "First sentence. Second sentence here! Third?",
+  "sentence3": "First sentence.",
+  "sentence20": "First sentence.",
+  "title2": "First sentence.",
+  "title4": "First sentence. Second sentence",
+  "firstWords3": "First sentence. Second"
+ },
+ {
+  "text": "No end punctuation but several words that go on and on and on and on and on and on until over the limit of words",
+  "clean": "No end punctuation but several words that go on and on and on and on and on and on until over the limit of words",
+  "sentence3": "No end punctuation.",
+  "sentence20": "No end punctuation but several words that go on and on and on and on and on and on until.",
+  "title2": "No end",
+  "title4": "No end punctuation but",
+  "firstWords3": "No end punctuation"
+ },
+ {
+  "text": "Trailing comma, semicolon; colon:",
+  "clean": "Trailing comma, semicolon; colon:",
+  "sentence3": "Trailing comma, semicolon.",
+  "sentence20": "Trailing comma, semicolon; colon.",
+  "title2": "Trailing comma,",
+  "title4": "Trailing comma, semicolon; colon",
+  "firstWords3": "Trailing comma, semicolon;"
+ },
+ {
+  "text": "ends with period.",
+  "clean": "ends with period.",
+  "sentence3": "Ends with period.",
+  "sentence20": "Ends with period.",
+  "title2": "Ends with",
+  "title4": "Ends with period",
+  "firstWords3": "ends with period."
+ },
+ {
+  "text": "ends with question? yes",
+  "clean": "ends with question? yes",
+  "sentence3": "Ends with question?",
+  "sentence20": "Ends with question?",
+  "title2": "Ends with",
+  "title4": "Ends with question? yes",
+  "firstWords3": "ends with question?"
+ },
+ {
+  "text": "ß straße über",
+  "clean": "ß straße über",
+  "sentence3": "SS straße über.",
+  "sentence20": "SS straße über.",
+  "title2": "SS straße",
+  "title4": "SS straße über",
+  "firstWords3": "ß straße über"
+ },
+ {
+  "text": "émoji 🎉 test. more",
+  "clean": "émoji 🎉 test. more",
+  "sentence3": "Émoji 🎉 test.",
+  "sentence20": "Émoji 🎉 test.",
+  "title2": "Émoji 🎉",
+  "title4": "Émoji 🎉 test. more",
+  "firstWords3": "émoji 🎉 test."
+ },
+ {
+  "text": "tab\tseparated\nlines here",
+  "clean": "tab separated lines here",
+  "sentence3": "Tab separated lines.",
+  "sentence20": "Tab separated lines here.",
+  "title2": "Tab separated",
+  "title4": "Tab separated lines here",
+  "firstWords3": "tab separated lines"
+ },
+ {
+  "text": "#12",
+  "clean": "",
+  "sentence3": "",
+  "sentence20": "",
+  "title2": "",
+  "title4": "",
+  "firstWords3": "#12"
+ },
+ {
+  "text": "x@y.z",
+  "clean": "",
+  "sentence3": "",
+  "sentence20": "",
+  "title2": "",
+  "title4": "",
+  "firstWords3": "x@y.z"
+ },
+ {
+  "text": "a  b. c",
+  "clean": "a b. c",
+  "sentence3": "A b.",
+  "sentence20": "A b.",
+  "title2": "A b.",
+  "title4": "A b. c",
+  "firstWords3": "a b. c"
+ },
+ {
+  "text": " 1. numbered. 2. second",
+  "clean": "1. numbered. 2. second",
+  "sentence3": "1.",
+  "sentence20": "1.",
+  "title2": "1. numbered.",
+  "title4": "1. numbered. 2. second",
+  "firstWords3": "1. numbered. 2."
+ },
+ {
+  "text": "Done!! Really?! ok",
+  "clean": "Done!! Really?! ok",
+  "sentence3": "Done!!",
+  "sentence20": "Done!!",
+  "title2": "Done!! Really?!",
+  "title4": "Done!! Really?! ok",
+  "firstWords3": "Done!! Really?! ok"
+ },
+ {
+  "text": " nbsp text ",
+  "clean": "nbsp text",
+  "sentence3": "Nbsp text.",
+  "sentence20": "Nbsp text.",
+  "title2": "Nbsp text",
+  "title4": "Nbsp text",
+  "firstWords3": "nbsp text"
+ },
+ {
+  "text": "word. Next after nbsp",
+  "clean": "word. Next after nbsp",
+  "sentence3": "Word.",
+  "sentence20": "Word.",
+  "title2": "Word. Next",
+  "title4": "Word. Next after nbsp",
+  "firstWords3": "word. Next after"
+ }
+]

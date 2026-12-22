@@ -1,0 +1,115 @@
+[
+ {
+  "run": {
+   "id": 1,
+   "workspace": 1,
+   "product": 1,
+   "version": "v1.0.0",
+   "sha": "0123456789abcdef",
+   "state": "running",
+   "steps": [
+    {
+     "id": "publish",
+     "status": "todo",
+     "link": null,
+     "detail": null,
+     "at": null
+    }
+   ],
+   "body": "",
+   "tickets": [],
+   "forgeRelease": null,
+   "failure": null
+  },
+  "question": null
+ },
+ {
+  "run": {
+   "id": 1,
+   "workspace": 1,
+   "product": 1,
+   "version": "v1.0.0",
+   "sha": "0123456789abcdef",
+   "state": "failed",
+   "steps": [
+    {
+     "id": "publish",
+     "status": "todo",
+     "link": null,
+     "detail": null,
+     "at": null
+    }
+   ],
+   "body": "",
+   "tickets": [],
+   "forgeRelease": null,
+   "failure": null
+  },
+  "question": {
+   "text": "Releasing v1.0.0 stopped: a step failed",
+   "options": [
+    "check-again",
+    "release-fixed-later"
+   ]
+  }
+ },
+ {
+  "run": {
+   "id": 1,
+   "workspace": 1,
+   "product": 1,
+   "version": "v1.0.0",
+   "sha": "0123456789abcdef",
+   "state": "failed",
+   "steps": [
+    {
+     "id": "publish",
+     "status": "todo",
+     "link": null,
+     "detail": null,
+     "at": null
+    }
+   ],
+   "body": "",
+   "tickets": [],
+   "forgeRelease": null,
+   "failure": "The production deploy failed."
+  },
+  "question": {
+   "text": "Releasing v1.0.0 stopped: The production deploy failed.",
+   "options": [
+    "check-again",
+    "release-fixed-later"
+   ]
+  }
+ },
+ {
+  "run": {
+   "id": 1,
+   "workspace": 1,
+   "product": 1,
+   "version": "v1.0.0",
+   "sha": "0123456789abcdef",
+   "state": "failed",
+   "steps": [
+    {
+     "id": "publish",
+     "status": "done",
+     "link": null,
+     "detail": null,
+     "at": null
+    }
+   ],
+   "body": "",
+   "tickets": [],
+   "forgeRelease": null,
+   "failure": "x"
+  },
+  "question": {
+   "text": "Releasing v1.0.0 stopped: x",
+   "options": [
+    "check-again"
+   ]
+  }
+ }
+]

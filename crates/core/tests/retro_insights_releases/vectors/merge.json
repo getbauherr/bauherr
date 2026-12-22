@@ -1,0 +1,481 @@
+[
+ {
+  "existing": [
+   {
+    "id": "e",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     5
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "a",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     5
+    ],
+    "edited": false,
+    "added": true,
+    "removed": false
+   }
+  ],
+  "fresh": [
+   {
+    "id": "f",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     9
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   }
+  ],
+  "release": [
+   9
+  ],
+  "merged": [
+   {
+    "id": "f",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     9
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   }
+  ]
+ },
+ {
+  "existing": [
+   {
+    "id": "a",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     5
+    ],
+    "edited": false,
+    "added": true,
+    "removed": false
+   }
+  ],
+  "fresh": [],
+  "release": [
+   5
+  ],
+  "merged": [
+   {
+    "id": "a",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     5
+    ],
+    "edited": false,
+    "added": true,
+    "removed": false
+   }
+  ]
+ },
+ {
+  "existing": [
+   {
+    "id": "e",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     5
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   }
+  ],
+  "fresh": [],
+  "release": [
+   5,
+   9
+  ],
+  "merged": [
+   {
+    "id": "e",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     5
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   }
+  ]
+ },
+ {
+  "existing": [
+   {
+    "id": "e",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     1
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "r",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     2
+    ],
+    "edited": false,
+    "added": false,
+    "removed": true
+   },
+   {
+    "id": "u",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     3
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   }
+  ],
+  "fresh": [
+   {
+    "id": "f1",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     1
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "f2",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     2
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "f3",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     3
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "f4",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     4
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   }
+  ],
+  "release": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "merged": [
+   {
+    "id": "e",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     1
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "r",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     2
+    ],
+    "edited": false,
+    "added": false,
+    "removed": true
+   },
+   {
+    "id": "f3",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     3
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "f4",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     4
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   }
+  ]
+ },
+ {
+  "existing": [
+   {
+    "id": "k0",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     1
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "k1",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     2
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "k2",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     3
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "k3",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     4
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "k4",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     5
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   }
+  ],
+  "fresh": [
+   {
+    "id": "n1",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     6
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "x1",
+    "kind": "fixed",
+    "area": "Memory",
+    "title": null,
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     7
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   }
+  ],
+  "release": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "merged": [
+   {
+    "id": "k0",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     1
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "k1",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     2
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "k2",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     3
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "k3",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     4
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "k4",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     5
+    ],
+    "edited": true,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "x1",
+    "kind": "fixed",
+    "area": "Memory",
+    "title": null,
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     7
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   }
+  ]
+ }
+]

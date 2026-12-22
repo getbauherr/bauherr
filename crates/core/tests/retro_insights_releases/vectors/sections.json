@@ -1,0 +1,75 @@
+[
+ {
+  "body": "## All stages\n- a\n\n## Brief\nbrief text\n\n## Other\nskip\n## Build\nbuild\n",
+  "sections": {
+   "All stages": "- a",
+   "Brief": "brief text",
+   "Build": "build"
+  },
+  "parts": {
+   "brief": "- a\n\nbrief text",
+   "build": "- a\n\nbuild",
+   "review": "- a",
+   "verify": "- a"
+  }
+ },
+ {
+  "body": "## Brief  \nx\n## Brief\ny\n",
+  "sections": {
+   "Brief": "x\ny"
+  },
+  "parts": {
+   "brief": "x\ny",
+   "build": "",
+   "review": "",
+   "verify": ""
+  }
+ },
+ {
+  "body": "##  Brief\nz\n## \nnone\n## Review\nr",
+  "sections": {
+   "Review": "r"
+  },
+  "parts": {
+   "brief": "",
+   "build": "",
+   "review": "r",
+   "verify": ""
+  }
+ },
+ {
+  "body": "## Brief\r\nwin\r\n## Build\r\nb\r\n",
+  "sections": {
+   "Brief": "win",
+   "Build": "b"
+  },
+  "parts": {
+   "brief": "win",
+   "build": "b",
+   "review": "",
+   "verify": ""
+  }
+ },
+ {
+  "body": "preface\n## Verify\nv",
+  "sections": {
+   "Verify": "v"
+  },
+  "parts": {
+   "brief": "",
+   "build": "",
+   "review": "",
+   "verify": "v"
+  }
+ },
+ {
+  "body": "",
+  "sections": {},
+  "parts": {
+   "brief": "",
+   "build": "",
+   "review": "",
+   "verify": ""
+  }
+ }
+]
