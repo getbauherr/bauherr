@@ -32,7 +32,7 @@ pub fn set(config: &Config, cookie: &SetCookie<'_>) -> Result<HeaderValue, ApiEr
     if cookie.http_only {
         text.push_str("; HttpOnly");
     }
-    if config.public_url.starts_with("https:") {
+    if config.public_url().starts_with("https:") {
         text.push_str("; Secure");
     }
     HeaderValue::try_from(text).map_err(|error| ApiError::Internal(Box::new(error)))

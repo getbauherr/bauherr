@@ -6,6 +6,8 @@ use std::str::FromStr;
 use anyhow::{Context, bail};
 use clap::{Args, Parser};
 
+const DEFAULT_PUBLIC_URL: &str = "http://localhost:3000";
+
 /// A value that never shows in logs or `Debug` output.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct Secret(String);
@@ -254,9 +256,8 @@ pub struct Config {
     encryption_key_file: Option<PathBuf>,
     #[arg(long, env = "PORT", default_value_t = 3000)]
     pub port: u16,
-    /// The address people open; cookies, redirects and posted links are built from it.
-    #[arg(long, env = "PUBLIC_URL", default_value = "http://localhost:3000")]
-    pub public_url: String,
+    #[arg(long, env = "PUBLIC_URL")]
+    public_url: Option<String>,
     /// The built SPA.
     #[arg(long, env = "WEB_DIST", default_value = "web/dist")]
     pub web_dist: PathBuf,
@@ -312,6 +313,7 @@ impl Config {
     #[must_use]
     pub fn normalized(mut self) -> Self {
         for value in [
+            &mut self.public_url,
             &mut self.build_date,
             &mut self.git_base_url,
             &mut self.bot_login,
@@ -388,9 +390,19 @@ impl Config {
             .map_or(&self.revision, |(end, _)| &self.revision[..end])
     }
 
+    /// The address people open; cookies, redirects and posted links are built from it.
+    pub fn public_url(&self) -> &str {
+        self.public_url.as_deref().unwrap_or(DEFAULT_PUBLIC_URL)
+    }
+
+    /// Whether `PUBLIC_URL` was given: OIDC sign-in stays off on the default.
+    pub fn public_url_is_set(&self) -> bool {
+        self.public_url.is_some()
+    }
+
     /// Scheme, host and port of `PUBLIC_URL` the way a browser writes an `Origin` header.
     pub fn public_origin(&self) -> String {
-        let url = self.public_url.trim().to_ascii_lowercase();
+        let url = self.public_url().trim().to_ascii_lowercase();
         let (scheme, rest) = url.split_once("://").unwrap_or(("http", &url));
         let host = rest.split('/').next().unwrap_or_default();
         let default_port = if scheme == "https" { ":443" } else { ":80" };
@@ -435,7 +447,10 @@ mod tests {
     fn defaults_follow_the_env_tables() {
         let config = parse(&[]);
         assert_eq!(config.port, 3000);
-        assert_eq!(config.public_url, "http://localhost:3000");
+        assert_eq!(config.public_url(), "http://localhost:3000");
+        assert!(!config.public_url_is_set());
+        assert!(!parse(&["--public-url", ""]).public_url_is_set());
+        assert!(parse(&["--public-url", "http://localhost:3000"]).public_url_is_set());
         assert_eq!(config.database.database_pool_max, 20);
         assert_eq!(config.database.database_pool_timeout_ms, 10_000);
         assert_eq!(config.trusted_proxy_hops, 1);
