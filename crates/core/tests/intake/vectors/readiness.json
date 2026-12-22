@@ -1,0 +1,6 @@
+[
+{"args":["bug",{}],"out":{"complete":false,"missing":[{"key":"happened","label":"What happened"},{"key":"expected","label":"What was expected"},{"key":"steps","label":"Steps to reproduce"},{"key":"where","label":"Where"},{"key":"frequency","label":"How often"}]}},
+{"args":["bug",{"happened":"a","expected":"b","steps":"c","where":"d","frequency":"e"}],"out":{"complete":true,"missing":[]}},
+{"args":["change",{"who":" ","problem":"p"}],"out":{"complete":false,"missing":[{"key":"who","label":"Who needs it"},{"key":"acceptance","label":"How they will know it works"}]}},
+{"args":["question",{"question":"q"}],"out":{"complete":true,"missing":[]}}
+]

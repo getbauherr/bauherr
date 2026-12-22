@@ -1,0 +1,4 @@
+[
+{"args":[1,[{"text":"Which one?","suggested":"A"},{"text":"How long?","suggested":"a week"}]],"out":"Questions, round 1\n\n1. Which one?\n   Suggested: A\n\n2. How long?\n   Suggested: a week\n\nAnswer \"yes\" to accept every suggestion, or reply with a number and your answer."},
+{"args":[2,[{"text":"x","suggested":"y"}]],"out":"Questions, round 2\n\n1. x\n   Suggested: y\n\nAnswer \"yes\" to accept every suggestion, or reply with a number and your answer."}
+]

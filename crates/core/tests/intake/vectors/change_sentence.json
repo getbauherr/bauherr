@@ -1,0 +1,7 @@
+[
+{"args":[[]],"out":"Nothing open. The Brief stands as drafted."},
+{"args":[["Added: C1"]],"out":"Nothing open. Since the first draft: 1 added."},
+{"args":[["Changed: Goal","Added: C4","Added: Plan step 2","Removed: Out of scope"]],"out":"Nothing open. Since the first draft: 2 added, 1 changed, 1 removed."},
+{"args":[["Removed: Risk"]],"out":"Nothing open. Since the first draft: 1 removed."},
+{"args":[["Changed: A","Changed: B"]],"out":"Nothing open. Since the first draft: 2 changed."}
+]

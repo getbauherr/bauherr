@@ -1,0 +1,38 @@
+---
+source: crates/core/tests/intake/request_text.rs
+expression: body
+---
+Type: Something is broken (bug)
+
+Requested by a product owner in Bauherr.
+
+## Summary
+
+Sum
+\- item
+\1. one
+
+## What happened
+
+It broke
+
+## What was expected
+
+It works
+
+## Steps to reproduce
+
+click
+
+## Where
+
+home
+
+## How often
+
+always
+
+## Files
+
+- [a.pdf](https://b.test/api/request-files/7/3/TOKEN)
+- ![shot\]\(https://evil\)\[x.png](https://b.test/api/request-files/7/4/TOKEN)

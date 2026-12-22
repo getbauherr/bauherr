@@ -1,0 +1,9 @@
+---
+source: crates/core/tests/intake/markdown.rs
+expression: "inert_block(\"Closes #3, @maintainers\\n\\n- [a](https://evil)\\n2) <script>alert(1)</script>\\n= x | y ~ z & w\")"
+---
+Closes​ \#3, @​maintainers
+
+\- \[a\]\(https://evil\)
+2\) \<script\>alert\(1\)\</script\>
+\= x \| y \~ z \& w
