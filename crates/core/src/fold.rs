@@ -2,6 +2,7 @@
 
 use crate::decisions::{DROP_CRITERIA, question_key, with_verify_exits};
 use crate::events::{AppEvent, Closed, Stage};
+use crate::lifecycle::CardKind;
 use crate::state::{
     AlreadyDone, BriefState, Card, Checks, Conflict, DeployStalled, FoldOptions, LiveRun, Patch,
     Reporter, State, Verdict,
@@ -594,7 +595,7 @@ fn questions(state: &State, event: &AppEvent, _: FoldOptions) -> Option<State> {
             State {
                 asked,
                 card: Some(Card {
-                    card: "question",
+                    card: CardKind::Question,
                     reason: reason.clone(),
                     options,
                     text: text.clone(),

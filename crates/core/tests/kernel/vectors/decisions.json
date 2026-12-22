@@ -1,0 +1,1273 @@
+{
+ "input": {
+  "note": "the note",
+  "patchId": "p1",
+  "headSha": "h1",
+  "question": "Which?",
+  "criteria": [
+   "c1",
+   "c2"
+  ]
+ },
+ "rows": [
+  {
+   "ask": "brief",
+   "choice": "approve",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "brief.approved",
+     "data": {
+      "by": "owner"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "brief.approved",
+     "data": {
+      "by": "owner"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "brief",
+   "choice": "request-changes",
+   "needsNote": true,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "brief.changes-requested",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "brief.changes-requested",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "brief",
+   "choice": "discard",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "brief.discarded",
+     "data": {}
+    }
+   ],
+   "commented": [
+    {
+     "type": "brief.discarded",
+     "data": {}
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "result",
+   "choice": "accept",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "result.accepted",
+     "data": {}
+    }
+   ],
+   "commented": [
+    {
+     "type": "result.accepted",
+     "data": {}
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "result",
+   "choice": "send-back",
+   "needsNote": true,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "result.sent-back",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "result.sent-back",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "result",
+   "choice": "drop-criteria",
+   "needsNote": false,
+   "keepsNote": true,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "criteria.dropped",
+     "data": {
+      "criteria": [
+       "c1",
+       "c2"
+      ],
+      "note": "the note"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "criteria.dropped",
+     "data": {
+      "criteria": [
+       "c1",
+       "c2"
+      ],
+      "note": "the note"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:brief-failed",
+   "choice": "retry-brief",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "retry-brief"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "retry-brief"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:brief-failed",
+   "choice": "discard",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "discard"
+     }
+    },
+    {
+     "type": "ticket.closed",
+     "data": {
+      "reason": "discarded"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "discard"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "ticket.closed",
+     "data": {
+      "reason": "discarded"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:failed-runs",
+   "choice": "retry",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "retry"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "retry"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:failed-runs",
+   "choice": "check-again",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "check-again"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "check-again"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:failed-runs",
+   "choice": "retry-with-guidance",
+   "needsNote": true,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "retry-with-guidance"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "retry-with-guidance"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:failed-runs",
+   "choice": "discard",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "discard"
+     }
+    },
+    {
+     "type": "ticket.closed",
+     "data": {
+      "reason": "discarded"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "discard"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "ticket.closed",
+     "data": {
+      "reason": "discarded"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:parked",
+   "choice": "resume",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "resume"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "resume"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:parked",
+   "choice": "discard",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "discard"
+     }
+    },
+    {
+     "type": "ticket.closed",
+     "data": {
+      "reason": "discarded"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "discard"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "ticket.closed",
+     "data": {
+      "reason": "discarded"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:stopped",
+   "choice": "retry",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "retry"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "retry"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:stopped",
+   "choice": "back-to-brief",
+   "needsNote": true,
+   "keepsNote": false,
+   "endsRun": true,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "back-to-brief"
+     }
+    },
+    {
+     "type": "brief.changes-requested",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "back-to-brief"
+     }
+    },
+    {
+     "type": "brief.changes-requested",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:stopped",
+   "choice": "discard",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "discard"
+     }
+    },
+    {
+     "type": "ticket.closed",
+     "data": {
+      "reason": "discarded"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "discard"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "ticket.closed",
+     "data": {
+      "reason": "discarded"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:reporter-silent",
+   "choice": "close",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "close"
+     }
+    },
+    {
+     "type": "intake.closed",
+     "data": {
+      "reason": "not-planned"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "close"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "intake.closed",
+     "data": {
+      "reason": "not-planned"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:reporter-silent",
+   "choice": "ask-again",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "ask-again"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "ask-again"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:reporter-silent",
+   "choice": "accept",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "accept"
+     }
+    },
+    {
+     "type": "intake.accepted",
+     "data": {}
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "accept"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "intake.accepted",
+     "data": {}
+    }
+   ]
+  },
+  {
+   "ask": "question:disputed",
+   "choice": "not-a-bug",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "not-a-bug"
+     }
+    },
+    {
+     "type": "intake.closed",
+     "data": {
+      "reason": "not-a-bug"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "not-a-bug"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "intake.closed",
+     "data": {
+      "reason": "not-a-bug"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:disputed",
+   "choice": "accept",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "accept"
+     }
+    },
+    {
+     "type": "intake.accepted",
+     "data": {}
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "accept"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "intake.accepted",
+     "data": {}
+    }
+   ]
+  },
+  {
+   "ask": "question:disputed",
+   "choice": "ask-again",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "ask-again"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "ask-again"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:verify-rounds",
+   "choice": "one-more-round",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "one-more-round"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "one-more-round"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:verify-rounds",
+   "choice": "accept-anyway",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "accept-anyway"
+     }
+    },
+    {
+     "type": "verify.overridden",
+     "data": {
+      "patchId": "p1",
+      "headSha": "h1"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "accept-anyway"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "verify.overridden",
+     "data": {
+      "patchId": "p1",
+      "headSha": "h1"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:verify-rounds",
+   "choice": "drop-criteria",
+   "needsNote": false,
+   "keepsNote": true,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "drop-criteria"
+     }
+    },
+    {
+     "type": "criteria.dropped",
+     "data": {
+      "criteria": [
+       "c1",
+       "c2"
+      ],
+      "note": "the note"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "drop-criteria"
+     }
+    },
+    {
+     "type": "criteria.dropped",
+     "data": {
+      "criteria": [
+       "c1",
+       "c2"
+      ],
+      "note": "the note"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:verify-rounds",
+   "choice": "discard",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "discard"
+     }
+    },
+    {
+     "type": "ticket.closed",
+     "data": {
+      "reason": "discarded"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "discard"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "ticket.closed",
+     "data": {
+      "reason": "discarded"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:already-done",
+   "choice": "close-as-done",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "close-as-done"
+     }
+    },
+    {
+     "type": "ticket.done-elsewhere",
+     "data": {}
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "close-as-done"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "ticket.done-elsewhere",
+     "data": {}
+    }
+   ]
+  },
+  {
+   "ask": "question:already-done",
+   "choice": "re-run-build",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "re-run-build"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "re-run-build"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:deploy-stalled",
+   "choice": "check-again",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "check-again"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "check-again"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:deploy-stalled",
+   "choice": "continue",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "continue"
+     }
+    },
+    {
+     "type": "ship.deployed",
+     "data": {}
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "continue"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "ship.deployed",
+     "data": {}
+    }
+   ]
+  },
+  {
+   "ask": "question:agent",
+   "choice": "back-to-brief",
+   "needsNote": true,
+   "keepsNote": false,
+   "endsRun": true,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "back-to-brief"
+     }
+    },
+    {
+     "type": "brief.changes-requested",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "back-to-brief"
+     }
+    },
+    {
+     "type": "brief.changes-requested",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:agent",
+   "choice": "own-answer",
+   "needsNote": true,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "own-answer"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "Question: Which?\nAnswer: the note"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "own-answer"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "Question: Which?\nAnswer: the note"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:agent",
+   "choice": "drop-criteria",
+   "needsNote": false,
+   "keepsNote": true,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "drop-criteria"
+     }
+    },
+    {
+     "type": "criteria.dropped",
+     "data": {
+      "criteria": [
+       "c1",
+       "c2"
+      ],
+      "note": "the note"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "Question: Which?\nAnswer: Dropped c1, c2\nthe note"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "drop-criteria"
+     }
+    },
+    {
+     "type": "criteria.dropped",
+     "data": {
+      "criteria": [
+       "c1",
+       "c2"
+      ],
+      "note": "the note"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "Question: Which?\nAnswer: Dropped c1, c2\nthe note"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "question:agent",
+   "choice": "accept-anyway",
+   "needsNote": false,
+   "keepsNote": false,
+   "endsRun": false,
+   "events": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "accept-anyway"
+     }
+    },
+    {
+     "type": "verify.overridden",
+     "data": {
+      "patchId": "p1",
+      "headSha": "h1"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "question.answered",
+     "data": {
+      "option": "accept-anyway"
+     }
+    },
+    {
+     "type": "owner.note",
+     "data": {
+      "note": "a comment"
+     }
+    },
+    {
+     "type": "verify.overridden",
+     "data": {
+      "patchId": "p1",
+      "headSha": "h1"
+     }
+    }
+   ]
+  },
+  {
+   "ask": "working",
+   "choice": "back-to-brief",
+   "needsNote": true,
+   "keepsNote": false,
+   "endsRun": true,
+   "events": [
+    {
+     "type": "brief.changes-requested",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ],
+   "commented": [
+    {
+     "type": "brief.changes-requested",
+     "data": {
+      "note": "the note"
+     }
+    }
+   ]
+  }
+ ],
+ "agent": {
+  "events": [
+   {
+    "type": "question.answered",
+    "data": {
+     "option": "left"
+    }
+   },
+   {
+    "type": "owner.note",
+    "data": {
+     "note": "Question: Left or right?\nAnswer: left\nthe note"
+    }
+   }
+  ],
+  "commented": [
+   {
+    "type": "question.answered",
+    "data": {
+     "option": "left"
+    }
+   },
+   {
+    "type": "owner.note",
+    "data": {
+     "note": "Question: Left or right?\nAnswer: left\nthe note"
+    }
+   }
+  ]
+ },
+ "missing": true
+}

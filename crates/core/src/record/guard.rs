@@ -5,6 +5,8 @@ use super::schema::{
     RecordField, RecordSource, RecordType, ResultSummary, Risk, StateRow, TicketRecord,
     describe_issue, parse_record,
 };
+use serde::{Deserialize, Serialize};
+
 use crate::events::Stage;
 
 /// A refusal of the record store; the sentence names the cause and the fix.
@@ -38,7 +40,8 @@ impl RecordError {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PatchBy {
     pub stage: Stage,
     pub run_id: String,
@@ -46,25 +49,44 @@ pub struct PatchBy {
 
 /// The fields a patch sets; a field left `None` keeps its value, `Some(None)` clears it.
 #[allow(clippy::option_option)]
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RecordPatch {
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub goal: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none", rename = "type")]
     pub kind: Option<RecordType>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<RecordSource>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub criteria: Option<Vec<Criterion>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub dropped: Option<Vec<DroppedCriterion>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub constraints: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub out_of_scope: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub visible: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub risk: Option<Option<Risk>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub decisions: Option<Vec<Decision>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub plan: Option<Plan>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub relations: Option<Vec<ProposedRelation>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub shape: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub flow: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub state_table: Option<Vec<StateRow>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub findings: Option<Vec<Finding>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub handoff: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<Option<ResultSummary>>,
 }
 

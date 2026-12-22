@@ -1,14 +1,15 @@
 //! What the event log of one Ticket folds to.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::events::{Closed, EventType, Stage, StallReason, Suggestion};
+use crate::lifecycle::CardKind;
 use crate::limits::read::words;
 
 /// The open question of a Ticket; `card` is always `question`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Card {
-    pub card: &'static str,
+    pub card: CardKind,
     pub reason: String,
     pub options: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -17,14 +18,14 @@ pub struct Card {
     pub suggestion: Option<Suggestion>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Verdict {
     pub patch_id: String,
     pub head_sha: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LiveRun {
     pub stage: Stage,
@@ -32,14 +33,14 @@ pub struct LiveRun {
     pub fingerprint: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Reporter {
     pub rounds: i64,
     pub waiting: bool,
     pub reminded: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Patch {
     pub id: String,
@@ -47,20 +48,20 @@ pub struct Patch {
     pub head_sha: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Conflict {
     pub patch_id: String,
     pub base: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AlreadyDone {
     pub by: String,
     pub evidence: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeployStalled {
     pub reason: StallReason,
     pub checks: Vec<String>,
@@ -83,7 +84,7 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct State {
     pub stage: Stage,

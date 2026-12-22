@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::limits::read::{Bound, Fields, Issue, Reader, Text, words};
@@ -57,13 +57,13 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Question {
     pub text: String,
     pub suggested: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IntakeResult {
     pub outcome: IntakeOutcome,
@@ -123,20 +123,20 @@ pub(super) fn intake(raw: &Value) -> Result<IntakeResult, Vec<Issue>> {
     whole(raw, read).0
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BriefCriterion {
     pub text: String,
     pub verify: VerifyBy,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BriefDecision {
     pub question: String,
     pub options: Vec<DecisionOption>,
     pub recommended: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BriefResult {
     pub goal: String,
@@ -235,14 +235,14 @@ pub(super) fn brief(raw: &Value) -> Result<BriefResult, Vec<Issue>> {
     whole(raw, read).0
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SelfCheck {
     pub criterion: String,
     pub status: CriterionStatus,
     pub pointer: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Built {
     pub pr: i64,
@@ -254,13 +254,13 @@ pub struct Built {
 }
 
 /// The pull request or Ticket that already covers the work, as `#<number>`, and the evidence for it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DoneElsewhere {
     pub by: String,
     pub evidence: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum BuildResult {
     Built(Built),
@@ -363,7 +363,7 @@ pub(super) fn build(raw: &Value) -> Result<BuildResult, Vec<Issue>> {
     branches.swap_remove(chosen).0
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewResult {
     pub head_sha: String,
@@ -395,14 +395,14 @@ words! {
 }
 
 /// What the verifier found for one criterion; `waived` is not for it to say.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VerifiedCriterion {
     pub id: String,
     pub status: CriterionStatus,
     pub proof: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VerifyResult {
     pub head_sha: String,

@@ -1,5 +1,7 @@
 //! The gate a verdict passes before it is recorded: every refusal names the rule, the cause and the fix.
 
+use serde::Deserialize;
+
 use super::pairs::{Shot, pair_problems, pairs_of};
 use crate::limits::js_trim;
 use crate::record::schema::{Criterion, CriterionStatus, Finding, TicketRecord, VerifyKind};
@@ -11,7 +13,8 @@ pub const UNPROVEN_FIX: &str = "attach proof or name a finding";
 const UNPROVEN_WHY: &str = "changes with no finding and no missing or partial criterion";
 
 /// What the store knows about the run, the pull request and the proofs of the record.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GateFacts {
     pub build_claimed_by: Option<String>,
     pub verify_held_by: Option<String>,
@@ -24,7 +27,8 @@ pub struct GateFacts {
     pub shots: Vec<Shot>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GatePatch {
     pub id: String,
     pub head_sha: String,

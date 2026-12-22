@@ -38,7 +38,7 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Suggestion {
     pub choice: SuggestedChoice,
     #[serde(skip_serializing_if = "Option::is_none")]
