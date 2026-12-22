@@ -409,8 +409,11 @@ impl Http {
                 Some(key) => page.get(key).cloned().unwrap_or(Value::Null),
                 None => page,
             };
-            let items: Vec<T> =
-                serde_json::from_value(items).map_err(|e| self.unreadable("GET", &next, &e))?;
+            let items: Vec<T> = if items.is_null() {
+                Vec::new()
+            } else {
+                serde_json::from_value(items).map_err(|e| self.unreadable("GET", &next, &e))?
+            };
             out.extend(items);
             let Some(target) = answer.link.as_deref().and_then(next_link) else {
                 return Ok(out);
