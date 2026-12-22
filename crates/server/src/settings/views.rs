@@ -119,10 +119,11 @@ struct SourceRecord {
 
 /// The forge Connections a Product can read through, and every Product with its repositories and sources.
 pub async fn load_products(pool: &PgPool, workspace: i64) -> Result<ProductsView> {
-    let rows: Vec<products::Product> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {} FROM products WHERE workspace_id = $1 ORDER BY id",
-        products::COLUMNS
-    )))
+    let rows: Vec<products::Product> = sqlx::query_as(concat!(
+        "SELECT ",
+        products::product_columns!(),
+        " FROM products WHERE workspace_id = $1 ORDER BY id"
+    ))
     .bind(workspace)
     .fetch_all(pool)
     .await?;

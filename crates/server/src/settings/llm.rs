@@ -9,8 +9,9 @@ use sqlx::{FromRow, PgConnection, PgExecutor};
 
 use super::connections::{self, Connection};
 use super::guards::NOT_IN_WORKSPACE;
-use super::workspaces::{COLUMNS as WORKSPACE_COLUMNS, TIERS, Workspace, lock_ambient};
+use super::workspaces::{TIERS, Workspace, key_workspace, lock_ambient, workspace_columns};
 use super::{Error, FieldError, Result, Services, unique_violation};
+use crate::config::Secret;
 use crate::db;
 use crate::gateway::default_model;
 use crate::gateway::files::{remove_provider, write_provider};
@@ -70,7 +71,7 @@ pub struct LlmInput {
     pub provider: String,
     pub fields: BTreeMap<String, String>,
     pub writes_mockups: Option<String>,
-    pub secret: String,
+    pub secret: Secret,
     /// Only at create; later it must stay as it is.
     pub slug: Option<String>,
 }
@@ -109,7 +110,7 @@ fn slug_of(
     preset: Preset,
     others: &[String],
 ) -> Result<String> {
-    let original_slug = original.map(|o| o.slug.as_str());
+    let original_slug = original.and_then(|o| o.slug.as_deref());
     let slug = input
         .slug
         .as_deref()
@@ -170,7 +171,7 @@ fn assert_complete(preset: Preset, config: &ProviderConfig, secret: &str) -> Res
 struct Original {
     id: i64,
     kind: String,
-    slug: String,
+    slug: Option<String>,
     provider: Option<String>,
     config: Json<Value>,
     secret: Option<String>,
@@ -233,9 +234,11 @@ async fn write(
     workspace: i64,
     input: &LlmInput,
 ) -> Result<Written> {
-    let ws: Workspace = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {WORKSPACE_COLUMNS} FROM workspaces WHERE id = $1 FOR UPDATE"
-    )))
+    let ws: Workspace = sqlx::query_as(concat!(
+        "SELECT ",
+        workspace_columns!(),
+        " FROM workspaces WHERE id = $1 FOR UPDATE"
+    ))
     .bind(workspace)
     .fetch_optional(&mut *conn)
     .await?
@@ -296,7 +299,7 @@ async fn write(
         .map(|row| row.slug)
         .collect();
     let slug = slug_of(input, original.as_ref(), preset, &others)?;
-    assert_complete(preset, &strings(&config), &input.secret)?;
+    assert_complete(preset, &strings(&config), input.secret.expose())?;
     if preset.def().auth == Auth::Ambient {
         lock_ambient(conn).await?;
         let workspaces: i64 = sqlx::query_scalar("SELECT count(*) FROM workspaces")
@@ -306,10 +309,10 @@ async fn write(
             return Err(field("provider", AMBIENT_ONE_WORKSPACE));
         }
     }
-    let sealed = if input.secret.is_empty() {
+    let sealed = if input.secret.expose().is_empty() {
         None
     } else {
-        Some(seal(sv.keys, &input.secret)?)
+        Some(seal(sv.keys, input.secret.expose())?)
     };
     let stored = save_row(
         sv,
@@ -321,6 +324,7 @@ async fn write(
         sealed.as_deref(),
     )
     .await?;
+    let mut unit_changed = false;
     let rows = llm_connections(&mut *conn, workspace).await?;
     let slugs: Vec<String> = rows.iter().map(|row| row.slug.clone()).collect();
     let before_preset = original
@@ -336,6 +340,7 @@ async fn write(
         );
         let unit = unit_of(&rows);
         if ws.budget_unit != unit || ws.model_by_tier.0 != tiers {
+            unit_changed = ws.budget_unit != unit;
             sqlx::query(
                 "UPDATE workspaces SET budget_unit = $2, model_by_tier = $3, updated_at = $4 WHERE id = $1",
             )
@@ -350,7 +355,7 @@ async fn write(
     } else {
         ws.model_by_tier.0.clone()
     };
-    Ok(Written {
+    let written = Written {
         workspace,
         workspace_slug: ws.slug,
         connection: stored,
@@ -358,7 +363,14 @@ async fn write(
         preset,
         secret: sealed.or_else(|| original.and_then(|o| o.secret)),
         tiers,
-    })
+    };
+    if sv.gateway.enabled() {
+        if unit_changed {
+            update_key(sv, conn, workspace).await?;
+        }
+        publish_files(sv, &mut *conn, &written).await?;
+    }
+    Ok(written)
 }
 
 async fn save_row(
@@ -414,10 +426,17 @@ async fn save_row(
     Ok(saved)
 }
 
-async fn publish(sv: &Services<'_>, written: &Written) -> Result<()> {
-    if !sv.gateway.enabled() {
-        return Ok(());
-    }
+async fn update_key(sv: &Services<'_>, conn: &mut PgConnection, workspace: i64) -> Result<()> {
+    let key = key_workspace(conn, workspace).await?;
+    sv.gateway.ensure_key(sv.keys, &key).await?;
+    Ok(())
+}
+
+async fn publish_files(
+    sv: &Services<'_>,
+    db: impl PgExecutor<'_>,
+    written: &Written,
+) -> Result<()> {
     let dir = sv.gateway.config_dir();
     let def = written.preset.def();
     if def.auth == Auth::File
@@ -438,8 +457,12 @@ async fn publish(sv: &Services<'_>, written: &Written) -> Result<()> {
         _ => vec![SecretExt::Key, SecretExt::Json],
     };
     remove_provider(&dir, &written.workspace_slug, &written.slug, &stale).await?;
-    sv.gateway.render_models(sv.pool, sv.keys).await?;
-    if sv.gateway.config.url.is_some() {
+    sv.gateway.render_models(db, sv.keys).await?;
+    Ok(())
+}
+
+async fn verify_if_on(sv: &Services<'_>, written: &Written) -> Result<()> {
+    if sv.gateway.enabled() && sv.gateway.config.url.is_some() {
         verify(sv, written).await?;
     }
     Ok(())
@@ -484,7 +507,7 @@ pub async fn save(sv: &Services<'_>, workspace: i64, input: &LlmInput) -> Result
         write(sv, conn, workspace, input).await
     })
     .await?;
-    publish(sv, &written).await?;
+    verify_if_on(sv, &written).await?;
     connections::find(sv.pool, written.connection)
         .await?
         .ok_or(Error::NotFound)
@@ -502,6 +525,7 @@ pub async fn republish(sv: &Services<'_>, workspace: i64, id: i64) -> Result<Con
     .await?
     .filter(|row: &Original| row.kind == "llm-provider")
     .ok_or_else(|| Error::refused(NOT_IN_WORKSPACE))?;
+    let slug = row.slug.ok_or_else(|| Error::refused(NOT_IN_WORKSPACE))?;
     let ws = super::workspaces::find(sv.pool, workspace)
         .await?
         .ok_or(Error::NotFound)?;
@@ -509,21 +533,26 @@ pub async fn republish(sv: &Services<'_>, workspace: i64, id: i64) -> Result<Con
         workspace,
         workspace_slug: ws.slug,
         connection: row.id,
-        slug: row.slug,
+        slug,
         preset: Preset::of(row.provider.as_deref()).unwrap_or(Preset::Anthropic),
         secret: row.secret,
         tiers: ws.model_by_tier.0,
     };
-    publish(sv, &written).await?;
+    if sv.gateway.enabled() {
+        publish_files(sv, sv.pool, &written).await?;
+    }
+    verify_if_on(sv, &written).await?;
     connections::find(sv.pool, id).await?.ok_or(Error::NotFound)
 }
 
 /// Deletes an LLM provider Connection no tier points at; its key file and model entries go with it.
 pub async fn delete(sv: &Services<'_>, workspace: i64, id: i64) -> Result<()> {
-    let (slug, ws_slug) = db::transaction(sv.pool, async |conn: &mut PgConnection| {
-        let ws: Workspace = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "SELECT {WORKSPACE_COLUMNS} FROM workspaces WHERE id = $1 FOR UPDATE"
-        )))
+    db::transaction(sv.pool, async |conn: &mut PgConnection| {
+        let ws: Workspace = sqlx::query_as(concat!(
+            "SELECT ",
+            workspace_columns!(),
+            " FROM workspaces WHERE id = $1 FOR UPDATE"
+    ))
         .bind(workspace)
         .fetch_optional(&mut *conn)
         .await?
@@ -553,7 +582,8 @@ pub async fn delete(sv: &Services<'_>, workspace: i64, id: i64) -> Result<()> {
             .execute(&mut *conn)
             .await?;
         let rows = llm_connections(&mut *conn, workspace).await?;
-        if !rows.is_empty() && ws.budget_unit != unit_of(&rows) {
+        let unit_changed = !rows.is_empty() && ws.budget_unit != unit_of(&rows);
+        if unit_changed {
             sqlx::query("UPDATE workspaces SET budget_unit = $2, updated_at = $3 WHERE id = $1")
                 .bind(workspace)
                 .bind(unit_of(&rows))
@@ -561,12 +591,14 @@ pub async fn delete(sv: &Services<'_>, workspace: i64, id: i64) -> Result<()> {
                 .execute(&mut *conn)
                 .await?;
         }
-        Ok((slug, ws.slug))
+        if sv.gateway.enabled() {
+            if unit_changed {
+                update_key(sv, conn, workspace).await?;
+            }
+            remove_provider(&sv.gateway.config_dir(), &ws.slug, &slug, &[]).await?;
+            sv.gateway.render_models(&mut *conn, sv.keys).await?;
+        }
+        Ok(())
     })
-    .await?;
-    if sv.gateway.enabled() {
-        remove_provider(&sv.gateway.config_dir(), &ws_slug, &slug, &[]).await?;
-        sv.gateway.render_models(sv.pool, sv.keys).await?;
-    }
-    Ok(())
+    .await
 }

@@ -10,11 +10,16 @@ use super::guards::{NOT_IN_WORKSPACE, blocked_by_connection};
 use super::{Error, FieldError, Result, Services, llm};
 use crate::auth::hex;
 use crate::config::Keys;
+use crate::config::Secret;
 use crate::secrets::{decrypt, seal};
 
-const COLUMNS: &str = "id, workspace_id, name, kind, provider, slug, config,
+macro_rules! connection_columns {
+    () => {
+        "id, workspace_id, name, kind, provider, slug, config,
     secret IS NOT NULL AS has_secret, webhook_secret IS NOT NULL AS has_webhook_secret,
-    webhook_delivered_at, capabilities, created_at, updated_at";
+    webhook_delivered_at, capabilities, created_at, updated_at"
+    };
+}
 
 /// A Connection row. Its secrets are never part of it.
 #[derive(Debug, Clone, FromRow)]
@@ -35,18 +40,22 @@ pub struct Connection {
 }
 
 pub async fn find(db: impl PgExecutor<'_>, id: i64) -> Result<Option<Connection>> {
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {COLUMNS} FROM connections WHERE id = $1"
-    )))
+    Ok(sqlx::query_as(concat!(
+        "SELECT ",
+        connection_columns!(),
+        " FROM connections WHERE id = $1"
+    ))
     .bind(id)
     .fetch_optional(db)
     .await?)
 }
 
 pub async fn list(db: impl PgExecutor<'_>, workspace: i64) -> Result<Vec<Connection>> {
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {COLUMNS} FROM connections WHERE workspace_id = $1 ORDER BY id"
-    )))
+    Ok(sqlx::query_as(concat!(
+        "SELECT ",
+        connection_columns!(),
+        " FROM connections WHERE workspace_id = $1 ORDER BY id"
+    ))
     .bind(workspace)
     .fetch_all(db)
     .await?)
@@ -58,7 +67,7 @@ pub struct ConnectionInput {
     pub id: i64,
     pub kind: String,
     pub config: Value,
-    pub secret: Option<String>,
+    pub secret: Option<Secret>,
     pub capabilities: Value,
 }
 
@@ -81,7 +90,9 @@ pub async fn connection_input(
         id,
         kind,
         config: config.0,
-        secret: secret.map(|stored| decrypt(keys, &stored)).transpose()?,
+        secret: secret
+            .map(|stored| decrypt(keys, &stored).map(Secret::new))
+            .transpose()?,
         capabilities: capabilities.map_or_else(|| json!({}), |c| c.0),
     })
 }
@@ -143,7 +154,7 @@ fn app_errors(form: &ForgeInput, keeps_secret: bool) -> Vec<FieldError> {
         message: "Enter the number shown in GitHub.".to_owned(),
     })
     .collect();
-    if !keeps_secret && form.secret.is_empty() {
+    if !keeps_secret && form.secret.expose().is_empty() {
         errors.push(FieldError {
             path: "secret".to_owned(),
             message: "Paste the App private key.".to_owned(),
@@ -165,7 +176,7 @@ pub fn forge_config(before: Option<&Value>, form: &ForgeInput) -> Result<Value> 
     }
     let keeps = before.is_some_and(|b| is_github_app("github", b));
     if form.auth != "app" {
-        if keeps && form.secret.is_empty() {
+        if keeps && form.secret.expose().is_empty() {
             return Err(Error::field("secret", "Enter a personal access token."));
         }
         return Ok(Value::Object(config));
@@ -189,7 +200,7 @@ pub struct ForgeInput {
     pub base_url: String,
     pub app_id: String,
     pub installation_id: String,
-    pub secret: String,
+    pub secret: Secret,
 }
 
 /// Creates or changes a forge Connection of `workspace`. A new secret is stored sealed and clears the
@@ -206,10 +217,10 @@ pub async fn save_forge(
     if name.is_empty() {
         return Err(Error::field("name", "This field is required."));
     }
-    let sealed = if form.secret.is_empty() {
+    let sealed = if form.secret.expose().is_empty() {
         None
     } else {
-        Some(seal(sv.keys, &form.secret)?)
+        Some(seal(sv.keys, form.secret.expose())?)
     };
     let id = match form.id {
         None => {

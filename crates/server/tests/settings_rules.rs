@@ -1,5 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use bauherr_server::config::Secret;
 use bauherr_server::settings::connections::{ForgeInput, forge_config, web_origin};
 use bauherr_server::settings::guards::tickets_message;
 use bauherr_server::settings::path_sets::{PathSets, format_path_sets, parse_path_sets};
@@ -260,7 +261,7 @@ fn github(auth: &str, app: &str, installation: &str, secret: &str) -> ForgeInput
         auth: auth.into(),
         app_id: app.into(),
         installation_id: installation.into(),
-        secret: secret.into(),
+        secret: Secret::new(secret),
         ..ForgeInput::default()
     }
 }

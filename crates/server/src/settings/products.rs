@@ -14,12 +14,16 @@ use crate::secrets::seal;
 
 pub const OTHER_REPO: &str = "__other";
 
-pub(crate) const COLUMNS: &str =
-    "id, workspace_id, name, slug, state, connected_at, executor, release_mode,
+macro_rules! product_columns {
+    () => {
+        "id, workspace_id, name, slug, state, connected_at, executor, release_mode,
     staging_url, deploy_checks, deploy_wait_minutes, required_checks, risk_areas, path_sets,
     intake_excluded_labels, outside_issues_per_day, reporter_remind_days, reporter_silent_days,
     backlog_brief_limit, auto_close, auto_accept, auto_accept_max_send_back, incident_intake,
-    incident_secret IS NOT NULL AS has_incident_secret, created_at, updated_at";
+    incident_secret IS NOT NULL AS has_incident_secret, created_at, updated_at"
+    };
+}
+pub(crate) use product_columns;
 
 /// A Product row. The incident secret is never part of it.
 #[derive(Debug, Clone, FromRow)]
@@ -54,9 +58,11 @@ pub struct Product {
 
 /// A Product of `workspace`, or `None` when there is none with that id in it.
 pub async fn find(db: impl PgExecutor<'_>, workspace: i64, id: i64) -> Result<Option<Product>> {
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {COLUMNS} FROM products WHERE id = $1 AND workspace_id = $2"
-    )))
+    Ok(sqlx::query_as(concat!(
+        "SELECT ",
+        product_columns!(),
+        " FROM products WHERE id = $1 AND workspace_id = $2"
+    ))
     .bind(id)
     .bind(workspace)
     .fetch_optional(db)

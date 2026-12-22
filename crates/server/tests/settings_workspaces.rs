@@ -10,7 +10,7 @@ use bauherr_server::gateway::Gateway;
 use bauherr_server::settings::workspaces::{self, ModelsInput};
 use bauherr_server::settings::{Error, Services};
 use chrono::TimeDelta;
-use common::{NOW, at, workspace};
+use common::{NOW, account, at, workspace};
 use gateway_support::{gateway, keys};
 use serde_json::json;
 use sqlx::PgPool;
@@ -54,8 +54,11 @@ async fn creating_a_workspace_checks_name_slug_and_ambient(pool: PgPool) {
     let (keys, dir) = (keys(), tempfile::tempdir().unwrap());
     let gw = gateway(dir.path(), &[]);
     let sv = sv(&pool, &keys, &gw, 0);
+    let creator = account(&pool, "c@x.test", "admin").await;
 
-    let made = workspaces::create(&sv, " Acme Corp ", "").await.unwrap();
+    let made = workspaces::create(&sv, creator, " Acme Corp ", "")
+        .await
+        .unwrap();
     assert_eq!(
         (made.name.as_str(), made.slug.as_str()),
         ("Acme Corp", "acme-corp")
@@ -66,17 +69,30 @@ async fn creating_a_workspace_checks_name_slug_and_ambient(pool: PgPool) {
         .await
         .unwrap();
     assert!(sealed.starts_with("enc:v1:"));
+    let member: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM memberships WHERE account_id = $1 AND workspace_id = $2 AND scope = 'workspace')",
+    )
+    .bind(creator)
+    .bind(made.id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(member);
 
     for (name, slug, expected) in [
         ("Other", "acme-corp", "slug: Value must be unique"),
         ("Other", "!!", "slug: Use letters or digits"),
         ("  ", "x", "Name is required."),
     ] {
-        let error = workspaces::create(&sv, name, slug).await.unwrap_err();
+        let error = workspaces::create(&sv, creator, name, slug)
+            .await
+            .unwrap_err();
         assert_eq!(said(&error), expected);
     }
     llm(&pool, made.id, "bedrock-ambient", "ambient").await;
-    let error = workspaces::create(&sv, "Third", "").await.unwrap_err();
+    let error = workspaces::create(&sv, creator, "Third", "")
+        .await
+        .unwrap_err();
     assert_eq!(
         said(&error),
         format!("name: {}", workspaces::AMBIENT_WORKSPACE_TAKEN)
@@ -130,7 +146,8 @@ async fn creating_a_workspace_registers_its_key_and_rolls_back_when_the_gateway_
     let url = server.uri();
     let gw = gateway(dir.path(), &["--gateway-admin-url", &url]);
     let sv = sv(&pool, &keys, &gw, 0);
-    workspaces::create(&sv, "Acme", "").await.unwrap();
+    let creator = account(&pool, "c@x.test", "admin").await;
+    workspaces::create(&sv, creator, "Acme", "").await.unwrap();
     let puts = server
         .received_requests()
         .await
@@ -148,7 +165,11 @@ async fn creating_a_workspace_registers_its_key_and_rolls_back_when_the_gateway_
     let url = down.uri();
     let gw = gateway(dir.path(), &["--gateway-admin-url", &url]);
     let sv = self::sv(&pool, &keys, &gw, 0);
-    assert!(workspaces::create(&sv, "Broken", "").await.is_err());
+    assert!(
+        workspaces::create(&sv, creator, "Broken", "")
+            .await
+            .is_err()
+    );
     let count: i64 = sqlx::query_scalar("SELECT count(*) FROM workspaces WHERE slug = 'broken'")
         .fetch_one(&pool)
         .await
@@ -216,7 +237,7 @@ async fn saving_models_validates_the_budget_and_the_tiers(pool: PgPool) {
         ),
         (
             models("usd", "-1", ["", "", ""]),
-            "budgetUsd30d: -1 is less than the minimum allowed value of 0.",
+            "budgetUsd30d: -1 is less than the min allowed Value of 0.",
         ),
         (
             models("tokens", "NaN", ["", "", ""]),
@@ -253,7 +274,8 @@ async fn changing_the_budget_updates_the_key_at_the_gateway(pool: PgPool) {
     let url = server.uri();
     let gw = gateway(dir.path(), &["--gateway-admin-url", &url]);
     let sv = sv(&pool, &keys, &gw, 0);
-    let made = workspaces::create(&sv, "Acme", "").await.unwrap();
+    let creator = account(&pool, "c@x.test", "admin").await;
+    let made = workspaces::create(&sv, creator, "Acme", "").await.unwrap();
     let before = server.received_requests().await.unwrap().len();
     workspaces::save_models(&sv, made.id, &models("usd", "7", ["", "", ""]))
         .await

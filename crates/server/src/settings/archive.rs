@@ -54,9 +54,9 @@ async fn named(conn: &mut PgConnection, id: i64) -> Result<Option<Named>, sqlx::
 }
 
 /// Hides the Workspace and stops its work at once: the gateway key is dropped here and at the gateway,
-/// every open agent session ends, and an audit row is written. It can be restored for 14 days. The
-/// last live Workspace cannot be archived.
-pub async fn archive(sv: &Services<'_>, actor: &Account, id: i64) -> Result<()> {
+/// every open agent session ends, and an audit row is written. `typed_name` must be the Workspace
+/// name. It can be restored for 14 days. The last live Workspace cannot be archived.
+pub async fn archive(sv: &Services<'_>, actor: &Account, id: i64, typed_name: &str) -> Result<()> {
     assert_admin(actor)?;
     let slug = db::transaction(sv.pool, async |conn: &mut PgConnection| {
         lock(conn).await?;
@@ -64,6 +64,9 @@ pub async fn archive(sv: &Services<'_>, actor: &Account, id: i64) -> Result<()> 
             .await?
             .filter(|ws| ws.archived_at.is_none())
             .ok_or_else(|| Error::refused("Workspace not found."))?;
+        if typed_name != ws.name {
+            return Err(Error::refused("Type the Workspace name to confirm."));
+        }
         let another: bool = sqlx::query_scalar(
             "SELECT EXISTS (SELECT 1 FROM workspaces WHERE archived_at IS NULL AND id <> $1)",
         )

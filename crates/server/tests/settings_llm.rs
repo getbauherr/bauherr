@@ -7,13 +7,14 @@ use std::collections::BTreeMap;
 use std::os::unix::fs::PermissionsExt;
 
 use bauherr_server::config::Keys;
+use bauherr_server::config::Secret;
 use bauherr_server::gateway::Gateway;
 use bauherr_server::settings::llm::{
     AMBIENT_ONE_WORKSPACE, IAM_SECRET_SHAPE, LlmInput, delete, republish, save,
 };
 use bauherr_server::settings::{Error, Services, workspaces};
-use common::{NOW, at, workspace};
-use gateway_support::{gateway, keys};
+use common::{NOW, account, at, workspace};
+use gateway_support::{gateway, keys, seal};
 use sqlx::PgPool;
 use wiremock::matchers::method;
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -46,7 +47,7 @@ fn input(provider: &str, fields: &[(&str, &str)], secret: &str) -> LlmInput {
             .iter()
             .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
             .collect(),
-        secret: secret.into(),
+        secret: Secret::new(secret),
         ..LlmInput::default()
     }
 }
@@ -199,10 +200,11 @@ async fn a_racing_workspace_and_ambient_connection_never_both_win(pool: PgPool) 
     let (keys, dir) = (keys(), tempfile::tempdir().unwrap());
     let gw = gateway(dir.path(), &[]);
     let sv = sv(&pool, &keys, &gw);
+    let creator = account(&pool, "c@x.test", "admin").await;
     let ws = workspace(&pool, "a").await;
     let ambient = input("bedrock-ambient", &[("awsRegion", "eu")], "");
     let (made, saved) = tokio::join!(
-        workspaces::create(&sv, "Second", ""),
+        workspaces::create(&sv, creator, "Second", ""),
         save(&sv, ws, &ambient)
     );
     assert!(made.is_ok() != saved.is_ok(), "{made:?} {saved:?}");
@@ -361,4 +363,193 @@ async fn the_models_view_shows_the_first_connections_tiers_bare(pool: PgPool) {
     assert_eq!(view.model_by_tier["cheap"], "m1");
     assert_eq!(view.model_by_tier["strong"], "x");
     assert_eq!(view.budget_usd30d, Some(2.5));
+}
+
+async fn gateway_server(messages: u16) -> MockServer {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(serde_json::json!({"resources": []})),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("PUT"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(messages))
+        .mount(&server)
+        .await;
+    server
+}
+
+async fn give_key(pool: &PgPool, ws: i64) {
+    sqlx::query("UPDATE workspaces SET gateway_key = $2 WHERE id = $1")
+        .bind(ws)
+        .bind(seal("sk-bauherr-0123"))
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+async fn capabilities(pool: &PgPool, id: i64) -> serde_json::Value {
+    sqlx::query_scalar("SELECT capabilities FROM connections WHERE id = $1")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn verifying_records_the_time_or_the_last_error(pool: PgPool) {
+    let (keys, dir) = (keys(), tempfile::tempdir().unwrap());
+    std::fs::write(dir.path().join("config.yaml"), "llm:\n  models: []\n").unwrap();
+    let ws = workspace(&pool, "a").await;
+    give_key(&pool, ws).await;
+
+    let ok = gateway_server(200).await;
+    let url = ok.uri();
+    let gw = gateway(
+        dir.path(),
+        &["--gateway-admin-url", &url, "--gateway-url", &url],
+    );
+    let made = save(&sv(&pool, &keys, &gw), ws, &input("anthropic", &[], "sk"))
+        .await
+        .unwrap();
+    let caps = capabilities(&pool, made.id).await;
+    assert!(caps.get("verifiedAt").is_some() && caps.get("lastError").is_none());
+    let posted = ok.received_requests().await.unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&posted.last().unwrap().body).unwrap();
+    assert_eq!(body["model"], "ws-a/anthropic/claude-haiku-5-5");
+
+    let refusing = gateway_server(401).await;
+    let url = refusing.uri();
+    let gw = gateway(
+        dir.path(),
+        &["--gateway-admin-url", &url, "--gateway-url", &url],
+    );
+    republish(&sv(&pool, &keys, &gw), ws, made.id)
+        .await
+        .unwrap();
+    let caps = capabilities(&pool, made.id).await;
+    assert!(caps.get("verifiedAt").is_none());
+    assert_eq!(caps["lastError"], "HTTP 401");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_unit_flip_reaches_the_gateway_and_a_failing_gateway_saves_nothing(pool: PgPool) {
+    let (keys, dir) = (keys(), tempfile::tempdir().unwrap());
+    std::fs::write(dir.path().join("config.yaml"), "llm:\n  models: []\n").unwrap();
+    let ws = workspace(&pool, "a").await;
+    give_key(&pool, ws).await;
+    let server = gateway_server(200).await;
+    let url = server.uri();
+    let gw = gateway(dir.path(), &["--gateway-admin-url", &url]);
+    let sv = sv(&pool, &keys, &gw);
+    save(&sv, ws, &input("anthropic", &[], "k")).await.unwrap();
+
+    let tokens_budgets = |requests: Vec<wiremock::Request>| {
+        requests
+            .iter()
+            .filter(|r| r.method.as_str() == "PUT")
+            .filter(|r| String::from_utf8_lossy(&r.body).contains("\"Tokens\""))
+            .count()
+    };
+    assert_eq!(tokens_budgets(server.received_requests().await.unwrap()), 0);
+    let second = save(&sv, ws, &input("bedrock", &[("awsRegion", "eu")], "k"))
+        .await
+        .unwrap();
+    assert_eq!(tiers(&pool, ws).await.0, "tokens");
+    assert!(tokens_budgets(server.received_requests().await.unwrap()) >= 1);
+
+    delete(&sv, ws, second.id).await.unwrap();
+    assert_eq!(tiers(&pool, ws).await.0, "usd");
+    let usd_after = server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| r.method.as_str() == "PUT")
+        .filter(|r| String::from_utf8_lossy(&r.body).contains("\"USD\""))
+        .count();
+    assert!(usd_after >= 3, "{usd_after}");
+
+    let down = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(500))
+        .mount(&down)
+        .await;
+    let url = down.uri();
+    let gw = gateway(dir.path(), &["--gateway-admin-url", &url]);
+    let failing = self::sv(&pool, &keys, &gw);
+    assert!(
+        save(&failing, ws, &input("bedrock", &[("awsRegion", "eu")], "k"))
+            .await
+            .is_err()
+    );
+    assert_eq!(tiers(&pool, ws).await.0, "usd");
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM connections WHERE workspace_id = $1")
+        .bind(ws)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(rows, 1);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_resave_keeps_the_mockup_setting_and_a_forge_connection_is_refused(pool: PgPool) {
+    let (keys, dir) = (keys(), tempfile::tempdir().unwrap());
+    let gw = gateway(dir.path(), &[]);
+    let sv = sv(&pool, &keys, &gw);
+    let ws = workspace(&pool, "a").await;
+    let made = save(
+        &sv,
+        ws,
+        &LlmInput {
+            writes_mockups: Some("0".into()),
+            ..input("anthropic", &[], "k")
+        },
+    )
+    .await
+    .unwrap();
+    save(
+        &sv,
+        ws,
+        &LlmInput {
+            id: Some(made.id),
+            name: "renamed".into(),
+            ..input("anthropic", &[], "")
+        },
+    )
+    .await
+    .unwrap();
+    let config: serde_json::Value =
+        sqlx::query_scalar("SELECT config FROM connections WHERE id = $1")
+            .bind(made.id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(config["writesMockups"], "0");
+
+    let forge: i64 = sqlx::query_scalar(
+        "INSERT INTO connections (workspace_id, name, kind, config) VALUES ($1, 'g', 'github', '{}') RETURNING id",
+    )
+    .bind(ws)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let error = save(
+        &sv,
+        ws,
+        &LlmInput {
+            id: Some(forge),
+            ..input("anthropic", &[], "")
+        },
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(error.to_string(), "A Connection cannot change its kind.");
+    let error = republish(&sv, ws, forge).await.unwrap_err();
+    assert_eq!(error.to_string(), "Not in this Workspace");
 }

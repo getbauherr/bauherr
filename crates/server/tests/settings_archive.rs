@@ -16,7 +16,10 @@ use bauherr_server::settings::workspaces::{self};
 use chrono::TimeDelta;
 use common::{NOW, account, at, membership, product, workspace};
 use gateway_support::{gateway, keys};
+use serde_json::json;
 use sqlx::PgPool;
+use wiremock::matchers::method;
+use wiremock::{Mock, MockServer, ResponseTemplate};
 
 fn sv<'a>(pool: &'a PgPool, keys: &'a Keys, gw: &'a Gateway, minutes: i64) -> Services<'a> {
     Services {
@@ -71,7 +74,7 @@ async fn archive_restore_and_purge_follow_the_state_machine(pool: PgPool) {
 
     let s0 = sv(&pool, &keys, &gw, 0);
     assert_eq!(
-        archive(&s0, &owner, a).await.unwrap_err().to_string(),
+        archive(&s0, &owner, a, "a").await.unwrap_err().to_string(),
         ADMIN_ONLY
     );
     assert_eq!(
@@ -83,11 +86,21 @@ async fn archive_restore_and_purge_follow_the_state_machine(pool: PgPool) {
         "This Workspace cannot be restored."
     );
     assert_eq!(
-        archive(&s0, &admin, a + 99).await.unwrap_err().to_string(),
+        archive(&s0, &admin, a + 99, "a")
+            .await
+            .unwrap_err()
+            .to_string(),
         "Workspace not found."
     );
 
-    archive(&s0, &admin, a).await.unwrap();
+    assert_eq!(
+        archive(&s0, &admin, a, "wrong")
+            .await
+            .unwrap_err()
+            .to_string(),
+        "Type the Workspace name to confirm."
+    );
+    archive(&s0, &admin, a, "a").await.unwrap();
     let row = workspaces::find(&pool, a).await.unwrap().unwrap();
     assert_eq!(row.archived_at, Some(at(NOW)));
     assert_eq!(row.purge_at, Some(at(NOW) + TimeDelta::days(RESTORE_DAYS)));
@@ -104,11 +117,11 @@ async fn archive_restore_and_purge_follow_the_state_machine(pool: PgPool) {
         (None, true, Some("disconnect"))
     );
     assert_eq!(
-        archive(&s0, &admin, a).await.unwrap_err().to_string(),
+        archive(&s0, &admin, a, "a").await.unwrap_err().to_string(),
         "Workspace not found."
     );
     assert_eq!(
-        archive(&s0, &admin, b).await.unwrap_err().to_string(),
+        archive(&s0, &admin, b, "b").await.unwrap_err().to_string(),
         "You cannot delete your last Workspace."
     );
     assert_eq!(archived_workspaces(&pool).await.unwrap().len(), 1);
@@ -122,7 +135,7 @@ async fn archive_restore_and_purge_follow_the_state_machine(pool: PgPool) {
             .archived_at
             .is_none()
     );
-    archive(&s0, &admin, a).await.unwrap();
+    archive(&s0, &admin, a, "a").await.unwrap();
     let due = RESTORE_DAYS * 24 * 60;
     assert_eq!(
         restore(&sv(&pool, &keys, &gw, due), &admin, a)
@@ -245,4 +258,155 @@ async fn every_table_of_a_workspace_goes_with_it(pool: PgPool) {
             "set null".to_owned()
         )]
     );
+}
+
+fn admin_account(id: i64) -> Account {
+    Account {
+        id,
+        email: "a@x.test".into(),
+        role: Role::Admin,
+        github_login: None,
+    }
+}
+
+async fn key_server(delete_status: u16) -> MockServer {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(json!({"resources": [
+                {"id": "k1", "value": {"metadata": {"name": "workspace-a"}}},
+                {"id": "k2", "value": {"metadata": {"name": "workspace-a-session"}}},
+                {"id": "k3", "value": {"metadata": {"name": "workspace-b"}}},
+            ]})),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .respond_with(ResponseTemplate::new(delete_status).set_body_json(json!({})))
+        .mount(&server)
+        .await;
+    server
+}
+
+async fn deleted_paths(server: &MockServer) -> Vec<String> {
+    server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| r.method.as_str() == "DELETE")
+        .map(|r| r.url.path().rsplit('/').next().unwrap().to_owned())
+        .collect()
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn archiving_deletes_the_gateway_keys_and_a_refusing_gateway_archives_nothing(pool: PgPool) {
+    let (keys, dir) = (keys(), tempfile::tempdir().unwrap());
+    let admin_id = account(&pool, "a@x.test", "admin").await;
+    let admin = admin_account(admin_id);
+    let a = workspace(&pool, "a").await;
+    workspace(&pool, "b").await;
+    sqlx::query("UPDATE workspaces SET gateway_key = 'enc:v1:x' WHERE id = $1")
+        .bind(a)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let refusing = key_server(500).await;
+    let url = refusing.uri();
+    let gw = gateway(dir.path(), &["--gateway-admin-url", &url]);
+    assert!(
+        archive(&sv(&pool, &keys, &gw, 0), &admin, a, "a")
+            .await
+            .is_err()
+    );
+    let row = workspaces::find(&pool, a).await.unwrap().unwrap();
+    assert!(row.archived_at.is_none());
+    let (key, touches): (Option<String>, i64) = sqlx::query_as(
+        "SELECT gateway_key, (SELECT count(*) FROM human_touches) FROM workspaces WHERE id = $1",
+    )
+    .bind(a)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!((key.as_deref(), touches), (Some("enc:v1:x"), 0));
+
+    let working = key_server(200).await;
+    let url = working.uri();
+    let gw = gateway(dir.path(), &["--gateway-admin-url", &url]);
+    archive(&sv(&pool, &keys, &gw, 0), &admin, a, "a")
+        .await
+        .unwrap();
+    assert_eq!(deleted_paths(&working).await, ["k1", "k2"]);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn purging_removes_the_provider_files_of_the_slug_only(pool: PgPool) {
+    let (keys, dir) = (keys(), tempfile::tempdir().unwrap());
+    let server = key_server(200).await;
+    let url = server.uri();
+    let gw = gateway(dir.path(), &["--gateway-admin-url", &url]);
+    let (a, _b) = (workspace(&pool, "a").await, workspace(&pool, "b").await);
+    let providers = dir.path().join("providers");
+    std::fs::create_dir_all(&providers).unwrap();
+    for name in ["ws-a.anthropic.key", "ws-b.anthropic.key"] {
+        std::fs::write(providers.join(name), "k").unwrap();
+    }
+    sqlx::query("UPDATE workspaces SET archived_at = $2, purge_at = $2 WHERE id = $1")
+        .bind(a)
+        .bind(at(NOW))
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(purge(&sv(&pool, &keys, &gw, 0), a).await.unwrap());
+    assert!(!providers.join("ws-a.anthropic.key").exists());
+    assert!(providers.join("ws-b.anthropic.key").exists());
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn purging_leaves_every_row_of_another_workspace_alone(pool: PgPool) {
+    let (keys, dir) = (keys(), tempfile::tempdir().unwrap());
+    let gw = gateway(dir.path(), &[]);
+    let (a, b) = (workspace(&pool, "a").await, workspace(&pool, "b").await);
+    let person = account(&pool, "p@x.test", "bauherr").await;
+    for ws in [a, b] {
+        product(&pool, ws, "p").await;
+        membership(&pool, person, ws, "workspace").await;
+        for kind in ["ticket:move", "workspace:restore"] {
+            sqlx::query(
+                "INSERT INTO human_touches (workspace_id, kind, actor, at) VALUES ($1, $2, 'x', $3)",
+            )
+            .bind(ws)
+            .bind(kind)
+            .bind(at(NOW))
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+    }
+    sqlx::query("UPDATE workspaces SET archived_at = $2, purge_at = $2 WHERE id = $1")
+        .bind(a)
+        .bind(at(NOW))
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(purge(&sv(&pool, &keys, &gw, 0), a).await.unwrap());
+
+    let kept: (i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM products WHERE workspace_id = $1),
+                (SELECT count(*) FROM memberships WHERE workspace_id = $1),
+                (SELECT count(*) FROM human_touches WHERE workspace_id = $1)",
+    )
+    .bind(b)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(kept, (1, 1, 2));
+    let gone: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM human_touches WHERE kind = 'ticket:move' AND workspace_id IS NOT NULL",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(gone, 1);
 }

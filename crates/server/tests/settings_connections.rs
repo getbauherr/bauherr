@@ -3,6 +3,7 @@
 mod common;
 mod gateway_support;
 
+use bauherr_server::config::Secret;
 use bauherr_server::settings::connections::{self, ForgeInput};
 use bauherr_server::settings::guards::NOT_IN_WORKSPACE;
 use bauherr_server::settings::views::webhook_states;
@@ -46,9 +47,10 @@ async fn forge_secrets_are_sealed_and_never_returned(pool: PgPool) {
         kind: "github".into(),
         name: "GitHub".into(),
         auth: "token".into(),
-        secret: "ghp_plain".into(),
+        secret: Secret::new("ghp_plain"),
         ..ForgeInput::default()
     };
+    assert!(!format!("{input:?}").contains("ghp_plain"));
     let made = connections::save_forge(&sv, ws, &input).await.unwrap();
     assert!(made.has_secret);
     let stored: String = sqlx::query_scalar("SELECT secret FROM connections WHERE id = $1")
@@ -61,7 +63,10 @@ async fn forge_secrets_are_sealed_and_never_returned(pool: PgPool) {
     let loaded = connections::connection_input(&pool, &keys, made.id)
         .await
         .unwrap();
-    assert_eq!(loaded.secret.as_deref(), Some("ghp_plain"));
+    assert_eq!(
+        loaded.secret.as_ref().map(Secret::expose),
+        Some("ghp_plain")
+    );
 
     connections::record_verification(&pool, made.id, &Ok(at(NOW)), at(NOW))
         .await
@@ -72,13 +77,13 @@ async fn forge_secrets_are_sealed_and_never_returned(pool: PgPool) {
     let rename = ForgeInput {
         id: Some(made.id),
         name: "Renamed".into(),
-        secret: String::new(),
+        secret: Secret::default(),
         ..input.clone()
     };
     let renamed = connections::save_forge(&sv, ws, &rename).await.unwrap();
     assert!(renamed.has_secret && renamed.capabilities.unwrap().0.get("verifiedAt").is_some());
     let reseal = ForgeInput {
-        secret: "ghp_new".into(),
+        secret: Secret::new("ghp_new"),
         ..rename.clone()
     };
     let resealed = connections::save_forge(&sv, ws, &reseal).await.unwrap();

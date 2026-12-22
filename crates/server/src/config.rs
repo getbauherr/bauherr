@@ -7,7 +7,7 @@ use anyhow::{Context, bail};
 use clap::{Args, Parser};
 
 /// A value that never shows in logs or `Debug` output.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct Secret(String);
 
 impl Secret {

@@ -14,9 +14,13 @@ pub const TIERS: [&str; 3] = ["cheap", "standard", "strong"];
 pub const AMBIENT_LOCK: i32 = 143;
 pub const AMBIENT_WORKSPACE_TAKEN: &str = "a Connection uses the gateway ambient identity, shared by the whole gateway: no second Workspace allowed";
 
-pub(crate) const COLUMNS: &str =
-    "id, name, slug, budget_unit, budget_micro_usd_30d, budget_tokens_30d, model_by_tier,
-    knowledge_connection_id, knowledge_repo, archived_at, purge_at, created_at, updated_at";
+macro_rules! workspace_columns {
+    () => {
+        "id, name, slug, budget_unit, budget_micro_usd_30d, budget_tokens_30d, model_by_tier,
+    knowledge_connection_id, knowledge_repo, archived_at, purge_at, created_at, updated_at"
+    };
+}
+pub(crate) use workspace_columns;
 
 /// A Workspace row. The gateway key is never part of it.
 #[derive(Debug, Clone, FromRow)]
@@ -37,9 +41,11 @@ pub struct Workspace {
 }
 
 pub async fn find(db: impl PgExecutor<'_>, id: i64) -> Result<Option<Workspace>> {
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {COLUMNS} FROM workspaces WHERE id = $1"
-    )))
+    Ok(sqlx::query_as(concat!(
+        "SELECT ",
+        workspace_columns!(),
+        " FROM workspaces WHERE id = $1"
+    ))
     .bind(id)
     .fetch_optional(db)
     .await?)
@@ -85,9 +91,9 @@ pub(crate) async fn key_workspace(conn: &mut PgConnection, id: i64) -> Result<Ke
     .await?)
 }
 
-/// Creates a Workspace with its own gateway key and, when the gateway is on, registers the key there.
+/// Creates a Workspace for `creator`, who becomes its member, with its own gateway key and, when the gateway is on, registers the key there.
 /// Refused while a Connection uses the gateway's ambient identity.
-pub async fn create(sv: &Services<'_>, name: &str, slug: &str) -> Result<Workspace> {
+pub async fn create(sv: &Services<'_>, creator: i64, name: &str, slug: &str) -> Result<Workspace> {
     let name = name.trim();
     let slug = slug_of(if slug.trim().is_empty() { name } else { slug });
     if name.is_empty() {
@@ -109,10 +115,11 @@ pub async fn create(sv: &Services<'_>, name: &str, slug: &str) -> Result<Workspa
             return Err(Error::field("name", AMBIENT_WORKSPACE_TAKEN));
         }
         let sealed = encrypt(sv.keys, &new_key()?)?;
-        let workspace: Workspace = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        let workspace: Workspace = sqlx::query_as(concat!(
             "INSERT INTO workspaces (name, slug, gateway_key, created_at, updated_at)
-             VALUES ($1, $2, $3, $4, $4) RETURNING {COLUMNS}"
-        )))
+             VALUES ($1, $2, $3, $4, $4) RETURNING ",
+            workspace_columns!()
+        ))
         .bind(name)
         .bind(&slug)
         .bind(sealed)
@@ -126,6 +133,14 @@ pub async fn create(sv: &Services<'_>, name: &str, slug: &str) -> Result<Workspa
                 error.into()
             }
         })?;
+        sqlx::query(
+            "INSERT INTO memberships (account_id, workspace_id, created_at) VALUES ($1, $2, $3)",
+        )
+        .bind(creator)
+        .bind(workspace.id)
+        .bind(sv.now)
+        .execute(&mut *conn)
+        .await?;
         if sv.gateway.enabled() {
             let key = key_workspace(conn, workspace.id).await?;
             sv.gateway.ensure_key(sv.keys, &key).await?;
@@ -211,7 +226,7 @@ fn parse_amount(unit: &str, text: &str) -> Result<Option<i64>> {
     if value < 0.0 {
         return Err(amount_error(
             unit,
-            &format!("{text} is less than the minimum allowed value of 0."),
+            &format!("{value} is less than the min allowed Value of 0."),
         ));
     }
     let scaled = if unit == "usd" {
@@ -305,9 +320,11 @@ pub async fn save_models(sv: &Services<'_>, id: i64, input: &ModelsInput) -> Res
     };
     let amount = parse_amount(unit, &input.budget_amount)?;
     db::transaction(sv.pool, async |conn: &mut PgConnection| {
-        let before = sqlx::query_as::<_, Workspace>(sqlx::AssertSqlSafe(format!(
-            "SELECT {COLUMNS} FROM workspaces WHERE id = $1 FOR UPDATE"
-        )))
+        let before = sqlx::query_as::<_, Workspace>(concat!(
+            "SELECT ",
+            workspace_columns!(),
+            " FROM workspaces WHERE id = $1 FOR UPDATE"
+        ))
         .bind(id)
         .fetch_optional(&mut *conn)
         .await?
@@ -315,13 +332,14 @@ pub async fn save_models(sv: &Services<'_>, id: i64, input: &ModelsInput) -> Res
         let PresetFor { preset, slugs } = preset_for(&mut *conn, id).await?;
         let tiers = tier_models(&slugs, preset, input)?;
         assert_tiers_name_connections(&slugs, &tiers)?;
-        let after: Workspace = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        let after: Workspace = sqlx::query_as(concat!(
             "UPDATE workspaces SET budget_unit = $2,
                budget_micro_usd_30d = CASE WHEN $2 = 'usd' THEN $3 ELSE budget_micro_usd_30d END,
                budget_tokens_30d = CASE WHEN $2 = 'tokens' THEN $3 ELSE budget_tokens_30d END,
                model_by_tier = $4, updated_at = $5
-             WHERE id = $1 RETURNING {COLUMNS}"
-        )))
+             WHERE id = $1 RETURNING ",
+            workspace_columns!()
+        ))
         .bind(id)
         .bind(unit)
         .bind(amount)
