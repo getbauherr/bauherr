@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 
 use super::wire::{
-    Named, RefObject, Rule, Tree, User, WireBranch, WireCommit, WireFile, WireRepo, enc,
+    Named, RefObject, Rule, Sha, Tree, User, WireBranch, WireCommit, WireFile, WireRepo, enc,
     encode_path,
 };
 use super::{Github, optional};
@@ -19,10 +19,18 @@ const LENIENT_BASE64: GeneralPurpose = GeneralPurpose::new(
 );
 
 fn decode_content(data: &str) -> String {
-    let clean: Vec<u8> = data
+    let mut clean: Vec<u8> = data
         .bytes()
-        .filter(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/'))
+        .filter_map(|b| match b {
+            b'-' => Some(b'+'),
+            b'_' => Some(b'/'),
+            b if b.is_ascii_alphanumeric() || b == b'+' || b == b'/' => Some(b),
+            _ => None,
+        })
         .collect();
+    if clean.len() % 4 == 1 {
+        clean.pop();
+    }
     let bytes = LENIENT_BASE64.decode(clean).unwrap_or_default();
     String::from_utf8_lossy(&bytes).into_owned()
 }
@@ -227,7 +235,7 @@ impl Github {
 
     pub(super) async fn tag_sha(&self, repo: &str, tag: &str) -> Result<Option<String>> {
         let path = format!("/repos/{repo}/commits/{}", enc(tag));
-        match self.http.json::<WireCommit>(Call::get(&path)).await {
+        match self.http.json::<Sha>(Call::get(&path)).await {
             Ok(commit) => Ok(Some(commit.sha)),
             Err(ForgeError::NotFound { .. } | ForgeError::Rejected { status: 422, .. }) => Ok(None),
             Err(error) => Err(error),
@@ -250,7 +258,7 @@ impl Github {
             }),
         )
         .idempotent();
-        match self.http.json::<Option<WireCommit>>(call).await {
+        match self.http.json::<Option<Sha>>(call).await {
             Ok(Some(merged)) => Ok(BranchMerge::Merged { sha: merged.sha }),
             Ok(None) => {
                 let path = format!("/repos/{repo}/git/ref/heads/{}", encode_path(branch));

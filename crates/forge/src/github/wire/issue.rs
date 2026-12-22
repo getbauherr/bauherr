@@ -9,21 +9,32 @@ use crate::types::{CloseReason, Comment, Issue, IssueRef, IssueState};
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub struct WireIssue {
+    #[serde(deserialize_with = "super::nn")]
     pub id: i64,
+    #[serde(deserialize_with = "super::nn")]
     pub number: i64,
+    #[serde(deserialize_with = "super::nn")]
     pub html_url: String,
+    #[serde(deserialize_with = "super::nn")]
     pub title: String,
     pub body: Option<String>,
+    #[serde(deserialize_with = "super::nn")]
     pub state: String,
     pub state_reason: Option<String>,
+    #[serde(deserialize_with = "super::nn")]
     pub labels: Vec<Label>,
+    #[serde(deserialize_with = "super::nn")]
     pub assignees: Vec<User>,
     pub user: Option<User>,
+    #[serde(deserialize_with = "super::nn")]
     pub author_association: String,
+    #[serde(deserialize_with = "super::nn")]
     pub created_at: DateTime<Utc>,
+    #[serde(deserialize_with = "super::nn")]
     pub updated_at: DateTime<Utc>,
     pub closed_at: Option<DateTime<Utc>>,
     pub parent_issue_url: Option<String>,
+    #[serde(deserialize_with = "super::nn")]
     pub repository_url: String,
     pub pull_request: Option<IgnoredAny>,
 }
@@ -115,9 +126,11 @@ impl WireIssue {
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub struct WireComment {
+    #[serde(deserialize_with = "super::nn")]
     pub id: i64,
     pub user: Option<User>,
     pub body: Option<String>,
+    #[serde(deserialize_with = "super::nn")]
     pub created_at: DateTime<Utc>,
     pub updated_at: Option<DateTime<Utc>>,
 }
@@ -137,9 +150,11 @@ impl WireComment {
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub struct WireReview {
+    #[serde(deserialize_with = "super::nn")]
     pub id: i64,
     pub user: Option<User>,
     pub body: Option<String>,
+    #[serde(deserialize_with = "super::nn")]
     pub submitted_at: DateTime<Utc>,
 }
 

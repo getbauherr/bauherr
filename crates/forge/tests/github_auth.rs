@@ -54,7 +54,6 @@ fn minted(token: &str, expires_at: &str) -> ResponseTemplate {
     ResponseTemplate::new(201).set_body_json(json!({"token": token, "expires_at": expires_at}))
 }
 
-/// One test: the clock is process-wide.
 #[tokio::test]
 async fn app_token_is_a_signed_rs256_jwt_exchange_cached_until_five_minutes_before_expiry() {
     let start = Utc.with_ymd_and_hms(2026, 10, 29, 12, 0, 0).unwrap();
@@ -170,12 +169,6 @@ async fn an_unreadable_private_key_is_refused_when_the_auth_is_built() {
 async fn an_app_connection_sends_its_installation_token_lists_installation_repositories_and_has_no_login()
  {
     let server = MockServer::start().await;
-    CLOCK.store(
-        Utc.with_ymd_and_hms(2026, 10, 29, 12, 0, 0)
-            .unwrap()
-            .timestamp(),
-        Ordering::SeqCst,
-    );
     Mock::given(method("POST"))
         .and(path("/app/installations/7/access_tokens"))
         .respond_with(minted("ghs_x", "2099-01-01T00:00:00Z"))

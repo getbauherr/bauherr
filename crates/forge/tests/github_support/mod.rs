@@ -52,7 +52,6 @@ pub fn github_at(server: &MockServer, auth: Auth) -> Github {
     )
 }
 
-/// A GitHub whose API answers every request through `reply(method, path and query, body)`.
 pub async fn serve(
     reply: impl Fn(&str, &str, &Value) -> ResponseTemplate + Send + Sync + 'static,
 ) -> Fixture {
@@ -90,7 +89,6 @@ impl Fixture {
             .collect()
     }
 
-    /// `METHOD target` of every request in order.
     pub async fn lines(&self) -> Vec<String> {
         self.calls()
             .await

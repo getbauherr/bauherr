@@ -1,5 +1,3 @@
-//! The GitHub driver: REST v3 plus one GraphQL mutation.
-
 pub mod auth;
 mod issues;
 mod pulls;
@@ -66,7 +64,6 @@ impl Dialect for GithubDialect {
     }
 }
 
-/// `None` for a 404, every other error stays.
 fn optional<T>(result: Result<T>) -> Result<Option<T>> {
     match result {
         Ok(value) => Ok(Some(value)),

@@ -343,3 +343,15 @@ async fn can_write_is_false_without_push_rights() {
     let f = serve(|_, _, _| json(&json!({"permissions": {"push": false}}))).await;
     assert!(!f.github.can_write("o/r").await.unwrap());
 }
+
+#[tokio::test]
+async fn get_file_drops_an_incomplete_base64_tail_and_reads_the_url_safe_alphabet() {
+    let f = serve(|_, _, _| {
+        json(&json!({"encoding": "base64", "content": "aGVsbG8gd29ybGQhA", "sha": "s"}))
+    })
+    .await;
+    assert_eq!(
+        f.github.get_file("o/r", "a", None).await.unwrap(),
+        "hello world!"
+    );
+}

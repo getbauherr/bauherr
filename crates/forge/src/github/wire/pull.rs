@@ -9,31 +9,47 @@ use crate::types::{PullRequest, PullState};
 #[serde(default)]
 pub struct GitRef {
     #[serde(rename = "ref")]
+    #[serde(deserialize_with = "super::nn")]
     pub name: String,
+    #[serde(deserialize_with = "super::nn")]
     pub sha: String,
 }
 
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub struct WirePull {
+    #[serde(deserialize_with = "super::nn")]
     pub number: i64,
+    #[serde(deserialize_with = "super::nn")]
     pub node_id: String,
+    #[serde(deserialize_with = "super::nn")]
     pub html_url: String,
+    #[serde(deserialize_with = "super::nn")]
     pub title: String,
     pub body: Option<String>,
+    #[serde(deserialize_with = "super::nn")]
     pub state: String,
     pub merged_at: Option<DateTime<Utc>>,
+    #[serde(deserialize_with = "super::nn")]
     pub head: GitRef,
+    #[serde(deserialize_with = "super::nn")]
     pub base: GitRef,
+    #[serde(deserialize_with = "super::nn")]
     pub draft: bool,
     pub user: Option<User>,
+    #[serde(deserialize_with = "super::nn")]
     pub author_association: String,
+    #[serde(deserialize_with = "super::nn")]
     pub created_at: DateTime<Utc>,
+    #[serde(deserialize_with = "super::nn")]
     pub updated_at: DateTime<Utc>,
     pub closed_at: Option<DateTime<Utc>>,
+    #[serde(deserialize_with = "super::nn")]
     pub labels: Vec<Label>,
+    #[serde(deserialize_with = "super::nn")]
     pub assignees: Vec<User>,
     pub mergeable: Option<bool>,
+    #[serde(deserialize_with = "super::nn")]
     pub mergeable_state: String,
     pub merge_commit_sha: Option<String>,
 }

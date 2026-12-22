@@ -124,9 +124,8 @@ impl AppAuth {
     }
 
     async fn token(&self) -> Result<String> {
-        let mut cached = self.cached.lock().await;
         let now = (self.now)();
-        if let Some((token, expires_at)) = cached.as_ref()
+        if let Some((token, expires_at)) = self.cached.lock().await.as_ref()
             && expires_at.timestamp() - REFRESH_MARGIN_SECS > now.timestamp()
         {
             return Ok(token.clone());
@@ -157,7 +156,7 @@ impl AppAuth {
                 message: format!("GitHub POST access_tokens: unreadable answer: {e}"),
             })?;
         let expires_at = minted.expires_at.unwrap_or_default();
-        *cached = Some((minted.token.clone(), expires_at));
+        *self.cached.lock().await = Some((minted.token.clone(), expires_at));
         Ok(minted.token)
     }
 }

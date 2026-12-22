@@ -6,12 +6,19 @@ pub use issue::{WireComment, WireIssue, WireReview};
 pub use pull::WirePull;
 pub use repo::*;
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
+
+pub(super) fn nn<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de> + Default,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
 
 const UNRESERVED: &[u8] = b"-_.!~*'()";
 const HEX: &[u8; 16] = b"0123456789ABCDEF";
 
-/// `encodeURIComponent`.
 pub fn enc(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for byte in text.bytes() {
@@ -26,7 +33,6 @@ pub fn enc(text: &str) -> String {
     out
 }
 
-/// `enc` per `/` segment.
 pub fn encode_path(path: &str) -> String {
     path.split('/').map(enc).collect::<Vec<_>>().join("/")
 }
@@ -34,8 +40,10 @@ pub fn encode_path(path: &str) -> String {
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub struct User {
+    #[serde(deserialize_with = "nn")]
     pub login: String,
     #[serde(rename = "type")]
+    #[serde(deserialize_with = "nn")]
     pub kind: String,
 }
 
@@ -44,7 +52,7 @@ pub struct User {
 pub enum Label {
     Text(String),
     Named {
-        #[serde(default)]
+        #[serde(default, deserialize_with = "nn")]
         name: String,
     },
 }

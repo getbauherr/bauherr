@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use super::wire::{DeploymentStatus, WireCommit, WireDeployment, WireRelease, enc};
+use super::wire::{DeploymentStatus, Sha, WireDeployment, WireRelease, enc};
 use super::{Github, optional};
 use crate::http::Call;
 use crate::types::{DeployStart, Deployment, ForgeError, NewRelease, Release, Result};
@@ -8,7 +8,7 @@ use crate::types::{DeployStart, Deployment, ForgeError, NewRelease, Release, Res
 impl Github {
     async fn release_of(&self, repo: &str, release: WireRelease) -> Result<Option<Release>> {
         let path = format!("/repos/{repo}/commits/{}", enc(&release.tag_name));
-        let commit = optional(self.http.json::<WireCommit>(Call::get(&path)).await)?;
+        let commit = optional(self.http.json::<Sha>(Call::get(&path)).await)?;
         Ok(commit.map(|c| release.into_release(c.sha)))
     }
 

@@ -338,3 +338,22 @@ async fn a_second_parent_is_refused_by_the_forge_and_passed_on() {
         matches!(&error, ForgeError::Rejected { message, status: 422 } if message.contains("one parent"))
     );
 }
+
+#[tokio::test]
+async fn null_lists_and_times_read_like_missing_fields() {
+    let f = serve(|_, target, _| {
+        json(&if target.contains("blocked_by") {
+            json!([])
+        } else {
+            issue(
+                1,
+                &json!({"assignees": null, "labels": null, "title": null, "updated_at": null, "user": null}),
+            )
+        })
+    })
+    .await;
+    let got = f.github.get_issue("o/r", 1).await.unwrap();
+    assert!(got.assignees.is_empty() && got.labels.is_empty());
+    assert_eq!(got.title, "");
+    assert_eq!(got.updated_at, Utc.timestamp_opt(0, 0).unwrap());
+}
