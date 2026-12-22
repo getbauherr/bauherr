@@ -1,4 +1,8 @@
 #!/bin/sh
 [ -n "$CI" ] && exit 0
-git diff --cached --name-only -z --diff-filter=ACMR -- '*.ts' '*.tsx' '*.mts' |
-  xargs -0 -r bunx eslint --no-warn-ignored
+if [ -n "$(git diff --cached --name-only --diff-filter=ACMR -- '*.rs')" ]; then
+  cargo fmt --all --check || { echo "Run cargo fmt --all, then stage the files again."; exit 1; }
+fi
+if [ -n "$(git diff --cached --name-only --diff-filter=ACMR -- 'web/*.ts' 'web/*.tsx' 'web/*.mts')" ]; then
+  bun run typecheck
+fi
