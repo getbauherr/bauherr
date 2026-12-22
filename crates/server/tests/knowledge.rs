@@ -61,12 +61,12 @@ fn an_oversized_section_is_split_under_the_same_heading() {
         md
     );
 
-    let wide = format!("# W\n{}", "ä".repeat(1700).replace('ä', "ä\n"));
-    assert!(
-        chunk(&wide, true)
-            .iter()
-            .all(|c| c.text.encode_utf16().count() <= 3200)
-    );
+    let wide = format!("# W\n{}", "\u{1F600}\n".repeat(1600));
+    let sizes: Vec<usize> = chunk(&wide, true)
+        .iter()
+        .map(|c| c.text.matches('\n').count())
+        .collect();
+    assert_eq!(sizes, [1066, 535]);
 }
 
 #[test]

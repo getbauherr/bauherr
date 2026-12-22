@@ -1,11 +1,10 @@
 //! Conversations, their messages and the files attached to them.
 
-use bauherr_core::limits::{MESSAGE_FILES_MAX, MESSAGE_TEXT_MAX, js_trim, text_len};
+use bauherr_core::limits::{MESSAGE_FILES_MAX, MESSAGE_TEXT_MAX, js_trim, utf16_len};
 use chrono::{DateTime, Utc};
-use sqlx::{PgConnection, PgExecutor, PgPool};
+use sqlx::{PgConnection, PgExecutor};
 
 use crate::attachments::image::refused;
-use crate::db::transaction;
 use crate::error::ApiError;
 
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
@@ -156,9 +155,12 @@ async fn attach(
     Ok(())
 }
 
-/// Appends a message and claims its files in one transaction.
-pub async fn append_message(pool: &PgPool, message: &NewMessage<'_>) -> Result<i64, ApiError> {
-    if text_len(message.text) > MESSAGE_TEXT_MAX {
+/// Appends a message and claims its files. The caller runs it in a transaction: a refused file leaves the message behind otherwise.
+pub async fn append_message(
+    db: &mut PgConnection,
+    message: &NewMessage<'_>,
+) -> Result<i64, ApiError> {
+    if utf16_len(message.text) > MESSAGE_TEXT_MAX {
         return Err(refused(413, "The message is too long."));
     }
     if message.file_ids.len() > MESSAGE_FILES_MAX {
@@ -167,21 +169,18 @@ pub async fn append_message(pool: &PgPool, message: &NewMessage<'_>) -> Result<i
     if js_trim(message.text).is_empty() && message.file_ids.is_empty() {
         return Err(refused(400, "The message is empty."));
     }
-    transaction(pool, async |tx: &mut PgConnection| {
-        let (id,) = sqlx::query_as(
-            "INSERT INTO conversation_messages (workspace_id, conversation_id, role, text)
-             VALUES ($1, $2, $3, $4) RETURNING id",
-        )
-        .bind(message.workspace)
-        .bind(message.conversation_id)
-        .bind(message.role)
-        .bind(message.text)
-        .fetch_one(&mut *tx)
-        .await?;
-        attach(tx, message, id).await?;
-        Ok(id)
-    })
-    .await
+    let (id,) = sqlx::query_as(
+        "INSERT INTO conversation_messages (workspace_id, conversation_id, role, text)
+         VALUES ($1, $2, $3, $4) RETURNING id",
+    )
+    .bind(message.workspace)
+    .bind(message.conversation_id)
+    .bind(message.role)
+    .bind(message.text)
+    .fetch_one(&mut *db)
+    .await?;
+    attach(db, message, id).await?;
+    Ok(id)
 }
 
 #[derive(sqlx::FromRow)]

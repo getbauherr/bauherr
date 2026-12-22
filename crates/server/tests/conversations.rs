@@ -9,10 +9,11 @@ use bauherr_server::conversations::store::{
     NewFile, NewMessage, append_message, comment_file_of, comment_files_of, conversation_record,
     conversation_workspace, create_conversation, list_messages, read_file, store_file,
 };
+use bauherr_server::db::transaction;
 use bauherr_server::error::ApiError;
 use common::{NOW, NewRecord, World, at, record};
 use serde_json::json;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 
 const PNG: [u8; 8] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const JPEG: [u8; 4] = [0xff, 0xd8, 0xff, 0xe0];
@@ -102,6 +103,13 @@ async fn upload(pool: &PgPool, fixture: &Fixture, bytes: &[u8]) -> i64 {
     store_file(pool, &file).await.unwrap().id
 }
 
+async fn send(pool: &PgPool, message: &NewMessage<'_>) -> Result<i64, ApiError> {
+    transaction(pool, async |tx: &mut PgConnection| {
+        append_message(tx, message).await
+    })
+    .await
+}
+
 fn message<'a>(fixture: &Fixture, text: &'a str, file_ids: &'a [i64]) -> NewMessage<'a> {
     NewMessage {
         workspace: fixture.world.workspace,
@@ -119,10 +127,10 @@ async fn messages_and_their_files_are_stored_and_read_back(pool: PgPool) {
     let file = upload(&pool, &fixture, &bytes).await;
     let unsent = upload(&pool, &fixture, &bytes).await;
 
-    append_message(&pool, &message(&fixture, "Here is the screenshot", &[file]))
+    send(&pool, &message(&fixture, "Here is the screenshot", &[file]))
         .await
         .unwrap();
-    append_message(&pool, &message(&fixture, "And a second note", &[]))
+    send(&pool, &message(&fixture, "And a second note", &[]))
         .await
         .unwrap();
 
@@ -188,25 +196,23 @@ async fn a_message_is_refused_for_its_text_and_files_and_stores_nothing(pool: Pg
     let fixture = fixture(&pool).await;
     let eleven = vec![0_i64; 11];
     let long = "x".repeat(10_001);
+    let astral = "\u{1F600}".repeat(5_001);
     let cases = [
         (long.as_str(), vec![], 413, "The message is too long."),
+        (astral.as_str(), vec![], 413, "The message is too long."),
         ("note", eleven, 413, "Too many files in one message."),
         ("  \n", vec![], 400, "The message is empty."),
     ];
     for (text, ids, status, sentence) in cases {
-        let error = append_message(&pool, &message(&fixture, text, &ids))
+        let error = send(&pool, &message(&fixture, text, &ids))
             .await
             .unwrap_err();
         assert_eq!(refusal(&error), (status, sentence.to_owned()));
     }
     let exact = "y".repeat(10_000);
-    append_message(&pool, &message(&fixture, &exact, &[]))
-        .await
-        .unwrap();
+    send(&pool, &message(&fixture, &exact, &[])).await.unwrap();
     let file = upload(&pool, &fixture, &png(20)).await;
-    append_message(&pool, &message(&fixture, " ", &[file]))
-        .await
-        .unwrap();
+    send(&pool, &message(&fixture, " ", &[file])).await.unwrap();
     let count: i64 = sqlx::query_scalar("SELECT count(*) FROM conversation_messages")
         .fetch_one(&pool)
         .await
@@ -218,11 +224,11 @@ async fn a_message_is_refused_for_its_text_and_files_and_stores_nothing(pool: Pg
 async fn a_file_cannot_be_sent_twice_or_from_another_conversation(pool: PgPool) {
     let fixture = fixture(&pool).await;
     let file = upload(&pool, &fixture, &png(20)).await;
-    append_message(&pool, &message(&fixture, "once", &[file, file]))
+    send(&pool, &message(&fixture, "once", &[file, file]))
         .await
         .unwrap();
 
-    let twice = append_message(&pool, &message(&fixture, "twice", &[file]))
+    let twice = send(&pool, &message(&fixture, "twice", &[file]))
         .await
         .unwrap_err();
     assert_eq!(
@@ -248,7 +254,7 @@ async fn a_file_cannot_be_sent_twice_or_from_another_conversation(pool: PgPool) 
     )
     .await
     .unwrap();
-    let error = append_message(&pool, &message(&fixture, "steal", &[foreign.id]))
+    let error = send(&pool, &message(&fixture, "steal", &[foreign.id]))
         .await
         .unwrap_err();
     assert_eq!(error.status(), StatusCode::CONFLICT);
@@ -292,7 +298,7 @@ async fn the_files_of_a_request_are_the_sent_files_of_its_conversations(pool: Pg
 
     let sent = upload(&pool, &fixture, &png(20)).await;
     let unsent = upload(&pool, &fixture, &png(24)).await;
-    append_message(&pool, &message(&fixture, "see", &[sent]))
+    send(&pool, &message(&fixture, "see", &[sent]))
         .await
         .unwrap();
 

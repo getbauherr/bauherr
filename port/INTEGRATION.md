@@ -19,3 +19,4 @@
 - ts-rs export replaces the hand-reduced types in `web/src/core` and `web/src/api/types`.
 - Image: run users 10001..10032, pinned `claude`, `web/dist` and `pack/` at the working directory; run the 5 root-only runner tests (`--ignored`) in a root container.
 - Per-slice notes in `port/notes/*.md` are merged into `port/DEFECTS.md` and `port/REDUCE-LATER.md` at the end.
+- `knowledge::Knowledge.forges`: when `forge_io::reader` lands, replace it with the reader's per-connection read view (`list_files`, `get_file`).

@@ -7,7 +7,6 @@ Slice: `crates/server/src/{conversations,attachments,knowledge}`, tests `crates/
 Ported as they are, unless noted.
 
 - `checked_file` (`conversations/files.rs`): a declared `image/*` type is not compared with the bytes; any picture bytes pass and the sniffed type is stored (declared `image/png` with JPEG bytes is stored as `image/jpeg`; declared `image/gif` with PNG bytes is accepted). The kernel spec says declared and sniffed must match. Fix: compare `sniffed == declared` for pictures.
-- `append_message`: the TypeScript inserted the message and then claimed the files outside a transaction, so a refused file (409) left a message without its files. Fixed here, not ported: both run in one transaction. Revert: run the two statements on the pool, not in `transaction`.
 - `receive_upload`: `IMAGE_MAX_BYTES` (2 MiB) is not checked in the store; only the HTML cap is. The route enforces the picture cap while reading the body (`DefaultBodyLimit`), so a caller of the store alone can store any picture size.
 - `request_upload` counts and inserts without a lock: two parallel requests can pass the limits together. `receive_upload` re-checks under the record lock, so stored images stay within the limits.
 

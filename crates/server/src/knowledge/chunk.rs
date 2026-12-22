@@ -36,7 +36,6 @@ fn is_terminator(c: char) -> bool {
     matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
 }
 
-/// The text of a markdown heading line (`#` to `######`, a space, the text, optional closing `#`s).
 fn heading_of(line: &str) -> Option<&str> {
     let rest = line.trim_start_matches('#');
     let hashes = line.len() - rest.len();
