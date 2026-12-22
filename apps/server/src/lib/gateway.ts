@@ -13,10 +13,10 @@ export {
 export {
   ensureManaged,
   KEY_LOCATION,
+  KEY_NAME_AS_USER_V17_DEFAULT,
   renderModels,
   SESSION_LOG_FIELDS,
   syncManagedConfig,
-  USER_ATTRIBUTE,
   withConfig,
 } from './gateway-config'
 export { providerFile, removeProvider, removeWorkspaceProviders, writeProvider, writeSecretFile } from './gateway-files'

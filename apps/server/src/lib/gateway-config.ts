@@ -14,9 +14,7 @@ export const KEY_LOCATION =
 const OLD_KEY_LOCATION =
   'coalesce(request.headers["x-agw-key"], request.headers["authorization"].stripPrefix("Bearer "))'
 
-/** agentgateway 1.7's default user expression. 1.8 dropped `apiKey.name` from the default, but budgets and session
- * cost query `request_logs.agentgateway_user` by key name (gateway-admin.ts, gateway-usage.ts). */
-export const USER_ATTRIBUTE =
+export const KEY_NAME_AS_USER_V17_DEFAULT =
   'coalesce(apiKey["agentgateway.dev/owner"], apiKey.user, apiKey.name, apiKey.owner, jwt.sub, jwt.email, ' +
   'basicAuth.username, source.identity.namespace + "/" + source.identity.serviceAccount, source.subjectCn, null)'
 
@@ -66,7 +64,7 @@ const addClaudeModel = (models: Model[]): void => {
 
 const pinUserAttribute = (cfg: GatewayConfig): void => {
   const attrs = (cfg.config?.standardAttributes ?? {}) as Record<string, unknown>
-  if (!attrs.user) cfg.config = { ...cfg.config, standardAttributes: { ...attrs, user: USER_ATTRIBUTE } }
+  if (!attrs.user) cfg.config = { ...cfg.config, standardAttributes: { ...attrs, user: KEY_NAME_AS_USER_V17_DEFAULT } }
 }
 
 export const ensureManaged = (

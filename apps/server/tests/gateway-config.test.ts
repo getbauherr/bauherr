@@ -143,7 +143,7 @@ it(
 )
 
 it('ensureManaged brings an older config up to date, adds claude-* once and lists every catalog file', async () => {
-  const { ensureManaged, KEY_LOCATION, USER_ATTRIBUTE } = await import('../src/lib/gateway')
+  const { ensureManaged, KEY_LOCATION, KEY_NAME_AS_USER_V17_DEFAULT } = await import('../src/lib/gateway')
   const cfg: Record<string, unknown> = {
     config: { modelCatalog: [{ file: '/gateway/catalogs/anthropic.json' }] },
     frontendPolicies: {
@@ -177,11 +177,12 @@ it('ensureManaged brings an older config up to date, adds claude-* once and list
   expect(managed.llm.models[1].transformation).toBeUndefined()
   expect(managed.llm.models[1].requestHeaders?.remove).toEqual(['x-agw-key', 'x-api-key', 'x-goog-api-key'])
   expect(managed.config.modelCatalog.map((c) => c.file.split('/').pop())).toEqual(['anthropic.json', 'base-costs.json'])
-  expect((cfg.config as { standardAttributes: { user: string } }).standardAttributes.user).toBe(USER_ATTRIBUTE)
+  const { standardAttributes } = cfg.config as { standardAttributes: { user: string } }
+  expect(standardAttributes.user).toBe(KEY_NAME_AS_USER_V17_DEFAULT)
   expect(ensureManaged(cfg, ['anthropic.json', 'base-costs.json'])).toBe(false)
 })
 
-it('ensureManaged keeps a user expression the admin set', async () => {
+it('ensureManaged keeps a user expression the admin set instead of the key-name default', async () => {
   const { ensureManaged } = await import('../src/lib/gateway')
   const cfg: Record<string, unknown> = { config: { standardAttributes: { user: 'apiKey.user' } }, llm: { models: [] } }
   ensureManaged(cfg, [])

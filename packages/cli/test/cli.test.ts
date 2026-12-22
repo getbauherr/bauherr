@@ -19,7 +19,7 @@ test('renderCompose pins the image and drops build, container names and host por
     /build: \.|container_name|"127\.0\.0\.1:(?!9090:|16686:)\d+:|_FILE: \/run\/secrets|\$\{BAUHERR_VERSION/,
   )
   assert.doesNotMatch(out, /^\s+build:|^\s+context: \.|BAUHERR_REVISION/m)
-  assert.match(out, /agentgateway:v1\.7\.0@sha256:/)
+  assert.match(out, /agentgateway:v1\.8\.1@sha256:/)
   assert.match(out, /PAYLOAD_SECRET: \$\{PAYLOAD_SECRET:\?/)
   assert.match(out, /ENCRYPTION_KEY: \$\{ENCRYPTION_KEY:\?/)
   assert.match(out, /ports: \["\$\{PORT:-3000\}:3000"\]/)
