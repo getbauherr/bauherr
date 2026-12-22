@@ -12,38 +12,8 @@ use bauherr_forge::ForgeRead;
 use bauherr_server::intake::remind_reporters;
 use chrono::TimeDelta;
 use common::REPO;
-use engine_support::BUILDER;
-use intake_support::{Setup, now};
-use serde_json::json;
+use intake_support::{Setup, asked, now, stamp};
 use sqlx::PgPool;
-
-fn needs_info() -> serde_json::Value {
-    json!({
-        "outcome": "needs-info",
-        "type": "bug",
-        "reason": "unclear",
-        "questions": [{ "text": "What happened?", "suggested": "It crashed" }],
-    })
-}
-
-/// A ticket whose questions went to the reporter at `now()`.
-async fn asked(setup: &Setup) -> i64 {
-    let id = setup.rig.fresh().await;
-    setup.rig.accepted(id, BUILDER, &needs_info()).await;
-    stamp(setup, id, 0).await;
-    id
-}
-
-/// Dates the events of the record `id` at `now()` (those with an id above `after`).
-async fn stamp(setup: &Setup, id: i64, after: i64) {
-    sqlx::query("UPDATE events SET created_at = $1 WHERE record_id = $2 AND id > $3")
-        .bind(now())
-        .bind(id)
-        .bind(after)
-        .execute(setup.pool())
-        .await
-        .unwrap();
-}
 
 async fn remind(setup: &Setup, later: TimeDelta) {
     remind_reporters(

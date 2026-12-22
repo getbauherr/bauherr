@@ -6,17 +6,18 @@ mod engine_support;
 mod intake_support;
 mod writer_support;
 
+use bauherr_core::stages::Effect;
 use bauherr_server::intake::{
     ClassifyFilter, classified_in, load_intake_facts, mark_connected, parked_near, sweep,
 };
 use bauherr_server::store::records::read_record;
 use chrono::TimeDelta;
 use engine_support::BUILDER;
-use intake_support::{Item, Setup, now};
+use intake_support::{Item, Setup, asked, now};
 use sqlx::PgPool;
 
 #[sqlx::test]
-async fn the_sweep_enters_reminds_resumes_and_counts(pool: PgPool) {
+async fn the_sweep_enters_each_issue_once_and_queues_its_intake(pool: PgPool) {
     let setup = Setup::new(pool).await;
     setup.put(Item::issue(1)).await;
     let reactions = setup.reactions();
@@ -25,6 +26,66 @@ async fn the_sweep_enters_reminds_resumes_and_counts(pool: PgPool) {
     assert_eq!(sweep(&deps, now()).await.unwrap(), 0);
     let id = setup.id_of(1).await;
     assert_eq!(setup.rig.run_statuses(id).await, ["queued"]);
+}
+
+#[sqlx::test]
+async fn the_sweep_lets_an_open_ticket_react_to_its_closed_issue(pool: PgPool) {
+    let setup = Setup::new(pool).await;
+    let id = setup.rig.fresh().await;
+    sqlx::query("UPDATE mirror_items SET state = 'closed'")
+        .execute(setup.pool())
+        .await
+        .unwrap();
+    let reactions = setup.reactions();
+    sweep(&setup.sweep_deps(&reactions), now()).await.unwrap();
+    assert!(setup.types(id).await.contains(&"ticket.closed"));
+}
+
+#[sqlx::test]
+async fn the_sweep_reminds_a_reporter_who_stayed_silent_for_a_week(pool: PgPool) {
+    let setup = Setup::new(pool).await;
+    let id = asked(&setup).await;
+    let reactions = setup.reactions();
+    let deps = setup.sweep_deps(&reactions);
+    sweep(&deps, now() + TimeDelta::days(6)).await.unwrap();
+    sweep(&deps, now() + TimeDelta::days(7)).await.unwrap();
+    let reminded = setup.types(id).await;
+    assert_eq!(
+        reminded
+            .iter()
+            .filter(|t| **t == "reporter.reminded")
+            .count(),
+        1
+    );
+}
+
+#[sqlx::test]
+async fn the_sweep_sends_what_waited_on_a_held_connection(pool: PgPool) {
+    let setup = Setup::new(pool).await;
+    let id = setup.rig.record().await;
+    let until = now() + TimeDelta::minutes(1);
+    sqlx::query("UPDATE connections SET forge_limits = $1")
+        .bind(serde_json::json!({ "pausedUntil": until, "pauseReason": "outage" }))
+        .execute(setup.pool())
+        .await
+        .unwrap();
+    setup
+        .rig
+        .engine
+        .run_effects(id, &[Effect::Status])
+        .await
+        .unwrap();
+    assert_eq!(
+        setup.rig.bench.write_events(id).await,
+        ["forge.write.deferred"]
+    );
+    setup.rig.bench.app.clock.advance(TimeDelta::minutes(3));
+    let reactions = setup.reactions();
+    sweep(&setup.sweep_deps(&reactions), now()).await.unwrap();
+    assert_eq!(
+        setup.rig.bench.write_events(id).await.last(),
+        Some(&"forge.write.done")
+    );
 }
 
 #[sqlx::test]

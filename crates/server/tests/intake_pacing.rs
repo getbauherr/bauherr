@@ -10,7 +10,7 @@ use bauherr_core::events::Stage;
 use bauherr_server::intake::{parked_near, resume_parked, start_refusal};
 use bauherr_server::store::records::read_record;
 use chrono::TimeDelta;
-use engine_support::{BUILDER, intake};
+use engine_support::{BUILDER, brief, choose, intake};
 use intake_support::{Item, Setup};
 use sqlx::PgPool;
 
@@ -151,4 +151,30 @@ async fn resuming_wakes_the_lowest_ranked_parked_ticket_of_a_product(pool: PgPoo
         .await
         .unwrap();
     assert_eq!(setup.rig.view(second).await.parked, None);
+}
+
+#[sqlx::test]
+async fn deciding_a_backlog_brief_card_wakes_the_parked_ticket(pool: PgPool) {
+    let setup = Setup::new(pool).await;
+    setup
+        .set_product("UPDATE products SET backlog_brief_limit = 1 WHERE id = $1")
+        .await;
+    setup.put(old(1)).await;
+    setup.put(old(2)).await;
+    setup.enter().await;
+    let (first, second) = (setup.id_of(1).await, setup.id_of(2).await);
+    setup.rig.accepted(first, BUILDER, &intake()).await;
+    setup.rig.accepted(second, BUILDER, &intake()).await;
+    setup.rig.accepted(first, BUILDER, &brief(false)).await;
+    assert!(setup.rig.view(second).await.parked.is_some());
+    setup
+        .rig
+        .decide(first, choose("brief", "approve"))
+        .await
+        .unwrap();
+    assert_eq!(setup.rig.view(second).await.parked, None);
+    assert_eq!(
+        setup.rig.run_statuses(second).await,
+        ["submitted", "queued"]
+    );
 }

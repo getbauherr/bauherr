@@ -6,6 +6,7 @@ mod engine_support;
 mod intake_support;
 mod writer_support;
 
+use bauherr_server::intake::load_adoptions;
 use chrono::TimeDelta;
 use intake_support::{Item, Setup};
 use serde_json::json;
@@ -184,4 +185,55 @@ async fn nothing_is_adopted_before_the_first_import_finished(pool: PgPool) {
         .await;
     assert!(setup.enter().await.is_empty());
     assert!(setup.ticketed().await.is_empty());
+}
+
+#[sqlx::test]
+async fn an_assigned_issue_is_adopted(pool: PgPool) {
+    let setup = Setup::new(pool).await;
+    setup
+        .put_all([
+            Item {
+                assignees: vec!["sam"],
+                ..Item::issue(1).aged(before_connect())
+            },
+            pull(2, &[1]),
+        ])
+        .await;
+    assert_eq!(setup.enter().await.len(), 1);
+    assert_eq!(setup.source_of(1).await["adopted"], json!({ "pr": 2 }));
+}
+
+#[sqlx::test]
+async fn adopting_for_an_observing_product_writes_nothing_to_the_forge(pool: PgPool) {
+    let setup = Setup::new(pool).await;
+    setup
+        .set_product("UPDATE products SET state = 'observing' WHERE id = $1")
+        .await;
+    setup
+        .put_all([Item::issue(1).aged(before_connect()), pull(2, &[1])])
+        .await;
+    setup.enter().await;
+    let id = setup.id_of(1).await;
+    assert!(setup.rig.bench.write_events(id).await.is_empty());
+    assert!(setup.rig.bench.app.forge.calls().is_empty());
+}
+
+#[sqlx::test]
+async fn the_adoptions_can_be_limited_to_a_workspace_and_a_product(pool: PgPool) {
+    let setup = Setup::new(pool).await;
+    setup
+        .put_all([Item::issue(1).aged(before_connect()), pull(2, &[1])])
+        .await;
+    let workspace = setup.rig.bench.world.workspace;
+    let product = setup.product();
+    let mut conn = setup.pool().acquire().await.unwrap();
+    let mut count = async |workspace, product| {
+        load_adoptions(&mut conn, workspace, product)
+            .await
+            .unwrap()
+            .len()
+    };
+    assert_eq!(count(Some(workspace), Some(product)).await, 1);
+    assert_eq!(count(Some(workspace + 1), None).await, 0);
+    assert_eq!(count(None, Some(product + 1)).await, 0);
 }

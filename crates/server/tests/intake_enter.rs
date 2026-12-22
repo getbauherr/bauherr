@@ -99,6 +99,32 @@ async fn an_outside_issue_waits_for_the_label(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn an_entered_ticket_is_left_alone_when_the_excluding_label_comes_later(pool: PgPool) {
+    let setup = Setup::new(pool).await;
+    setup.put(Item::issue(1)).await;
+    setup.enter().await;
+    sqlx::query("UPDATE mirror_items SET labels = '[\"bauherr:someday\"]'")
+        .execute(setup.pool())
+        .await
+        .unwrap();
+    assert!(setup.enter().await.is_empty());
+    assert_eq!(setup.ticketed().await, [1]);
+}
+
+#[sqlx::test]
+async fn entering_for_an_observing_product_writes_nothing_to_the_forge(pool: PgPool) {
+    let setup = Setup::new(pool).await;
+    setup
+        .set_product("UPDATE products SET state = 'observing' WHERE id = $1")
+        .await;
+    setup.put(Item::issue(1)).await;
+    setup.enter().await;
+    let id = setup.id_of(1).await;
+    assert!(setup.rig.bench.write_events(id).await.is_empty());
+    assert!(setup.rig.bench.app.forge.calls().is_empty());
+}
+
+#[sqlx::test]
 async fn a_new_ticket_records_who_reported_it_and_whether_it_is_backlog(pool: PgPool) {
     let setup = Setup::new(pool).await;
     setup
