@@ -54,15 +54,21 @@ async fn a_heartbeat_extends_the_lease_and_notes_the_step(pool: PgPool) {
     let first = beat(
         &pool,
         held.run.id,
-        &held.token,
+        held.token.expose(),
         later(60_000),
         Some(&reading),
     )
     .await
     .unwrap();
-    let plain = beat(&pool, held.run.id, &held.token, later(120_000), None)
-        .await
-        .unwrap();
+    let plain = beat(
+        &pool,
+        held.run.id,
+        held.token.expose(),
+        later(120_000),
+        None,
+    )
+    .await
+    .unwrap();
 
     assert_eq!(first.lease_expires_at, Some(later(60_000) + LEASE));
     assert_eq!(
@@ -89,7 +95,7 @@ async fn a_heartbeat_lays_its_criterion_checks_over_the_stored_ones(pool: PgPool
             step: None,
             criteria: Some(&ticked),
         };
-        heartbeat(&mut conn, held.run.id, &held.token, now)
+        heartbeat(&mut conn, held.run.id, held.token.expose(), now)
             .await
             .unwrap();
     }
@@ -108,9 +114,15 @@ async fn a_run_keeps_its_newest_50_steps(pool: PgPool) {
 
     for n in 1..=52 {
         let noted = step(later(n), &format!("s{n}"));
-        beat(&pool, held.run.id, &held.token, later(n), Some(&noted))
-            .await
-            .unwrap();
+        beat(
+            &pool,
+            held.run.id,
+            held.token.expose(),
+            later(n),
+            Some(&noted),
+        )
+        .await
+        .unwrap();
     }
 
     let steps = read_run(&pool, held.run.id).await.unwrap().steps;
@@ -132,7 +144,7 @@ async fn a_wrong_token_is_refused_and_leaves_the_run_alone(pool: PgPool) {
     );
     let mut conn = pool.acquire().await.unwrap();
 
-    for token in ["nope", other.token.as_str()] {
+    for token in ["nope", other.token.expose()] {
         let noted = step(t0(), "x");
         assert_eq!(
             refusal(beat(&pool, run, token, later(5), Some(&noted)).await),
@@ -155,14 +167,20 @@ async fn the_token_holds_the_run_even_past_the_lease_until_it_is_expired(pool: P
     let mut conn = pool.acquire().await.unwrap();
 
     assert_eq!(
-        authorize(&mut conn, held.run.id, &held.token)
+        authorize(&mut conn, held.run.id, held.token.expose())
             .await
             .unwrap(),
         held.run
     );
-    let late = beat(&pool, held.run.id, &held.token, t0() + LEASE * 2, None)
-        .await
-        .unwrap();
+    let late = beat(
+        &pool,
+        held.run.id,
+        held.token.expose(),
+        t0() + LEASE * 2,
+        None,
+    )
+    .await
+    .unwrap();
 
     assert_eq!(late.lease_expires_at, Some(t0() + LEASE * 3));
 }
@@ -182,7 +200,7 @@ async fn a_run_that_is_not_claimed_tells_its_agent_to_stop(pool: PgPool) {
         stop("queued")
     );
     let held = claim_builder(&pool, &world, t0()).await.unwrap();
-    let released = release(&mut conn, run, &held.token, later(7))
+    let released = release(&mut conn, run, held.token.expose(), later(7))
         .await
         .unwrap();
     assert_eq!(released.status, RunStatus::Released);
@@ -195,15 +213,15 @@ async fn a_run_that_is_not_claimed_tells_its_agent_to_stop(pool: PgPool) {
     assert_eq!(finished, Some(later(7)));
 
     assert_eq!(
-        refusal(beat(&pool, run, &held.token, t0(), None).await),
+        refusal(beat(&pool, run, held.token.expose(), t0(), None).await),
         stop("released")
     );
     assert_eq!(
-        refusal(release(&mut conn, run, &held.token, t0()).await),
+        refusal(release(&mut conn, run, held.token.expose(), t0()).await),
         stop("released")
     );
     assert_eq!(
-        refusal(authorize(&mut conn, run, &held.token).await),
+        refusal(authorize(&mut conn, run, held.token.expose()).await),
         stop("released")
     );
 
@@ -211,7 +229,7 @@ async fn a_run_that_is_not_claimed_tells_its_agent_to_stop(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(
-        refusal(beat(&pool, run, &held.token, t0(), None).await),
+        refusal(beat(&pool, run, held.token.expose(), t0(), None).await),
         format!(
             "RunNotClaimed: Run {run} was ended: the ticket went back to Brief. Stop working on it."
         )
@@ -278,7 +296,7 @@ async fn only_claimed_runs_whose_lease_ran_out_expire(pool: PgPool) {
     assert_eq!(status_of(&pool, b.id).await, RunStatus::Claimed);
     assert_eq!(status_of(&pool, c.id).await, RunStatus::Queued);
     assert_eq!(
-        refusal(beat(&pool, a.id, &first.token, t0(), None).await),
+        refusal(beat(&pool, a.id, first.token.expose(), t0(), None).await),
         format!(
             "RunNotClaimed: Run {} is expired, not claimed: stop working on it.",
             a.id
@@ -295,9 +313,15 @@ async fn of_the_runs_of_one_session_only_the_silent_one_expires(pool: PgPool) {
     }
     let before_the_end = later(LEASE.num_milliseconds() - 60_000);
     for alive in &held[..2] {
-        beat(&pool, alive.run.id, &alive.token, before_the_end, None)
-            .await
-            .unwrap();
+        beat(
+            &pool,
+            alive.run.id,
+            alive.token.expose(),
+            before_the_end,
+            None,
+        )
+        .await
+        .unwrap();
     }
 
     let expired = expire(&pool, later(LEASE.num_milliseconds() + 1000))
@@ -355,7 +379,7 @@ async fn the_live_run_of_a_record_is_released_without_a_token(pool: PgPool) {
     );
     assert_eq!(status_of(&pool, other.id).await, RunStatus::Queued);
     assert_eq!(
-        refusal(beat(&pool, held.run.id, &held.token, later(7), None).await),
+        refusal(beat(&pool, held.run.id, held.token.expose(), later(7), None).await),
         format!(
             "RunNotClaimed: Run {} is released, not claimed: stop working on it.",
             held.run.id

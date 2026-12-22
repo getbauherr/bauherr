@@ -63,7 +63,7 @@ async fn a_new_run_is_queued_once_the_earlier_one_is_released(pool: PgPool) {
     let (record, run) = queued(&pool, &world, 1001).await;
     let claimed = claim_builder(&pool, &world, t0()).await.unwrap();
     let mut conn = pool.acquire().await.unwrap();
-    release(&mut conn, run.id, &claimed.token, t0())
+    release(&mut conn, run.id, claimed.token.expose(), t0())
         .await
         .unwrap();
 

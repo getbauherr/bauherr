@@ -122,14 +122,16 @@ async fn a_claim_sets_the_lease_and_stores_only_the_hash_of_the_token(pool: PgPo
     assert_eq!(
         stored,
         (
-            hash_of(&claimed.token),
+            hash_of(claimed.token.expose()),
             t0(),
             Some("session-12345".to_owned())
         )
     );
-    assert_eq!((claimed.token.len(), stored.0.len()), (64, 64));
-    assert_ne!(stored.0, claimed.token);
+    let token = claimed.token.expose();
+    assert_eq!((token.len(), stored.0.len()), (64, 64));
+    assert_ne!(stored.0, token);
     assert_ne!(claimed.token, other.token);
+    assert!(!format!("{claimed:?}").contains(token));
 }
 
 #[sqlx::test]
@@ -157,7 +159,7 @@ async fn a_claim_passes_over_a_run_that_another_claim_is_taking_and_does_not_wai
 }
 
 #[sqlx::test]
-async fn claims_at_the_same_time_each_get_a_run_of_their_own(pool: PgPool) {
+async fn claims_at_the_same_time_never_hand_out_a_run_twice(pool: PgPool) {
     let world = World::seed(&pool, "alpha").await;
     let mut runs = Vec::new();
     for number in 0..6 {

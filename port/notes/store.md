@@ -46,7 +46,9 @@ Ported as they are.
 - `select_document_parts` reads the three documents in one statement and takes `parts_for` (the section rule of `core/memory-sections.ts`, another slice) as a function.
 - The three `whereOf` branches of the memory documents are one static statement.
 - `changes` answers `ChangesView`; `requested` reads the `tables` query. The route, its 401 and 400 answers are `api::changes`.
-- `StoreError` is the error of the store functions; as an `ApiError` it is `Internal`, like an uncaught throw in a route.
+- `StoreError` is the error of the store functions and has no `From` into `ApiError`: a handler maps it by variant (the refusals show their sentence or answer 404, as `document-actions.ts` and `REFUSED` of `core/refine/turn.ts` did; only `Db`, `NoRandom` and `CorruptRecord` are `Internal`).
+- `Claimed.token` is a `config::Secret`: `Debug` of a claim does not print it.
+- `claim_for_runner` reads the role as a word of `Role`: an unknown one is a decode error, as `waiting.parse` threw.
 
 ## How the races are tested
 
@@ -54,5 +56,6 @@ The TypeScript tests start several promises at once. Here that did not interleav
 the other, each task finished before the next had one), and the tests passed with the guards removed. The race tests
 therefore hold one side in an open transaction, wait until the other side is blocked on its lock (`until_blocked`), and
 then commit or roll back: version conflict, second live run, second create, claim next to an unfinished claim, and the
-record lock. Each was checked by removing its guard (`version = $3`, the early version check, `FOR UPDATE OF s SKIP
+record lock. The twin of 'never hands the same run to concurrent claims' is kept under the name
+`claims_at_the_same_time_never_hand_out_a_run_twice`: it only checks that no run goes out twice and does not pin the lock. Each was checked by removing its guard (`version = $3`, the early version check, `FOR UPDATE OF s SKIP
 LOCKED`) and seeing the test fail.

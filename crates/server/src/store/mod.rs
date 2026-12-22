@@ -9,8 +9,6 @@ pub mod runs;
 use bauherr_core::events::EventError;
 use bauherr_core::record::guard::RecordError;
 
-use crate::error::ApiError;
-
 pub type Result<T, E = StoreError> = std::result::Result<T, E>;
 
 /// A refusal of a store, or the database error behind it. The refusals carry the sentence for the caller.
@@ -28,12 +26,6 @@ pub enum StoreError {
     NoRandom,
     #[error(transparent)]
     Db(#[from] sqlx::Error),
-}
-
-impl From<StoreError> for ApiError {
-    fn from(error: StoreError) -> Self {
-        Self::Internal(Box::new(error))
-    }
 }
 
 /// Declares a closed set of words as an enum that is stored and serialized as the word.

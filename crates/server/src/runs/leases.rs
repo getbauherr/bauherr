@@ -6,11 +6,13 @@ use bauherr_core::lifecycle::Role;
 use bauherr_core::record::guard::RecordError;
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Map, Value};
-use sqlx::{PgConnection, PgExecutor};
+use sqlx::postgres::PgRow;
+use sqlx::{FromRow, PgConnection, PgExecutor, Row};
 
 use crate::auth::{random_token, sha256_hex};
+use crate::config::Secret;
 use crate::store::runs::{Run, RunError, RunStatus, read_run, run_columns};
-use crate::store::{Result, StoreError, words};
+use crate::store::{Result, StoreError, word_of, words};
 
 pub const LEASE: TimeDelta = TimeDelta::minutes(30);
 pub const EXPIRY_REASON: &str = "no heartbeat for 30 minutes";
@@ -38,14 +40,6 @@ pub enum Enqueued {
     Existing(Run),
 }
 
-impl Enqueued {
-    pub fn run(&self) -> &Run {
-        match self {
-            Self::Created(run) | Self::Existing(run) => run,
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ClaimInput<'a> {
     pub workspace: i64,
@@ -62,7 +56,7 @@ pub struct ClaimInput<'a> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Claimed {
     pub run: Run,
-    pub token: String,
+    pub token: Secret,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -161,7 +155,24 @@ pub async fn claim(db: impl PgExecutor<'_>, input: &ClaimInput<'_>) -> Result<Op
     .bind(input.executor.map(Executor::as_str))
     .fetch_optional(db)
     .await?;
-    Ok(run.map(|run| Claimed { run, token }))
+    Ok(run.map(|run| Claimed {
+        run,
+        token: Secret::new(token),
+    }))
+}
+
+struct Waiting {
+    workspace: i64,
+    role: Role,
+}
+
+impl FromRow<'_, PgRow> for Waiting {
+    fn from_row(row: &PgRow) -> sqlx::Result<Self> {
+        Ok(Self {
+            workspace: row.try_get("workspace_id")?,
+            role: word_of(row, "role", Role::from_word)?,
+        })
+    }
 }
 
 /// Claims the next run for the Runner: among the Workspaces and roles with a queued run of a Runner
@@ -170,7 +181,7 @@ pub async fn claim_for_runner(
     conn: &mut PgConnection,
     now: DateTime<Utc>,
 ) -> Result<Option<Claimed>> {
-    let waiting: Vec<(i64, String)> = sqlx::query_as(
+    let waiting: Vec<Waiting> = sqlx::query_as(
         "SELECT s.workspace_id, s.role FROM stage_runs s
          JOIN records r ON r.id = s.record_id JOIN products p ON p.id = r.product_id
          WHERE s.status = 'queued' AND p.executor = 'runner'
@@ -178,10 +189,7 @@ pub async fn claim_for_runner(
     )
     .fetch_all(&mut *conn)
     .await?;
-    for (workspace, role) in waiting {
-        let Some(role) = Role::from_word(&role) else {
-            continue;
-        };
+    for Waiting { workspace, role } in waiting {
         let input = ClaimInput {
             workspace,
             role,
