@@ -3,137 +3,12 @@
 
 mod common;
 
-use std::collections::HashMap;
-
-use axum::http::header::{LOCATION, SET_COOKIE};
-use base64::Engine;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use common::{NOW, ORIGIN_URL, Reply, TestApp, account, at, workspace};
-use hmac::{Hmac, KeyInit, Mac};
-use reqwest::Url;
+use axum::http::header::LOCATION;
+use common::oidc::{CLEARED, Provider, cookies, person, signed_in, start};
+use common::{NOW, ORIGIN_URL, account, at, workspace};
 use serde_json::{Value, json};
-use sha2::Sha256;
 use sqlx::PgPool;
-use wiremock::matchers::{method, path};
-use wiremock::{Mock, MockServer, ResponseTemplate};
-
-const CLEARED: &str = "bauherr-oidc=; Path=/auth/oidc; Max-Age=0; SameSite=Lax; HttpOnly";
-
-struct Provider(MockServer);
-
-impl Provider {
-    async fn start() -> Self {
-        let server = MockServer::start().await;
-        let issuer = server.uri();
-        let discovery = json!({
-            "issuer": issuer,
-            "authorization_endpoint": format!("{issuer}/authorize"),
-            "token_endpoint": format!("{issuer}/token"),
-            "userinfo_endpoint": format!("{issuer}/userinfo"),
-            "jwks_uri": format!("{issuer}/jwks"),
-            "response_types_supported": ["code"],
-            "subject_types_supported": ["public"],
-            "id_token_signing_alg_values_supported": ["HS256"],
-        });
-        let answers = [
-            ("/.well-known/openid-configuration", discovery),
-            ("/jwks", json!({ "keys": [] })),
-        ];
-        for (at, body) in answers {
-            Mock::given(method("GET"))
-                .and(path(at))
-                .respond_with(ResponseTemplate::new(200).set_body_json(body))
-                .mount(&server)
-                .await;
-        }
-        Self(server)
-    }
-
-    fn app(&self, pool: PgPool, flags: &[&str]) -> TestApp {
-        let issuer = self.0.uri();
-        let oidc = [
-            "--oidc-issuer",
-            issuer.as_str(),
-            "--oidc-client-id",
-            "bauherr",
-            "--oidc-client-secret",
-            "s3cret",
-            "--e2e-oidc-insecure",
-        ];
-        TestApp::with_flags(pool, &[&oidc[..], flags].concat())
-    }
-
-    fn id_token(&self, nonce: &str, claims: &Value) -> String {
-        let now = chrono::Utc::now().timestamp();
-        let mut payload = json!({
-            "iss": self.0.uri(), "aud": "bauherr", "iat": now, "exp": now + 300, "nonce": nonce,
-        });
-        for (name, value) in claims.as_object().unwrap() {
-            payload[name] = value.clone();
-        }
-        let part = |value: &Value| URL_SAFE_NO_PAD.encode(value.to_string());
-        let signed = format!(
-            "{}.{}",
-            part(&json!({ "alg": "HS256", "typ": "JWT" })),
-            part(&payload)
-        );
-        let mut mac = Hmac::<Sha256>::new_from_slice(b"s3cret").unwrap();
-        mac.update(signed.as_bytes());
-        format!(
-            "{signed}.{}",
-            URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes())
-        )
-    }
-
-    /// A whole sign-in: the start, then the callback with what the provider says about the person.
-    async fn sign_in(&self, app: &TestApp, id_claims: &Value, userinfo: &Value) -> Reply {
-        let (cookie, sent) = start(app).await;
-        let token = json!({
-            "access_token": "at", "token_type": "Bearer", "id_token": self.id_token(&sent["nonce"], id_claims),
-        });
-        let _token = Mock::given(method("POST"))
-            .and(path("/token"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(token))
-            .mount_as_scoped(&self.0)
-            .await;
-        let _userinfo = Mock::given(method("GET"))
-            .and(path("/userinfo"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(userinfo))
-            .mount_as_scoped(&self.0)
-            .await;
-        let callback = format!("/auth/oidc/callback?code=c0de&state={}", sent["state"]);
-        app.get_as(&cookie, &callback).await
-    }
-}
-
-/// `GET /auth/oidc/login`: the `Cookie` header for the callback and the query sent to the provider.
-async fn start(app: &TestApp) -> (String, HashMap<String, String>) {
-    let reply = app.get("/auth/oidc/login").await;
-    assert_eq!(reply.status.as_u16(), 302);
-    let cookie = cookies(&reply).remove(0);
-    let location = Url::parse(reply.headers[LOCATION].to_str().unwrap()).unwrap();
-    let mut sent: HashMap<String, String> = location.query_pairs().into_owned().collect();
-    let at = location.origin().ascii_serialization() + location.path();
-    sent.insert("at".to_owned(), at);
-    sent.insert("set-cookie".to_owned(), cookie.clone());
-    let pair = cookie.split(';').next().unwrap().to_owned();
-    (pair, sent)
-}
-
-fn cookies(reply: &Reply) -> Vec<String> {
-    let all = reply.headers.get_all(SET_COOKIE);
-    all.iter()
-        .map(|cookie| cookie.to_str().unwrap().to_owned())
-        .collect()
-}
-
-fn person(sub: &str, email: &str, roles: &[&str]) -> (Value, Value) {
-    let id = json!({ "sub": sub, "realm_access": { "roles": roles } });
-    let info = json!({
-        "sub": sub, "email": email, "email_verified": true, "realm_access": { "roles": ["bauherr-admin"] },
-    });
-    (id, info)
-}
+use wiremock::MockServer;
 
 async fn stored(pool: &PgPool, email: &str) -> Option<(String, Vec<String>)> {
     sqlx::query_as(
@@ -147,10 +22,6 @@ async fn stored(pool: &PgPool, email: &str) -> Option<(String, Vec<String>)> {
     .fetch_optional(pool)
     .await
     .unwrap()
-}
-
-async fn signed_in(app: &TestApp, cookie: &str) -> bool {
-    app.get_as(cookie, "/api/auth/config").await.json()["signedIn"] == true
 }
 
 const ROLES: [&str; 4] = [
@@ -385,6 +256,10 @@ async fn a_refused_sign_in_goes_back_to_the_login_page_and_changes_no_account(po
         (
             Some("bauherr-oidc=broken"),
             format!("code=c0de&state={}", sent["state"]),
+        ),
+        (
+            Some(cookie.as_str()),
+            format!("code=c0de&code=c0de&state={}", sent["state"]),
         ),
     ];
     for (cookie, query) in callbacks {

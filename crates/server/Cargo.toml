@@ -30,7 +30,7 @@ croner.workspace = true
 fancy-regex.workspace = true
 getrandom.workspace = true
 hmac.workspace = true
-openidconnect.workspace = true
+openidconnect = { workspace = true, features = ["accept-rfc3339-timestamps", "accept-string-booleans"] }
 pbkdf2.workspace = true
 reqwest.workspace = true
 schemars.workspace = true
@@ -47,6 +47,7 @@ tracing-subscriber.workspace = true
 ts-rs.workspace = true
 
 [dev-dependencies]
+aws-lc-rs.workspace = true
 bauherr-forge = { workspace = true, features = ["fake"] }
 insta.workspace = true
 tower.workspace = true

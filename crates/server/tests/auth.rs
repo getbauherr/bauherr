@@ -331,7 +331,11 @@ async fn the_sign_in_page_learns_whether_oidc_is_on(pool: PgPool) {
             "{flags:?}"
         );
         if config["oidc"] == false {
-            for path in ["/auth/oidc/login", "/auth/oidc/callback?code=c&state=s"] {
+            for path in [
+                "/auth/oidc/login",
+                "/auth/oidc/callback?code=c&state=s",
+                "/auth/oidc/callback?code=c&code=c",
+            ] {
                 assert_eq!(answer(&app.get(path).await), (404, String::new()), "{path}");
             }
         }

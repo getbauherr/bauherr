@@ -15,7 +15,7 @@ use openidconnect::{
 use serde_json::Value;
 
 use super::claims::{Claims, merge_claims};
-use super::redirect_uri;
+use super::{insecure_issuer, redirect_uri};
 use crate::config::Config;
 
 pub type Failure = Box<dyn Error + Send + Sync>;
@@ -61,7 +61,7 @@ impl Transaction {
 
 /// The address at the provider that starts an authorization code sign-in with PKCE.
 pub async fn begin(config: &Config) -> Result<(String, Transaction), Failure> {
-    let http = http_client()?;
+    let http = http_client(config)?;
     let client = client(config, provider(config, &http).await?)?;
     let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
     let (url, state, nonce) = client
@@ -93,7 +93,7 @@ pub async fn finish(
     if !constant_time_eq(state.as_bytes(), transaction.state.as_bytes()) {
         return Err("the state of the callback is not the state of the sign-in".into());
     }
-    let http = http_client()?;
+    let http = http_client(config)?;
     let metadata = provider(config, &http).await?;
     let userinfo_endpoint = metadata
         .userinfo_endpoint()
@@ -131,8 +131,9 @@ pub async fn finish(
     Ok(merge_claims(info, id))
 }
 
-fn http_client() -> Result<reqwest::Client, reqwest::Error> {
+fn http_client(config: &Config) -> Result<reqwest::Client, reqwest::Error> {
     reqwest::Client::builder()
+        .https_only(!insecure_issuer(&config.oidc))
         .redirect(reqwest::redirect::Policy::none())
         .timeout(HTTP_TIMEOUT)
         .build()
@@ -219,7 +220,24 @@ fn chain(error: impl Error) -> Failure {
 
 #[cfg(test)]
 mod tests {
+    use clap::Parser;
+
     use super::*;
+
+    #[tokio::test]
+    async fn a_request_over_plain_http_is_refused_before_it_is_sent() {
+        let flags = ["bauherr", "--database-url", "postgres://unused"];
+        let config = Config::try_parse_from(flags).unwrap().normalized();
+
+        let refused = http_client(&config)
+            .unwrap()
+            .get("http://127.0.0.1:9/token")
+            .send()
+            .await
+            .unwrap_err();
+
+        assert!(refused.is_builder(), "{refused:?}");
+    }
 
     #[test]
     fn a_transaction_survives_its_cookie() {

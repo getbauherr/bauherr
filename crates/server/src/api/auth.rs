@@ -1,4 +1,4 @@
-use axum::extract::rejection::JsonRejection;
+use axum::extract::rejection::{JsonRejection, QueryRejection};
 use axum::extract::{Query, State};
 use axum::http::header::{LOCATION, SET_COOKIE};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
@@ -183,7 +183,7 @@ struct Callback {
 async fn oidc_callback(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Query(callback): Query<Callback>,
+    callback: Result<Query<Callback>, QueryRejection>,
 ) -> Result<Response, ApiError> {
     if oidc_off(&state) {
         return Err(ApiError::NotFound);
@@ -208,8 +208,9 @@ async fn oidc_callback(
 async fn account_of(
     state: &AppState,
     headers: &HeaderMap,
-    callback: Callback,
+    callback: Result<Query<Callback>, QueryRejection>,
 ) -> Result<OidcSignIn, Failure> {
+    let Query(callback) = callback?;
     let transaction = cookies::read(headers, OIDC_COOKIE)
         .and_then(oidc::Transaction::from_cookie)
         .ok_or("no sign-in is under way")?;
