@@ -282,3 +282,25 @@ async fn a_webhook_secret_is_shown_once_and_only_a_forge_has_one(pool: PgPool) {
         "Not in this Workspace",
     );
 }
+
+#[sqlx::test]
+async fn writes_mockups_is_stored_as_zero_or_one_only(pool: PgPool) {
+    let desk = Desk::seed(pool.clone()).await;
+    for (sent, stored) in [("0", "0"), ("1", "1"), ("on", "1"), ("", "1")] {
+        sqlx::query("DELETE FROM connections")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let body = json!({
+            "kind": "llm-provider", "name": "Claude", "provider": "anthropic", "secret": "sk-ant-1",
+            "writesMockups": sent
+        });
+        assert_saved(&desk.admin(SAVE, body).await);
+        let config: Value =
+            sqlx::query_scalar("SELECT config FROM connections WHERE kind = 'llm-provider'")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(config["writesMockups"], stored, "{sent:?}");
+    }
+}

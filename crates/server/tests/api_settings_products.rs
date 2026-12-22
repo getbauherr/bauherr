@@ -222,17 +222,15 @@ async fn a_product_switches_between_observing_and_active(pool: PgPool) {
     let desk = Desk::seed(pool.clone()).await;
     let product = desk.product("shop").await;
     let path = product_path(product, "state");
-    assert_saved(&desk.admin(&path, json!({"state": "observing"})).await);
+    let set = |state: &str| desk.admin_with_engine(&path, json!({"state": state}));
+    assert_saved(&set("observing").await);
     assert_eq!(row(&desk, product).await["state"], "observing");
-    assert_saved(&desk.admin(&path, json!({"state": "active"})).await);
+    assert_saved(&set("active").await);
     assert_eq!(row(&desk, product).await["state"], "active");
-    assert_error(
-        &desk.admin(&path, json!({"state": "paused"})).await,
-        "Choose observing or active.",
-    );
+    assert_error(&set("paused").await, "Choose observing or active.");
     assert_error(
         &desk
-            .admin(&product_path(999_999, "state"), json!({"state": "active"}))
+            .admin_with_engine(&product_path(999_999, "state"), json!({"state": "active"}))
             .await,
         NOT_IN_WORKSPACE,
     );
@@ -492,6 +490,10 @@ async fn rows_are_removed_behind_the_guards_of_their_kind(pool: PgPool) {
         &desk.admin(path, remove("bauherren", desk.admin)).await,
         "You cannot remove yourself.",
     );
+    assert_error(
+        &desk.admin(path, remove("bauherren", 999_999)).await,
+        "Not Found",
+    );
     assert_saved(&desk.admin(path, remove("bauherren", desk.bauherr)).await);
     let gone: i64 = sqlx::query_scalar("SELECT count(*) FROM accounts WHERE id = $1")
         .bind(desk.bauherr)
@@ -541,4 +543,58 @@ async fn a_product_with_tickets_cannot_be_removed(pool: PgPool) {
         )
         .await;
     assert_error(&state, "This Product has 1 ticket and cannot be deleted.");
+}
+
+#[sqlx::test]
+async fn a_product_turning_active_sends_its_deferred_writes_and_staying_active_does_not(
+    pool: PgPool,
+) {
+    let desk = Desk::seed(pool.clone()).await;
+    let product = desk.product("shop").await;
+    let record: i64 = sqlx::query_scalar(
+        "INSERT INTO records (workspace_id, product_id, source_forge, source_repo, source_number, stage, waiting_on, data)
+         VALUES ($1, $2, 'github', 'acme/shop', 1, 'intake', 'nobody', '{}') RETURNING id",
+    )
+    .bind(desk.workspace)
+    .bind(product)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO events (workspace_id, record_id, type, actor, data)
+         VALUES ($1, $2, 'forge.write.deferred', 'factory', '{}')",
+    )
+    .bind(desk.workspace)
+    .bind(record)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let path = product_path(product, "state");
+    let set = |state: &str| desk.admin_with_engine(&path, json!({"state": state}));
+
+    assert_saved(&set("active").await);
+    assert_saved(&set("observing").await);
+    let refused = set("active").await;
+    assert!(
+        refused["error"]
+            .as_str()
+            .is_some_and(|sentence| sentence.contains("is no deferred write")),
+        "{refused}"
+    );
+    assert_eq!(row(&desk, product).await["state"], "active");
+}
+
+#[sqlx::test]
+async fn the_state_route_without_an_engine_layer_answers_500(pool: PgPool) {
+    let desk = Desk::seed(pool).await;
+    let product = desk.product("shop").await;
+    let reply = desk
+        .app
+        .post_as(
+            &desk.admin_cookie,
+            &product_path(product, "state"),
+            &json!({"state": "observing"}),
+        )
+        .await;
+    assert_eq!(reply.status, 500);
 }

@@ -154,7 +154,12 @@ async fn every_route_answers_each_actor_as_its_group_says(pool: PgPool) {
         &["--trusted-proxy-hops", "0", "--prices-refresh", "0"],
     );
     let actors = Actors::seed(&app).await;
-    let router = app.router();
+    let engine = bauherr_server::engine::Engine::new(
+        &app.state,
+        None,
+        std::sync::Arc::new(api_settings_support::Nothing),
+    );
+    let router = app.router().layer(axum::Extension(engine));
 
     let writes = api_settings_support::WRITES.map(|(path, admin_only)| {
         let group = if admin_only {

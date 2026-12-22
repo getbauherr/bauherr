@@ -3,20 +3,10 @@
 mod api_settings_support;
 mod common;
 
-use std::sync::Arc;
-
 use api_settings_support::{Desk, StubReadiness, assert_error, assert_saved};
-use async_trait::async_trait;
-use axum::Extension;
-use axum::body::Body;
-use axum::http::Request;
-use axum::http::header::{CONTENT_TYPE, COOKIE, ORIGIN};
 use bauherr_core::readiness::{Change, CheckId};
-use bauherr_server::engine::{Engine, Outside};
-use common::ORIGIN_URL;
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use tower::ServiceExt;
 
 const NOT_IN_WORKSPACE: &str = "Not in this Workspace";
 
@@ -172,33 +162,4 @@ async fn a_bauherr_opens_a_ticket_for_a_gap(pool: PgPool) {
         *port.opened.lock().unwrap(),
         [(product, CheckId::AgentsFile)]
     );
-}
-
-struct Nothing;
-
-#[async_trait]
-impl Outside for Nothing {}
-
-#[sqlx::test]
-async fn activating_a_product_with_the_engine_wired_still_saves(pool: PgPool) {
-    let desk = Desk::seed(pool.clone()).await;
-    let product = desk.product("shop").await;
-    let engine = Engine::new(&desk.app.state, None, Arc::new(Nothing));
-    let router = desk.app.router().layer(Extension(engine));
-    let send = |state: &str| {
-        let request = Request::post(format!("/api/settings/products/{product}/state"))
-            .header(ORIGIN, ORIGIN_URL)
-            .header(CONTENT_TYPE, "application/json")
-            .header(COOKIE, &desk.admin_cookie)
-            .body(Body::from(json!({"state": state}).to_string()))
-            .unwrap();
-        let router = router.clone();
-        async move {
-            common::Reply::of(router.oneshot(request).await.unwrap())
-                .await
-                .json()
-        }
-    };
-    assert_saved(&send("observing").await);
-    assert_saved(&send("active").await);
 }

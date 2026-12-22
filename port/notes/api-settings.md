@@ -34,7 +34,7 @@ Ported as they are.
 | Item | Why |
 |---|---|
 | `ReadinessActions` as `Extension<Arc<dyn ..>>` | Replace by a field of `AppState` or a direct call to `crate::readiness` once it exists |
-| `Option<Extension<Engine>>` in `products.rs#set_state` | Replace by `state.engine` |
+| `Extension<Engine>` in `products.rs#set_state` | Replace by `state.engine` |
 | `verify` probes through `state.forges` (`reader_for`) | See deviations |
 
 ## Deviations
@@ -44,10 +44,10 @@ Ported as they are.
 - Ids in a path that are no integer answer 404. Ids inside a body that are no integer answer `Not in this Workspace` (TS: `NaN` never matched a row).
 - An unknown account in rows 100, 101, 103 answers `{error:"Not Found"}` (Payload's `findByID` message), not 404.
 - Rows 114 to 116 answer `Readiness checks are not available on this instance yet.` while no readiness area is plugged in.
-- `setProductState` calls `send_deferred` only when an `Engine` extension is on the router.
+- `setProductState` calls `send_deferred` when the Product turns active; its error answers as the form sentence (as the TypeScript `run()` did). The route requires an `Engine` extension: a router without it answers 500.
 - `people::create` hashes the temporary password with argon2id (12 random bytes, base64url, as the TS password).
 
 ## Needs from other slices
 
-- `AppState.engine` (parallel slice): in `crates/server/src/api/settings/products.rs#set_state` replace the parameter `engine: Option<Extension<Engine>>` and the `if let (true, Some(Extension(engine)))` by `if activated { state.engine.send_deferred(product).await.map_err(|e| ApiError::Internal(Box::new(e)))?; }`. Until then `.layer(Extension(engine))` on the router does the same.
+- `AppState.engine` (parallel slice): in `crates/server/src/api/settings/products.rs#set_state` drop the parameter `Extension(engine): Extension<Engine>` and call `state.engine.send_deferred(product)`. Until then the router needs `.layer(Extension(engine))`.
 - `crate::readiness` (readiness slice): an implementation of `settings::readiness::ReadinessActions` (`proposed_change`, `refresh`, `open_ticket`), then `Extension(Arc::new(it) as Arc<dyn ReadinessActions>)` on the router, or fold it into `AppState` and call it in `readiness.rs`.

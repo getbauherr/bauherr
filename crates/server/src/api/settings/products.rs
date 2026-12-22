@@ -5,12 +5,12 @@ use axum::extract::{Extension, Path, State};
 use axum::routing::post;
 use sqlx::PgConnection;
 
+use super::people;
 use super::support::{id_of, number, optional_id, services, trimmed, workspace};
 use crate::api::extract::Admin;
-use crate::api::forms::{FormBody, FormResult, FormState};
+use crate::api::forms::{FormBody, FormError, FormResult, FormState};
 use crate::db;
 use crate::engine::Engine;
-use crate::error::ApiError;
 use crate::settings::Error;
 use crate::settings::guards::{NOT_IN_WORKSPACE, Owned, assert_in_workspace};
 use crate::settings::products::{self, NewProduct, Product, ProductChange};
@@ -111,7 +111,7 @@ async fn path_sets(
 async fn set_state(
     State(state): State<AppState>,
     Admin(access): Admin,
-    engine: Option<Extension<Engine>>,
+    Extension(engine): Extension<Engine>,
     Path(id): Path<String>,
     FormBody(form): FormBody,
 ) -> FormResult {
@@ -128,16 +128,15 @@ async fn set_state(
         )
         .await?
     };
-    if let (true, Some(Extension(engine))) = (activated, engine) {
+    if activated {
         engine
             .send_deferred(product)
             .await
-            .map_err(|error| ApiError::Internal(Box::new(error)))?;
+            .map_err(|error| FormError::sentence(error.to_string()))?;
     }
     Ok(FormState::saved())
 }
 
-/// Loads the Product, builds the change its section's form stands for, and writes it.
 async fn save_section(
     state: &AppState,
     access: &crate::api::extract::Access,
@@ -255,11 +254,16 @@ async fn remove(
     Admin(access): Admin,
     FormBody(form): FormBody,
 ) -> FormResult {
-    let workspace = workspace(&access)?;
     let target = Target::parse(trimmed(&form, "collection"))?;
     let id = number(form.text("id"))?;
+    let workspace = if target == Target::Account {
+        people::target(&state, id).await?;
+        access.current.as_ref().map_or(0, |current| current.id)
+    } else {
+        workspace(&access)?.id
+    };
     db::transaction(&state.pool, async |conn: &mut PgConnection| {
-        remove::remove(conn, workspace.id, access.account.id, target, id).await
+        remove::remove(conn, workspace, access.account.id, target, id).await
     })
     .await?;
     if target == Target::Product {

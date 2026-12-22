@@ -3,7 +3,9 @@
 use std::collections::BTreeMap;
 
 use axum::Json;
+use axum::extract::rejection::JsonRejection;
 use axum::extract::{FromRequest, Request};
+use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -201,7 +203,17 @@ impl<S: Send + Sync> FromRequest<S> for FormBody {
         let invalid = || ApiError::Invalid("Send the form as a JSON object of text.".to_owned());
         let Json(body) = Json::<Map<String, Value>>::from_request(request, state)
             .await
-            .map_err(|_| invalid())?;
+            .map_err(|rejection| match rejection {
+                JsonRejection::BytesRejection(bytes)
+                    if bytes.status() == StatusCode::PAYLOAD_TOO_LARGE =>
+                {
+                    ApiError::Refused(
+                        StatusCode::PAYLOAD_TOO_LARGE,
+                        "The request body is too large.".to_owned(),
+                    )
+                }
+                _ => invalid(),
+            })?;
         let mut values = BTreeMap::new();
         for (key, value) in body {
             let list = match value {

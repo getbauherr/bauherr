@@ -7,6 +7,8 @@ use api_settings_support::{Desk, assert_error, assert_field, assert_saved};
 use common::workspace;
 use serde_json::json;
 use sqlx::PgPool;
+use wiremock::matchers::{method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
 
 #[sqlx::test]
 async fn the_workspace_is_renamed_and_a_blank_name_needs_attention(pool: PgPool) {
@@ -170,4 +172,94 @@ async fn a_created_workspace_joins_the_admin_and_refuses_a_name_or_slug_taken(po
         "slug",
         "Value must be unique",
     );
+}
+
+#[sqlx::test]
+async fn a_missing_tier_model_lands_on_its_tier_field(pool: PgPool) {
+    let desk = Desk::seed(pool).await;
+    let connection =
+        json!({"kind": "llm-provider", "name": "O", "provider": "openai", "secret": "sk-1"});
+    desk.admin("/api/settings/connections", connection).await;
+    let state = desk
+        .admin(
+            "/api/settings/workspace/models",
+            json!({"budgetUnit": "usd", "budgetAmount": "", "tier_cheap": "", "tier_standard": "", "tier_strong": ""}),
+        )
+        .await;
+    let message = "This provider has no default; set a model id";
+    assert_eq!(
+        state["fields"],
+        json!({"tier_cheap": message, "tier_standard": message, "tier_strong": message}),
+        "{state}"
+    );
+}
+
+#[sqlx::test]
+async fn rotating_the_key_and_refreshing_prices_report_the_gateway_outcome(pool: PgPool) {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/models.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"resources": []})))
+        .mount(&server)
+        .await;
+    Mock::given(method("PUT"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+        .mount(&server)
+        .await;
+    let dir = tempfile::tempdir().unwrap();
+    let (admin_url, prices_url) = (server.uri(), format!("{}/models.json", server.uri()));
+    let desk = Desk::seed_with(
+        pool.clone(),
+        &[
+            "--gateway-admin-url",
+            &admin_url,
+            "--gateway-config-dir",
+            dir.path().to_str().unwrap(),
+            "--prices-url",
+            &prices_url,
+        ],
+    )
+    .await;
+
+    assert_saved(
+        &desk
+            .admin("/api/settings/workspace/key/rotate", json!({}))
+            .await,
+    );
+    let key: Option<String> =
+        sqlx::query_scalar("SELECT gateway_key FROM workspaces WHERE id = $1")
+            .bind(desk.workspace)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert!(key.is_some_and(|sealed| !sealed.is_empty()));
+
+    let refused = desk.admin("/api/settings/prices/refresh", json!({})).await;
+    assert!(refused["error"].is_string(), "{refused}");
+    let models: serde_json::Map<String, serde_json::Value> = (0..400)
+        .map(|i| {
+            (
+                format!("m-{i}"),
+                json!({"name": "M", "rates": {"input": "1", "output": "2"}}),
+            )
+        })
+        .collect();
+    server.reset().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "metadata": {"generatedAt": "2026-11-10T00:00:00Z"},
+            "providers": {"filler": {"models": models}},
+        })))
+        .mount(&server)
+        .await;
+    std::fs::write(
+        dir.path().join("config.yaml"),
+        "config: {}\nllm: {models: []}\n",
+    )
+    .unwrap();
+    assert_saved(&desk.admin("/api/settings/prices/refresh", json!({})).await);
 }

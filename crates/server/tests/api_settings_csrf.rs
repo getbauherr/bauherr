@@ -90,3 +90,17 @@ async fn a_body_that_is_no_object_of_text_is_refused_before_anything_is_written(
         .unwrap();
     assert_eq!(name, "acme");
 }
+
+#[sqlx::test]
+async fn a_body_over_one_mebibyte_answers_413(pool: PgPool) {
+    let desk = Desk::seed(pool).await;
+    let big = json!({"name": "x".repeat(1_100_000)}).to_string();
+    let request = Request::post("/api/settings/workspace/general")
+        .header(ORIGIN, ORIGIN_URL)
+        .header(CONTENT_TYPE, "application/json")
+        .header(COOKIE, &desk.admin_cookie)
+        .body(Body::from(big))
+        .unwrap();
+    let reply = desk.app.send(request).await;
+    assert_eq!(reply.status, StatusCode::PAYLOAD_TOO_LARGE);
+}

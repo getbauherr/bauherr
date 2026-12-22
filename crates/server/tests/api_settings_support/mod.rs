@@ -9,6 +9,7 @@ use axum::http::header::{CONTENT_TYPE, COOKIE, ORIGIN};
 use axum::http::{Request, StatusCode};
 use bauherr_core::readiness::{Change, CheckId};
 use bauherr_server::api::settings::readiness::{ReadinessActions, Scope};
+use bauherr_server::engine::{Engine, Outside};
 use bauherr_server::error::ApiError;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -72,7 +73,11 @@ pub struct Desk {
 
 impl Desk {
     pub async fn seed(pool: PgPool) -> Self {
-        let app = TestApp::with_flags(pool.clone(), &["--prices-refresh", "0"]);
+        Self::seed_with(pool, &["--prices-refresh", "0"]).await
+    }
+
+    pub async fn seed_with(pool: PgPool, flags: &[&str]) -> Self {
+        let app = TestApp::with_flags(pool.clone(), flags);
         let workspace = workspace(&pool, "acme").await;
         let (admin, admin_cookie) = app.signed_in("admin@example.com", "admin").await;
         let (bauherr, bauherr_cookie) = app.signed_in("bauherr@example.com", "bauherr").await;
@@ -108,6 +113,33 @@ impl Desk {
 
     pub async fn bauherr(&self, path: &str, body: Value) -> Value {
         state_of(&self.app.post_as(&self.bauherr_cookie, path, &body).await)
+    }
+
+    /// A post of the Admin through a router that carries the engine the integrator wires.
+    pub async fn admin_with_engine(&self, path: &str, body: Value) -> Value {
+        state_of(
+            &Reply::of(
+                self.engine_router()
+                    .oneshot(self.admin_request(path, &body))
+                    .await
+                    .unwrap(),
+            )
+            .await,
+        )
+    }
+
+    pub fn engine_router(&self) -> axum::Router {
+        let engine = Engine::new(&self.app.state, None, Arc::new(Nothing));
+        self.app.router().layer(Extension(engine))
+    }
+
+    fn admin_request(&self, path: &str, body: &Value) -> Request<Body> {
+        Request::post(path)
+            .header(ORIGIN, ORIGIN_URL)
+            .header(CONTENT_TYPE, "application/json")
+            .header(COOKIE, &self.admin_cookie)
+            .body(Body::from(body.to_string()))
+            .unwrap()
     }
 
     /// A post of `cookie` through a router that carries the readiness area the integrator wires.
@@ -153,6 +185,11 @@ pub fn assert_field(state: &Value, path: &str, message: &str) {
         &json!({"error": "1 field needs attention", "fields": {path: message}})
     );
 }
+
+pub struct Nothing;
+
+#[async_trait]
+impl Outside for Nothing {}
 
 /// A readiness area that proposes one change and records what it was asked.
 pub struct StubReadiness {

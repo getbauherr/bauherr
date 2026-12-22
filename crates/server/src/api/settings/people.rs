@@ -54,7 +54,7 @@ fn temporary_password() -> Result<String, ApiError> {
     Ok(URL_SAFE_NO_PAD.encode(bytes))
 }
 
-async fn target(state: &AppState, id: i64) -> Result<Account, FormError> {
+pub(super) async fn target(state: &AppState, id: i64) -> Result<Account, FormError> {
     accounts::find(&state.pool, id)
         .await?
         .ok_or_else(|| FormError::sentence(NOT_FOUND))
@@ -213,8 +213,6 @@ async fn assert_may_edit(
     Ok(role)
 }
 
-/// Whether the first GitHub Connection of the Workspace knows the login; true when there is none or it
-/// cannot be asked.
 async fn forge_knows(state: &AppState, workspace: i64, login: &str) -> Result<bool, FormError> {
     let first: Option<i64> = sqlx::query_scalar(
         "SELECT id FROM connections WHERE workspace_id = $1 AND kind = 'github' ORDER BY id LIMIT 1",

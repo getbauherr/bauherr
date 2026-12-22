@@ -411,3 +411,39 @@ async fn unlocking_clears_the_lock_and_the_failed_attempts(pool: PgPool) {
         "Not Found",
     );
 }
+
+#[sqlx::test]
+async fn a_taken_oidc_subject_lands_on_its_field(pool: PgPool) {
+    let desk = Desk::seed(pool.clone()).await;
+    sqlx::query("UPDATE accounts SET oidc_subject = 'issuer|dup' WHERE id = $1")
+        .bind(desk.owner)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let form = json!({
+        "role": "bauherr", "workspaces": [desk.workspace.to_string()], "oidcSubject": "issuer|dup"
+    });
+    assert_field(
+        &desk
+            .admin(&format!("/api/settings/people/{}", desk.bauherr), form)
+            .await,
+        "oidcSubject",
+        "Value must be unique",
+    );
+}
+
+#[tokio::test]
+async fn a_stale_account_write_lands_on_the_id_field() {
+    use axum::response::IntoResponse;
+    use bauherr_server::api::forms::FormError;
+    use bauherr_server::auth::people::ACCOUNT_CHANGED;
+    use bauherr_server::error::ApiError;
+
+    let response = FormError::account(ApiError::Stale(ACCOUNT_CHANGED.to_owned())).into_response();
+    assert_eq!(response.status(), 200);
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let state: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_field(&state, "id", ACCOUNT_CHANGED);
+}

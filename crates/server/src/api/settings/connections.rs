@@ -48,8 +48,13 @@ fn llm_input(form: &Form, id: Option<i64>) -> LlmInput {
             .filter(|key| has(form, key))
             .map(|key| (key.to_owned(), trimmed(form, key).to_owned()))
             .collect(),
-        writes_mockups: has(form, "writesMockups")
-            .then(|| trimmed(form, "writesMockups").to_owned()),
+        writes_mockups: has(form, "writesMockups").then(|| {
+            if trimmed(form, "writesMockups") == "0" {
+                "0".to_owned()
+            } else {
+                "1".to_owned()
+            }
+        }),
         secret: Secret::new(trimmed(form, "secret")),
         slug: None,
     }
@@ -85,7 +90,6 @@ async fn save(
     Ok(FormState::saved())
 }
 
-/// Why the forge did not verify, and whether it refused the credential.
 fn failed(error: &ForgeError) -> (String, bool) {
     let refused = matches!(
         error,
