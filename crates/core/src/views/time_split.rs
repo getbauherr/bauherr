@@ -9,6 +9,7 @@ use crate::fold::reduce;
 use crate::limits::read::words;
 use crate::state::{BriefState, Checks, FoldOptions, State};
 
+use super::fsum;
 use super::iso::iso;
 use super::stages::ACCEPTING_EVENTS;
 use super::ts::ts_words;
@@ -293,7 +294,7 @@ pub fn time_of(
         done_at: done_at.as_ref().map(iso),
         closed,
         seconds: (end - start) as f64 / 1000.0,
-        you: stays.iter().map(|stay| stay.split.you).sum(),
+        you: fsum(stays.iter().map(|stay| stay.split.you)),
         stays,
         verify_rounds: count(events, EventType::VerifyChanges),
         sent_back: count(events, EventType::ResultSentBack),

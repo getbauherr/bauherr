@@ -6,6 +6,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 use ts_rs::TS;
 
+use super::fsum;
 use super::stages::DAY_MS;
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -157,9 +158,9 @@ pub fn model_cost_view(
             .insert(row.day.as_str(), row.cost.unwrap_or(0.0));
     }
     let accepted = totals.first().map_or(0, |row| row.accepted_all);
-    let total: f64 = totals.iter().map(|row| row.cost.unwrap_or(0.0)).sum();
-    let requests: f64 = totals.iter().map(|row| row.requests).sum();
-    let failed: f64 = totals.iter().map(|row| row.failed).sum();
+    let total = fsum(totals.iter().map(|row| row.cost.unwrap_or(0.0)));
+    let requests = fsum(totals.iter().map(|row| row.requests));
+    let failed = fsum(totals.iter().map(|row| row.failed));
     let unpriced_requests = round(totals.iter().map(|row| row.unpriced_requests).sum());
     let keys = day_keys(now, days);
     let mut rows: Vec<ModelCostRow> = totals
@@ -173,7 +174,12 @@ pub fn model_cost_view(
         b.cost
             .unwrap_or(-1.0)
             .total_cmp(&a.cost.unwrap_or(-1.0))
-            .then_with(|| a.key.cmp(&b.key))
+            .then_with(|| {
+                a.key
+                    .to_lowercase()
+                    .cmp(&b.key.to_lowercase())
+                    .then_with(|| b.key.cmp(&a.key))
+            })
     });
     let top = rows.first().and_then(|first| {
         first.cost.filter(|cost| *cost != 0.0).map(|cost| TopModel {
@@ -198,9 +204,10 @@ pub fn model_cost_view(
 /// The outside cost of the days from `from` (`YYYY-MM-DD`) on, `None` when none was ever stored.
 pub fn outside_since(days: Option<&BTreeMap<String, f64>>, from: &str) -> Option<f64> {
     days.map(|days| {
-        days.iter()
-            .filter(|(day, _)| day.as_str() >= from)
-            .map(|(_, cost)| cost)
-            .sum()
+        fsum(
+            days.iter()
+                .filter(|(day, _)| day.as_str() >= from)
+                .map(|(_, cost)| *cost),
+        )
     })
 }

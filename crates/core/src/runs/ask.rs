@@ -11,10 +11,16 @@ const WORD: &str = "[A-Za-z0-9_]";
 const EDGE: &str = "(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))";
 const DIGIT: &str = "[0-9]";
 
+const JS_SPACE: &str = r"[\t\n\x{0B}\x{0C}\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]";
+
+fn js_pattern(source: &str) -> Option<Regex> {
+    pattern(&source.replace(r"\s", JS_SPACE))
+}
+
 fn compiled(sources: &[String]) -> Vec<Regex> {
     sources
         .iter()
-        .filter_map(|source| pattern(source))
+        .filter_map(|source| js_pattern(source))
         .collect()
 }
 
@@ -70,12 +76,12 @@ fn factory_action_sources() -> Vec<String> {
 }
 
 static STAGE_MOVES: LazyLock<Vec<Regex>> = LazyLock::new(|| compiled(&stage_move_sources()));
-static WAIT_FOR_TICKET: LazyLock<Option<Regex>> = LazyLock::new(|| pattern(&waiting_source()));
+static WAIT_FOR_TICKET: LazyLock<Option<Regex>> = LazyLock::new(|| js_pattern(&waiting_source()));
 static FACTORY_ACTIONS: LazyLock<Vec<Regex>> =
     LazyLock::new(|| compiled(&factory_action_sources()));
 
 fn matches(regex: &Regex, option: &str) -> bool {
-    regex.is_match(option).unwrap_or(false)
+    regex.is_match(option).unwrap_or(true)
 }
 
 fn offending<'a>(options: &'a [String], regexes: &[&Regex]) -> Option<&'a String> {

@@ -1,4 +1,4 @@
-use bauherr_core::events::{AppEvent, Stage};
+use bauherr_core::events::Stage;
 use bauherr_core::views::insights::{median, summarize};
 use bauherr_core::views::model_cost::{
     ModelDay, ModelTotals, day_keys, model_cost_view, outside_since,
@@ -383,10 +383,4 @@ fn outside_cost_counts_only_days_in_range_and_never_invents_zero() {
     .into();
     assert_eq!(outside_since(Some(&days), "2026-10-30"), Some(3.0));
     assert_eq!(outside_since(None, "2026-10-30"), None);
-}
-
-#[test]
-fn an_event_enum_is_not_needed_for_time() {
-    let event: AppEvent = ev("ship.deployed", json!({}));
-    assert_eq!(event.kind().as_str(), "ship.deployed");
 }

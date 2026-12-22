@@ -19,3 +19,8 @@ pub mod status;
 pub mod time_split;
 pub mod timeline;
 mod ts;
+
+/// A sum that starts from positive zero, as the TypeScript reduce does: an empty sum is `0`, not `-0`.
+pub(crate) fn fsum(values: impl Iterator<Item = f64>) -> f64 {
+    values.fold(0.0, |sum, value| sum + value)
+}

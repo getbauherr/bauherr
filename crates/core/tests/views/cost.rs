@@ -107,3 +107,16 @@ fn the_summary_has_rows_total_median_and_the_top_tickets() {
     assert_eq!(summary.top[0].number, 2);
     assert_eq!(summary.top.len(), 2);
 }
+
+#[test]
+fn empty_sums_serialize_as_zero_not_negative_zero() {
+    let cost = bauherr_core::views::cost_view::summarize_cost(&[]);
+    let json = serde_json::to_string(&cost).unwrap();
+    assert!(!json.contains("-0.0"), "{json}");
+    let model = bauherr_core::views::model_cost::model_cost_view(&[], &[], 7, at(0));
+    let json = serde_json::to_string(&model).unwrap();
+    assert!(!json.contains("-0.0"), "{json}");
+    let time = bauherr_core::views::time_split::time_of(at(0), &[], &[], at(0));
+    let json = serde_json::to_string(&time).unwrap();
+    assert!(!json.contains("-0.0"), "{json}");
+}

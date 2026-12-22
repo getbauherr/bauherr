@@ -9,6 +9,12 @@ Pure view and run rules in `crates/core/src/views/` and `crates/core/src/runs/`.
 - `runs`: heartbeat and authorize ignore lease expiry (server slice). Fix: check `lease_expires_at` before accepting.
 - `question_drafted` naming is inverted against `questionPostedAt`. Fix: rename in the server slice.
 
+## Deliberate differences
+
+- `views::model_cost`: the tie-break of model rows is case-insensitive first, then lower case before upper (an approximation of `localeCompare`; ICU orders punctuation differently).
+- `runs::ask`: `\s` is spelled as the JS white-space set; a regex runtime error counts as a refusal. `(?i)` still folds Unicode (`\u{17F}` matches `s`, Kelvin sign matches `k`); not reachable with the 100-character option cap.
+- Float sums go through `views::fsum` so an empty sum is `0`, not `-0`.
+
 ## Dropped
 
 - `classified.ts` (7-line forwarder), payload job glue.
@@ -22,7 +28,7 @@ Pure view and run rules in `crates/core/src/views/` and `crates/core/src/runs/`.
 ## Integrator notes
 
 - `.cargo/config.toml` (new): `TS_RS_EXPORT_DIR=web/src/api/generated`, `TS_RS_LARGE_INT=number`. Merge hot spot. `cargo test` writes the `.ts` files, which are committed.
-- `crates/core/Cargo.toml`: adds `fancy-regex`, `ts-rs`; dev `insta`, `serde_yaml_ng`. `Cargo.lock` changes with it.
+- `crates/core/Cargo.toml`: adds `fancy-regex` (JS-like regex with lookaround), `ts-rs` (generated UI types); dev `insta` (text snapshots), `serde_yaml_ng` (pack.yaml tiers). `Cargo.lock` changes with it.
 - Event count is 48 (kernel), not the 45 in the spec; all have labels and marks.
 - Ask-lint regexes: fancy-regex rejects `(?-u:...)`, so JS ASCII `\w \b \d` are spelled as ASCII classes and lookaround edges (`runs::ask`). `compiled_patterns()` is asserted in a test.
 - Times in DTOs are ISO `String` (ms, Z) via `views::iso::iso`; ts-rs cannot export `serialize_with`.

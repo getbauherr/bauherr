@@ -133,7 +133,9 @@ fn measured_of(models: Vec<ModelMeasure>) -> Measured {
     let cost_usd = if models.iter().any(|row| row.cost_usd.is_none()) {
         None
     } else {
-        Some(models.iter().map(|row| row.cost_usd.unwrap_or(0.0)).sum())
+        Some(crate::views::fsum(
+            models.iter().map(|row| row.cost_usd.unwrap_or(0.0)),
+        ))
     };
     Measured {
         cost_usd,

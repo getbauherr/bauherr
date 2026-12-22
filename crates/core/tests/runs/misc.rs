@@ -221,3 +221,98 @@ fn session_cost_outside_every_run_is_counted_per_day() {
     assert_eq!(days.len(), 1);
     assert_eq!(days["2026-11-01"], 2.0);
 }
+
+fn model_request(at: i64, cost: Option<f64>, model: &str, failed: bool) -> GatewayRequest {
+    GatewayRequest {
+        input_tokens: 100,
+        output_tokens: 20,
+        model: Some(model.to_owned()),
+        failed,
+        ..request(at, Some("s1"), None, cost)
+    }
+}
+
+#[test]
+fn a_failed_request_counts_in_requests_and_failed_and_keeps_its_cost() {
+    let measured = attribute(
+        &[session_run(1, 0, 10)],
+        &[
+            model_request(1, Some(0.5), "claude-sonnet-5-5", false),
+            model_request(2, Some(0.25), "claude-sonnet-5-5", true),
+            model_request(3, None, "claude-sonnet-5-5", true),
+        ],
+    );
+    assert_eq!(measured[&1].cost_usd, Some(0.75));
+    let [row] = measured[&1].models.as_slice() else {
+        panic!("one model row")
+    };
+    assert_eq!(
+        (
+            row.requests,
+            row.failed,
+            row.cost_usd,
+            row.input_tokens,
+            row.output_tokens
+        ),
+        (3.0, 2.0, Some(0.75), 300.0, 60.0)
+    );
+}
+
+#[test]
+fn model_rows_split_per_model_and_connection_and_add_up_to_the_run_cost() {
+    let runs = [session_run(1, 0, 20), session_run(2, 10, 30)];
+    let measured = attribute(
+        &runs,
+        &[
+            model_request(5, Some(1.0), "ws-alpha/openrouter/qwen3-coder", false),
+            model_request(15, Some(1.0), "claude-sonnet-5-5", false),
+            model_request(16, Some(2.0), "sub/claude-opus-5-5", false),
+        ],
+    );
+    for id in [1, 2] {
+        let found = &measured[&id];
+        let sum: f64 = found
+            .models
+            .iter()
+            .map(|row| row.cost_usd.unwrap_or(0.0))
+            .sum();
+        assert!(
+            (sum - found.cost_usd.unwrap_or(-1.0)).abs() < 1e-9,
+            "run {id}"
+        );
+    }
+    let rows: Vec<(Option<&str>, &str)> = measured[&1]
+        .models
+        .iter()
+        .map(|row| (row.connection.as_deref(), row.model.as_str()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (Some("openrouter"), "qwen3-coder"),
+            (None, "claude-sonnet-5-5"),
+            (None, "claude-opus-5-5"),
+        ]
+    );
+}
+
+#[test]
+fn an_unpriced_request_marks_its_model_unpriced_never_zero() {
+    let measured = attribute(
+        &[session_run(1, 0, 10)],
+        &[
+            model_request(1, Some(0.5), "claude-sonnet-5-5", false),
+            model_request(2, None, "greenpt-large", false),
+        ],
+    );
+    let row = |name: &str| {
+        measured[&1]
+            .models
+            .iter()
+            .find(|row| row.model == name)
+            .unwrap()
+    };
+    assert_eq!(measured[&1].cost_usd, None);
+    assert_eq!(row("greenpt-large").cost_usd, None);
+    assert_eq!(row("claude-sonnet-5-5").cost_usd, Some(0.5));
+}

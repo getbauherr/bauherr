@@ -9,6 +9,7 @@ use crate::lifecycle::Role;
 use crate::limits::read::words;
 use crate::runs::schema::RunStatus;
 
+use super::fsum;
 use super::insights::median;
 use super::time_split::TicketTime;
 use super::ts::ts_words;
@@ -168,7 +169,7 @@ fn row_of(key: CostKey, tickets: &[TicketData]) -> CostRow {
         })
         .collect();
     let priced: Vec<f64> = costs.iter().filter_map(|cost| cost.cost_usd).collect();
-    let cost_usd: f64 = priced.iter().sum();
+    let cost_usd = fsum(priced.iter().copied());
     CostRow {
         key,
         runs: costs.iter().map(|cost| cost.runs).sum(),
@@ -213,7 +214,7 @@ pub fn summarize_cost(tickets: &[TicketData]) -> CostSummary {
         total: CostTotal {
             runs: rows.iter().map(|row| row.runs).sum(),
             measured: rows.iter().map(|row| row.measured).sum(),
-            cost_usd: rows.iter().map(|row| row.cost_usd).sum(),
+            cost_usd: fsum(rows.iter().map(|row| row.cost_usd)),
             median_per_ticket: median(&medians),
         },
         tickets: TicketCounts {
