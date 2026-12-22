@@ -195,11 +195,17 @@ impl Rig {
         let sha = forge
             .commit(REPO, branch, "a.txt", &format!("{branch}-{nth}"))
             .unwrap();
+        self.mirror().await;
+        sha
+    }
+
+    /// Copies the forge into the Mirror, every pull request with its current head.
+    pub async fn mirror(&self) {
+        let forge = &self.bench.app.forge;
         for pull in forge.pull_requests(REPO) {
             forge.get_pull_request(REPO, pull.number).await.unwrap();
         }
         self.bench.sync().await;
-        sha
     }
 
     /// One passing proof per criterion c1 to c3: their ids.
@@ -382,4 +388,13 @@ pub async fn until_blocked(pool: &PgPool) {
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
     panic!("no statement waits for a lock");
+}
+
+/// The sentence of a refusal with the name of its kind in front: `StaleDecision: The ticket ...`.
+pub fn refusal<T: std::fmt::Debug>(result: Result<T, EngineError>) -> String {
+    let error = result.unwrap_err();
+    let debug = format!("{error:?}");
+    let head = debug.split('"').next().unwrap().trim_end_matches('(');
+    let kind = head.rsplit('(').next().unwrap();
+    format!("{kind}: {error}")
 }
