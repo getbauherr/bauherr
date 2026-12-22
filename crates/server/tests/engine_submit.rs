@@ -314,3 +314,23 @@ async fn a_run_that_may_not_start_parks_the_ticket_with_the_reason(pool: PgPool)
     );
     assert_eq!(rig.run_statuses(id).await, ["submitted"]);
 }
+
+#[sqlx::test]
+async fn a_verdict_of_the_session_that_built_the_patch_is_refused(pool: PgPool) {
+    let rig = Rig::new(pool).await;
+    let (id, pull) = rig.to_verify().await;
+    rig.accepted(id, Role::Reviewer, &engine_support::review(&pull, "p1"))
+        .await;
+    let proofs = rig.proofs(id).await;
+    let verdict = engine_support::verify(&pull, "p1", &proofs, true);
+    let claimed = rig.claim(Role::Verifier, "exec-builder").await;
+    assert_eq!(
+        problems(&rig, &claimed, &verdict).await,
+        [(
+            String::new(),
+            "Gate author: this session built the patch, and a verdict needs a non-author: release the run."
+                .to_owned()
+        )]
+    );
+    assert_eq!(rig.view(id).await.stage, "verify");
+}

@@ -19,6 +19,8 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use writer_support::{failing, github};
 
+const NONE: [&str; 0] = [];
+
 struct Bed {
     rig: Rig,
     id: i64,
@@ -146,7 +148,7 @@ async fn an_observing_product_keeps_question_and_close_as_drafts_and_refuses_the
             json!({ "kind": "close", "target": target, "reason": "not_planned" }),
         ]
     );
-    assert!(bed.comments(bed.number).await.is_empty());
+    assert_eq!(bed.comments(bed.number).await, NONE);
 }
 
 #[sqlx::test]
@@ -170,13 +172,13 @@ async fn effects_do_nothing_without_a_writer_or_a_mirrored_issue(pool: PgPool) {
         .run_effects(id, &[Effect::Status])
         .await
         .unwrap();
-    assert!(bare.bench.write_events(id).await.is_empty());
+    assert_eq!(bare.bench.write_events(id).await, NONE);
 
     let wired = Rig::build(bare.bench, Wiring::Writer, Arc::new(Unwired), None);
     let unmirrored = wired.bench.record(99).await.id;
     let status = [Effect::Status];
     wired.engine.run_effects(unmirrored, &status).await.unwrap();
-    assert!(wired.bench.write_events(unmirrored).await.is_empty());
+    assert_eq!(wired.bench.write_events(unmirrored).await, NONE);
     assert!(
         wired
             .bench
@@ -198,7 +200,7 @@ async fn switching_the_product_on_sends_each_draft_once(pool: PgPool) {
         "outcome": "duplicate", "type": "bug", "reason": "same as the other one", "duplicateOf": 2,
     });
     rig.accepted(bed.id, BUILDER, &duplicate).await;
-    assert!(bed.comments(bed.number).await.is_empty());
+    assert_eq!(bed.comments(bed.number).await, NONE);
     assert_eq!(bed.state().await, IssueState::Open);
 
     rig.bench.set_product_state("active").await;
@@ -263,7 +265,7 @@ async fn a_draft_that_fails_is_retried_alone_while_the_others_went_out(pool: PgP
     rig.bench.app.forge.fail(down);
 
     rig.engine.send_deferred(product).await.unwrap();
-    assert!(bed.comments(bed.number).await.is_empty());
+    assert_eq!(bed.comments(bed.number).await, NONE);
     assert_eq!(bed.comments(bed.number + 1).await.len(), 1);
     assert_eq!(
         bed.writes(bed.id).await,
@@ -372,8 +374,9 @@ async fn an_approved_brief_writes_its_status_on_every_stage_change(pool: PgPool)
     let rig = &bed.rig;
     rig.engine.advance(bed.id).await.unwrap();
     rig.accepted(bed.id, BUILDER, &intake()).await;
-    assert!(
-        bed.comments(bed.number).await.is_empty(),
+    assert_eq!(
+        bed.comments(bed.number).await,
+        NONE,
         "no status before the Brief is approved"
     );
     rig.accepted(bed.id, BUILDER, &brief(false)).await;
@@ -409,5 +412,5 @@ async fn nothing_goes_out_while_the_product_still_observes(pool: PgPool) {
     bed.run(&[question("why?")]).await;
     let product = bed.rig.bench.world.product;
     bed.rig.engine.send_deferred(product).await.unwrap();
-    assert!(bed.comments(bed.number).await.is_empty());
+    assert_eq!(bed.comments(bed.number).await, NONE);
 }

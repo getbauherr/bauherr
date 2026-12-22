@@ -14,7 +14,7 @@ async fn unknown_relations(
     }
     let numbers: Vec<i64> = result.relations.iter().map(|r| r.ticket).collect();
     let known: Vec<i64> = sqlx::query_scalar(
-        "SELECT m.number FROM records r JOIN mirror_items m
+        "SELECT m.number::bigint FROM records r JOIN mirror_items m
            ON m.workspace_id = r.workspace_id AND m.repo = r.data->'source'->>'repo' AND m.kind = 'issue'
          WHERE r.id = $1 AND m.number = ANY($2) AND m.number <> (r.data->'source'->>'number')::bigint",
     )
