@@ -12,7 +12,6 @@ use super::notes::{
 use super::text::{sentence, title, words};
 use crate::limits::{is_js_space, js_trim};
 
-/// The `items` of an answer, with a code fence around it removed.
 fn parse_answer(raw: &str) -> Option<Vec<Value>> {
     let mut body = js_trim(raw);
     if let Some(rest) = body.strip_prefix("```") {
@@ -40,24 +39,50 @@ struct Entry {
     tickets: Vec<i64>,
 }
 
-/// `z.coerce.number()`: `None` when the value is no number, `Some(None)` for one that is no whole
-/// number and so matches no ticket.
-#[allow(clippy::option_option)]
-fn coerced(value: &Value) -> Option<Option<i64>> {
+fn javascript_number(value: &Value) -> Option<f64> {
     let number = match value {
         Value::Number(number) => number.as_f64()?,
         Value::String(text) => {
             let trimmed = js_trim(text);
+            let radix_digits = |prefixes: [&str; 2], radix: u32| {
+                prefixes
+                    .iter()
+                    .find_map(|prefix| trimmed.strip_prefix(prefix))
+                    .filter(|digits| !digits.is_empty())
+                    .and_then(|digits| u64::from_str_radix(digits, radix).ok())
+            };
             if trimmed.is_empty() {
                 0.0
+            } else if let Some(n) = radix_digits(["0x", "0X"], 16)
+                .or_else(|| radix_digits(["0o", "0O"], 8))
+                .or_else(|| radix_digits(["0b", "0B"], 2))
+            {
+                #[allow(clippy::cast_precision_loss)]
+                {
+                    n as f64
+                }
             } else {
                 trimmed.parse::<f64>().ok().filter(|n| n.is_finite())?
             }
         }
         Value::Bool(flag) => f64::from(u8::from(*flag)),
         Value::Null => 0.0,
-        _ => return None,
+        Value::Array(items) => match items.as_slice() {
+            [] => 0.0,
+            [Value::Bool(_)] => return None,
+            [one] => javascript_number(one)?,
+            _ => return None,
+        },
+        Value::Object(_) => return None,
     };
+    Some(number)
+}
+
+/// `z.coerce.number()`: `None` when the value is no number, `Some(None)` for one that is no whole
+/// number and so matches no ticket.
+#[allow(clippy::option_option)]
+fn coerced(value: &Value) -> Option<Option<i64>> {
+    let number = javascript_number(value)?;
     #[allow(clippy::cast_possible_truncation)]
     Some((number.fract() == 0.0 && number.abs() < 9e15).then_some(number as i64))
 }

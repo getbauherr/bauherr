@@ -72,11 +72,9 @@ pub fn run_stage_of(stage: Stage, role: Role) -> Option<MemoryStage> {
     }
 }
 
-/// The section name of a line like `## Build  `, or `None` when the line is not a heading;
-/// a heading that names no section reads as an empty name.
 fn heading_of(line: &str) -> Option<&str> {
     let rest = line.strip_prefix("## ")?;
-    if rest.is_empty() {
+    if rest.is_empty() || rest.starts_with(['\r', '\u{2028}', '\u{2029}']) {
         return None;
     }
     let name = rest.trim_end_matches(is_js_space);

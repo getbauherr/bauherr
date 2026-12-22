@@ -179,11 +179,13 @@ fn an_outcome_places_agreed_proposals_by_level_and_ignores_unknown_ids() {
         ticket_proposal("t"),
     ];
     let outcome = build_outcome(
+        RetroState::Open,
         &ids(&["t", "gone", "b", "a"]),
         &known(&proposals),
         &bases(),
         None,
-    );
+    )
+    .unwrap();
     let scopes: Vec<(&str, Vec<&str>)> = outcome
         .documents
         .iter()
@@ -218,7 +220,14 @@ fn an_outcome_places_agreed_proposals_by_level_and_ignores_unknown_ids() {
 #[test]
 fn a_rebuilt_outcome_keeps_decisions_edits_numbers_and_saved_scopes() {
     let proposals = [doc_proposal("a", "product", "- a"), ticket_proposal("t")];
-    let mut first = build_outcome(&ids(&["a", "t"]), &known(&proposals), &bases(), None);
+    let mut first = build_outcome(
+        RetroState::Open,
+        &ids(&["a", "t"]),
+        &known(&proposals),
+        &bases(),
+        None,
+    )
+    .unwrap();
     first.documents[2].changes[0].decision = Decision::Keep;
     first.documents[2].changes[0].add = "- edited".to_owned();
     first.tickets[0].decision = Decision::Keep;
@@ -230,11 +239,13 @@ fn a_rebuilt_outcome_keeps_decisions_edits_numbers_and_saved_scopes() {
         ticket_proposal("t"),
     ];
     let again = build_outcome(
+        RetroState::Outcome,
         &ids(&["a", "c", "t"]),
         &known(&revised),
         &["F2".into(), "W2".into(), "P2".into()],
         Some(&first),
-    );
+    )
+    .unwrap();
     let product = &again.documents[2];
     assert_eq!(product.base, "P2");
     assert_eq!(
@@ -613,4 +624,14 @@ fn the_stored_json_of_an_opening_writes_whole_numbers_without_fraction() {
     );
     let again: Opening = serde_json::from_str(&serde_json::to_string(&opening).unwrap()).unwrap();
     assert_eq!(again, opening);
+}
+
+#[test]
+fn an_applied_retro_refuses_a_new_outcome() {
+    assert_eq!(
+        build_outcome(RetroState::Applied, &[], &HashMap::new(), &bases(), None),
+        Err(RetroError::Invalid(
+            "This Retro is already applied.".to_owned()
+        ))
+    );
 }

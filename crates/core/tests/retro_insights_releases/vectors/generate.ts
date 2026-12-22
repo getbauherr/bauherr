@@ -51,6 +51,8 @@ const texts = [
   'tab\tseparated\nlines here',
   '#12',
   'x@y.z',
+  'Mail a@b.co.',
+  'a@b.c. next',
   'a  b. c',
   ' 1. numbered. 2. second',
   'Done!! Really?! ok',
@@ -189,6 +191,7 @@ const sectionBodies = [
   '## Brief\r\nwin\r\n## Build\r\nb\r\n',
   'preface\n## Verify\nv',
   '',
+  '## All stages\n## Build\t\n## Review\n## Review\n## \r\n\n',
 ]
 write(
   'sections',
@@ -318,6 +321,8 @@ const answers: Record<string, unknown[]> = {
     JSON.stringify({ items: [{ kind: 'new', area: 'Nonsense', title: 'One', text: 'Bad title and area.', tickets: [1, 1, 'x'] }] }),
     JSON.stringify({ items: [{ kind: 'old', text: 'bad kind', tickets: [1] }] }),
     JSON.stringify({ items: [{ kind: 'new', text: 'coerced', tickets: [true, '1', null] }] }),
+    JSON.stringify({ items: [{ kind: 'new', title: 'Two words', text: ' - ok', tickets: ['0x2', [3], [], ['0b11'], [[1]]] }] }),
+    JSON.stringify({ items: [{ kind: 'new', title: 'Two words', text: ' - ok', tickets: [[true]] }] }),
   ],
   dirty: [
     JSON.stringify({

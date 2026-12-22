@@ -64,7 +64,6 @@ pub(crate) fn invalid(message: &str) -> RetroError {
     RetroError::Invalid(message.to_owned())
 }
 
-/// A string trimmed and at least one character long, like `z.string().trim().min(1)`.
 fn text<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
     let raw = String::deserialize(deserializer)?;
     let trimmed = js_trim(&raw);
@@ -83,7 +82,6 @@ fn texts<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::E
     Ok(items.into_iter().map(|Text(text)| text).collect())
 }
 
-/// A whole number, also when it is written as a float like `3.0`.
 fn whole<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<i64>, D::Error> {
     #[derive(Deserialize)]
     struct Whole(f64);
@@ -102,7 +100,6 @@ fn whole<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<i64>, D::Erro
         .collect()
 }
 
-/// An optional member that, unlike `Option`, refuses `null`: `.optional()` of zod.
 fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     deserializer: D,
 ) -> Result<Option<T>, D::Error> {

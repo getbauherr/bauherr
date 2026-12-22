@@ -55,3 +55,8 @@ Nothing of this slice is dead with high confidence.
 ## How the tests were made
 
 `crates/core/tests/retro_insights_releases/vectors/*.json` are recordings of the TypeScript (`bun vectors/generate.ts`, needs zod 4.6.7 and stubs for `@payloadcms/db-postgres` and `yaml` on the module path): text cleaning, areas, version rules, apply of a change, sections, reply reading, the opening turn, notes (classify, plain, prompt, limits of answers), forge text, merge and run questions. The other tests port the pure cases of `retro-changes`, `insights-figures`, `insights-outliers`, `insights-range`, `release-version`, `release-notes`, `release-notes-store` and the pure parts of `retro-flow` and `release-since`.
+
+## Review round
+
+- Server memory slice needs `MemoryError` (NotFound, Invalid, NotAllowed) from `core/memory.ts`; core only has `RetroError::NotAllowedToChangeMemory`.
+- `build_outcome` now takes the `RetroState` and refuses an applied Retro.

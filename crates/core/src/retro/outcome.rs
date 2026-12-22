@@ -27,7 +27,6 @@ pub fn guard(person: &Person, workspace: i64) -> Result<(), RetroError> {
     }
 }
 
-/// One document: the agreed proposals of its level, each replaced by its earlier version if there is one.
 fn document_of(
     scope: DocumentScope,
     base: &str,
@@ -67,15 +66,19 @@ fn document_of(
     }
 }
 
-/// The outcome of the agreed proposals. `bases` holds the current text of the three documents in
+/// The outcome of the agreed proposals; an applied Retro is refused. `bases` holds the current text of the three documents in
 /// the order of `DOCUMENT_SCOPES`; an earlier outcome keeps its decisions, edits and ticket numbers.
 #[allow(clippy::implicit_hasher)]
 pub fn build_outcome(
+    state: RetroState,
     agreed: &[String],
     known: &HashMap<String, Proposal>,
     bases: &[String; 3],
     earlier: Option<&Outcome>,
-) -> Outcome {
+) -> Result<Outcome, RetroError> {
+    if state == RetroState::Applied {
+        return Err(invalid(ALREADY_APPLIED));
+    }
     let proposals: Vec<&Proposal> = agreed.iter().filter_map(|id| known.get(id)).collect();
     let documents = DOCUMENT_SCOPES
         .iter()
@@ -104,13 +107,13 @@ pub fn build_outcome(
             })
         })
         .collect();
-    Outcome {
+    Ok(Outcome {
         documents,
         tickets,
         saved: earlier
             .map(|outcome| outcome.saved.clone())
             .unwrap_or_default(),
-    }
+    })
 }
 
 fn editable(state: RetroState, outcome: Option<&Outcome>) -> Result<&Outcome, RetroError> {

@@ -252,6 +252,24 @@
   "firstWords3": "x@y.z"
  },
  {
+  "text": "Mail a@b.co.",
+  "clean": "Mail",
+  "sentence3": "Mail.",
+  "sentence20": "Mail.",
+  "title2": "Mail",
+  "title4": "Mail",
+  "firstWords3": "Mail a@b.co."
+ },
+ {
+  "text": "a@b.c. next",
+  "clean": "next",
+  "sentence3": "Next.",
+  "sentence20": "Next.",
+  "title2": "Next",
+  "title4": "Next",
+  "firstWords3": "a@b.c. next"
+ },
+ {
   "text": "a  b. c",
   "clean": "a b. c",
   "sentence3": "A b.",

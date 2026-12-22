@@ -50,7 +50,6 @@ fn number(digits: &str) -> u64 {
     digits.parse().unwrap_or(u64::MAX)
 }
 
-/// `v?MAJOR.MINOR.PATCH(-pre)?`, without build metadata.
 fn version_of(name: &str) -> Option<Version<'_>> {
     let rest = name.strip_prefix('v').unwrap_or(name);
     let (core, pre) = match rest.split_once('-') {

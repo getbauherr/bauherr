@@ -1072,6 +1072,39 @@
       "removed": false
      }
     ]
+   },
+   {
+    "raw": "{\"items\":[{\"kind\":\"new\",\"title\":\"Two words\",\"text\":\" - ok\",\"tickets\":[\"0x2\",[3],[],[\"0b11\"],[[1]]]}]}",
+    "items": [
+     {
+      "kind": "fixed",
+      "area": "Factory",
+      "title": null,
+      "text": "Ok.",
+      "tickets": [
+       2
+      ],
+      "edited": false,
+      "added": false,
+      "removed": false
+     },
+     {
+      "kind": "new",
+      "area": "Factory",
+      "title": "Show the report 1",
+      "text": "People see report 1 in the list.",
+      "tickets": [
+       1
+      ],
+      "edited": false,
+      "added": false,
+      "removed": false
+     }
+    ]
+   },
+   {
+    "raw": "{\"items\":[{\"kind\":\"new\",\"title\":\"Two words\",\"text\":\" - ok\",\"tickets\":[[true]]}]}",
+    "items": null
    }
   ]
  }

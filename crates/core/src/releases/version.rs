@@ -25,7 +25,6 @@ fn name_char(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'.' || b == b'-'
 }
 
-/// `v?X.Y.Z(-pre)?(+build)?`, as the readiness rules read a version.
 fn parts_of(name: &str) -> Option<Parts<'_>> {
     let (prefix, rest) = name
         .strip_prefix('v')

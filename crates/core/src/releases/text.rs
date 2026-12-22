@@ -10,7 +10,6 @@ fn is_name(c: char) -> bool {
     is_word(c) || c == '.' || c == '-'
 }
 
-/// `<...>` becomes a space.
 fn without_tags(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -26,7 +25,6 @@ fn without_tags(text: &str) -> String {
     out
 }
 
-/// Every run of non-space characters that holds `x@y.z` becomes a space.
 fn without_addresses(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut token = String::new();
@@ -58,12 +56,9 @@ fn is_address(token: &str) -> bool {
     chars
         .iter()
         .enumerate()
-        .rev()
-        .find(|(_, c)| **c == '.')
-        .is_some_and(|(dot, _)| dot >= at + 2 && dot + 2 <= chars.len())
+        .any(|(dot, c)| *c == '.' && dot >= at + 2 && dot + 2 <= chars.len())
 }
 
-/// `https?://` and the non-space run after it become a space.
 fn without_urls(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut at = 0;
@@ -89,7 +84,6 @@ fn without_urls(text: &str) -> String {
     out
 }
 
-/// The length of a reference at the start of `rest`: `owner/repo#12` or `#12`.
 fn reference_len(rest: &str, before: Option<char>) -> Option<usize> {
     let digits = |from: usize| {
         let count = rest[from..].bytes().take_while(u8::is_ascii_digit).count();

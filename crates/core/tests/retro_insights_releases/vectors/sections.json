@@ -71,5 +71,19 @@
    "review": "",
    "verify": ""
   }
+ },
+ {
+  "body": "## All stages\n## Build\t\n## Review\n## Review\n## \r\n\n",
+  "sections": {
+   "All stages": "",
+   "Build": "",
+   "Review": "##"
+  },
+  "parts": {
+   "brief": "",
+   "build": "",
+   "review": "##",
+   "verify": ""
+  }
  }
 ]
