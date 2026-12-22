@@ -1,0 +1,52 @@
+---
+source: crates/core/tests/views/words.rs
+expression: "marks.join(\"\\n\")"
+---
+intake.accepted: factory ok Some("Accepted") Some("brief")
+intake.asked: factory neutral Some("Asked the reporter") None
+reporter.replied: other neutral None None
+reporter.reminded: other neutral None None
+reporter.silent: other warn Some("Silent") None
+intake.closed: factory neutral Some("Closed") Some("done")
+intake.disputed: factory warn Some("Disputed") None
+run.started: run neutral Some("Queued") None
+run.failed: run error Some("Failed") None
+run.released: run neutral Some("Released") None
+run.expired: run error Some("Expired") None
+brief.submitted: run ok Some("Submitted") None
+brief.approved: factory ok Some("By rule") Some("build")
+brief.changes-requested: owner warn Some("Changes asked") None
+brief.discarded: owner neutral Some("Discarded") Some("done")
+brief.refined: factory neutral Some("Refined the Brief") None
+brief.refine-failed: factory warn Some("Could not refine") None
+build.submitted: run ok Some("Submitted") Some("verify")
+build.already-done: run ok Some("Already done") None
+ticket.done-elsewhere: owner neutral Some("Closed") Some("done")
+pull.adopted: other neutral None None
+pull.conflicted: other warn Some("Conflict") None
+pull.updated: other neutral None None
+checks.finished: run ok Some("Passed") None
+review.submitted: run ok Some("Clean") None
+verify.passed: run ok Some("Passed") Some("ship")
+verify.changes: run warn Some("Changes asked") Some("build")
+ship.merged: other ok Some("Merged") None
+ship.deployed: other ok Some("Deployed") None
+ship.deploy-stalled: other error Some("Stalled") None
+result.accepted: owner ok Some("Accepted") Some("done")
+result.sent-back: owner warn Some("Sent back") Some("build")
+production.approved: owner ok Some("Approved") Some("done")
+production.held: owner warn Some("Held") None
+owner.note: owner neutral None None
+request.commented: other neutral None None
+run.comments.delivered: run neutral Some("Delivered") None
+ticket.closed: owner neutral Some("Closed") Some("done")
+ticket.restored: owner neutral Some("Restored") None
+ticket.blocked: factory warn Some("Blocked") None
+criteria.dropped: criteria warn Some("Dropped") None
+verify.overridden: owner warn Some("Overridden") Some("ship")
+question.asked: factory warn Some("Asked you") None
+question.answered: owner neutral Some("Answered") None
+forge.write.started: other neutral None None
+forge.write.done: other neutral None None
+forge.write.failed: other error Some("Failed") None
+forge.write.deferred: other neutral Some("Drafted") None

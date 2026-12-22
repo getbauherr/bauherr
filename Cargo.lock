@@ -275,11 +275,14 @@ name = "bauherr-core"
 version = "0.1.0-rc.1"
 dependencies = [
  "chrono",
+ "fancy-regex",
  "insta",
  "serde",
  "serde_json",
+ "serde_yaml_ng",
  "sha2 0.11.3",
  "thiserror 2.0.21",
+ "ts-rs",
 ]
 
 [[package]]
