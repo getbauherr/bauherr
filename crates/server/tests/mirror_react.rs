@@ -20,7 +20,7 @@ fn the_reporter_replied_with_a_newer_comment_of_their_own_while_the_ticket_waits
     let waiting = [e("intake.asked")];
     let answered = [e("intake.asked"), e("reporter.replied")];
     let disclosed = format!("  {DISCLOSURE}\n\nstatus");
-    let cases = [
+    let cases = vec![
         (
             "the reporter",
             asking(&waiting, reply("jo", "here you go", AFTER)),
@@ -130,7 +130,7 @@ fn checks_finish_once_for_the_head_of_the_patch() {
         }]
     };
     let recorded = then(in_verify(), [e("checks.finished")]);
-    let cases = [
+    let cases = vec![
         (
             "passed",
             verifying(open_pull(), &in_verify(), &passed),
@@ -184,7 +184,7 @@ fn a_merged_pull_request_is_taken_at_ship_and_for_an_adopted_one_at_verify() {
         ..pull
     });
     let recorded = then(in_ship(), [e("ship.merged")]);
-    let cases = [
+    let cases = vec![
         (
             "shipping",
             with_pull(&in_ship(), merged_pull()),
@@ -221,7 +221,7 @@ fn an_issue_closed_by_someone_else_closes_the_ticket_until_it_is_settled() {
         pull: open_pull(),
         ..closed_issue(&adopted())
     };
-    let cases = [
+    let cases = vec![
         ("closed on the forge", closed_issue(&in_brief()), true),
         ("still open", input(&in_brief()), false),
         ("the Ticket is closed", closed_issue(&closed), false),
@@ -269,7 +269,7 @@ fn a_closed_ticket_reacts_only_by_being_restored_when_its_issue_is_open_again() 
         pull: merged_pull(),
         ..written(closed_issue(&archived))
     };
-    let cases = [
+    let cases = vec![
         (
             "closed on the forge, open again",
             input(&on_forge),

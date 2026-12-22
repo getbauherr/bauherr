@@ -5,8 +5,8 @@ mod mirror_support;
 
 use bauherr_forge::fake::{Failure, FakeOptions, Op};
 use bauherr_forge::{Budget, ForgeError, ForgeWrite, NewIssue};
-use bauherr_server::mirror::map::item_from_issue;
-use bauherr_server::mirror::store::{ItemContext, upsert_item};
+use bauherr_server::mirror::map::{CheckRow, item_from_issue};
+use bauherr_server::mirror::store::{ItemContext, upsert_checks, upsert_item};
 use bauherr_server::mirror::{SyncResult, sync_sources};
 use chrono::TimeDelta;
 use common::{NOW, REPO, at, ticket_source};
@@ -357,4 +357,46 @@ async fn deleting_a_source_removes_its_mirror_and_no_row_of_another(pool: PgPool
         .unwrap();
 
     assert_eq!(counts().await, vec![json!([OTHER, 1, 1])]);
+}
+
+#[sqlx::test]
+async fn a_check_row_moves_its_updated_at_only_when_the_check_changed(pool: PgPool) {
+    let m = Mirror::new(pool).await;
+    m.issue("a").await;
+    m.sync().await;
+    let item: i64 = m.items().await[0]["id"].as_i64().unwrap();
+    let write = async |conclusion: Option<&str>| -> Value {
+        let row = CheckRow {
+            sha: "h1".to_owned(),
+            name: "ci".to_owned(),
+            status: "completed".to_owned(),
+            conclusion: conclusion.map(str::to_owned),
+            url: None,
+            forge_updated_at: None,
+        };
+        let mut conn = m.app.pool.acquire().await.unwrap();
+        upsert_checks(&mut conn, m.world.workspace, item, &[row])
+            .await
+            .unwrap();
+        sqlx::query_scalar(
+            "UPDATE mirror_checks SET created_at = created_at RETURNING to_jsonb(updated_at)",
+        )
+        .fetch_one(&mut *conn)
+        .await
+        .unwrap()
+    };
+    write(Some("failure")).await;
+    sqlx::query("UPDATE mirror_checks SET updated_at = '2026-01-01T00:00:00Z'")
+        .execute(&m.app.pool)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        write(Some("failure")).await,
+        json!("2026-01-01T00:00:00+00:00")
+    );
+    assert_ne!(
+        write(Some("success")).await,
+        json!("2026-01-01T00:00:00+00:00")
+    );
 }

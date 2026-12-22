@@ -27,7 +27,7 @@ fn an_adopted_ticket_follows_its_pull_request() {
         pull: merged_pull(),
         ..closed_issue(&adopted())
     };
-    let cases = [
+    let cases = vec![
         ("the head moved", with_pull(&adopted(), other_head()), moved),
         (
             "the head is the adopted one",
@@ -79,7 +79,7 @@ fn a_conflict_is_named_once_per_patch_in_verify_and_in_ship_before_the_merge() {
     });
     let known = then(in_verify(), [e("pull.conflicted")]);
     let merged = then(in_ship(), [e("ship.merged")]);
-    let cases = [
+    let cases = vec![
         (
             "in Verify",
             with_pull(&in_verify(), conflicting("h1")),
@@ -165,7 +165,7 @@ fn a_deployment_finishes_by_its_named_checks_or_stalls() {
     };
     let both = ["deploy", "smoke"];
     let one = ["deploy"];
-    let cases = [
+    let cases = vec![
         (
             "every named check passed",
             waiting_for(&both, 1, &[ok("deploy"), ok("smoke")]),
@@ -194,7 +194,7 @@ fn a_deployment_finishes_by_its_named_checks_or_stalls() {
         ),
         (
             "a failure from before the wait",
-            waiting_for(&one, 1, &[old_failure.clone()]),
+            waiting_for(&one, 1, std::slice::from_ref(&old_failure)),
             vec![],
         ),
         (

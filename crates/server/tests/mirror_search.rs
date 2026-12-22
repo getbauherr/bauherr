@@ -35,10 +35,14 @@ impl Shelf {
     async fn filled(pool: PgPool) -> Self {
         let shelf = Self::new(pool).await;
         let web = (shelf.world.workspace, shelf.world.product);
-        let mut safari = row(1, "Login crash on Safari");
-        safari.body = "Safari 17 crashes when I log in.".to_owned();
-        let mut draft = row(2, "Crash when saving a draft");
-        draft.body = "The login page is fine but saving crashes.".to_owned();
+        let safari = ItemRow {
+            body: "Safari 17 crashes when I log in.".to_owned(),
+            ..row(1, "Login crash on Safari")
+        };
+        let draft = ItemRow {
+            body: "The login page is fine but saving crashes.".to_owned(),
+            ..row(2, "Crash when saving a draft")
+        };
         let mut theme = row(3, "Dark theme for the dashboard");
         (theme.kind, theme.state) = (ItemKind::Pr, ItemState::Merged);
         let mut closed = row(4, "Crash crash crash");

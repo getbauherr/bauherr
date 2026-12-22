@@ -24,7 +24,8 @@ fn batch(changes: &[(u8, u32)], limit: usize) -> (Vec<u8>, bool) {
 
 #[test]
 fn a_batch_ends_at_the_limit_but_never_between_changes_of_the_same_time() {
-    let cases: [(&[(u8, u32)], usize, &[u8], bool); 5] = [
+    type Change = (u8, u32);
+    let cases: [(&[Change], usize, &[u8], bool); 5] = [
         (&[(1, 1), (2, 2)], 3, &[1, 2], false),
         (
             &[(1, 1), (2, 2), (3, 3), (4, 4), (5, 5)],

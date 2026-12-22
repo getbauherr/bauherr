@@ -1,4 +1,10 @@
-#![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
+#![allow(
+    dead_code,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::needless_pass_by_value,
+    clippy::unnecessary_wraps
+)]
 
 use bauherr_core::events::{AppEvent, Closed, parse_event};
 use bauherr_core::fold::fold;
