@@ -30,6 +30,19 @@ fn start() -> Value {
     json!({ "rank": 0, "enteredAt": "1970-01-01T00:00:00.000Z", "id": 0 })
 }
 
+fn paths() -> [String; 4] {
+    let lane = encoded(&start());
+    let inbox = encoded(
+        &json!({ "updatedAt": "2100-01-01T00:00:00.000Z", "id": i64::MAX, "blocked": false }),
+    );
+    [
+        "/api/board".to_owned(),
+        "/api/inbox".to_owned(),
+        format!("/api/board/lanes/intake?cursor={lane}"),
+        format!("/api/inbox/more?cursor={inbox}"),
+    ]
+}
+
 async fn world(pool: PgPool) -> (TestApp, Seeded, String) {
     let app = TestApp::new(pool);
     let world = seed(&app).await;
@@ -286,7 +299,7 @@ async fn the_inbox_lists_what_waits_for_the_owner_and_pages_on(pool: PgPool) {
 async fn a_product_owner_has_no_board_and_a_visitor_must_sign_in(pool: PgPool) {
     let (app, world, _cookie) = world(pool).await;
     let owner = app.session(world.product_owner).await;
-    for path in ["/api/board", "/api/inbox"] {
+    for path in &paths() {
         let reply = app.get_as(&owner, path).await;
         assert_eq!(
             (reply.status.as_u16(), reply.text().as_str()),
@@ -326,7 +339,7 @@ async fn a_member_never_sees_another_workspace_through_the_cookie(pool: PgPool) 
 async fn an_account_without_a_workspace_gets_an_empty_not_found(pool: PgPool) {
     let app = TestApp::new(pool);
     let (_id, cookie) = app.signed_in("lonely@example.com", "bauherr").await;
-    for path in ["/api/board", "/api/inbox"] {
+    for path in &paths() {
         let reply = app.get_as(&cookie, path).await;
         assert_eq!(
             (reply.status.as_u16(), reply.text().as_str()),

@@ -22,7 +22,6 @@ use crate::views::lanes::LaneCursor;
 use crate::views::paging::{PageQuery, next_cursor};
 use crate::views::rows::RowFilter;
 
-/// First cards of the inbox group `you`.
 const INBOX_PAGE: i64 = 50;
 
 pub fn routes() -> Router<AppState> {

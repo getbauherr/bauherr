@@ -29,7 +29,6 @@ impl LaneCursor {
     }
 }
 
-/// The rows of `rows_sql!` with the lane each belongs to: its stage while live, else `done`.
 macro_rules! lanes_sql {
     () => {
         concat!(

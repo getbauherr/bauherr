@@ -2,28 +2,26 @@
 //! Tickets in Verify whose checks have not started an hour after the push. The readiness slice replaces this.
 
 use bauherr_core::readiness::{NOT_STARTED_AFTER_MS, RECENT_PULLS};
+use bauherr_core::views::iso::iso;
 use chrono::{DateTime, TimeDelta, Utc};
-use serde::Serialize;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection};
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotStartedCause {
     Conflict,
     CiDown,
     NoWorkflow,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NotStarted {
     pub record_id: i64,
     pub number: i64,
     pub product: i64,
-    pub since: DateTime<Utc>,
+    pub since: String,
     pub waited_minutes: i64,
     pub cause: NotStartedCause,
     pub text: String,
@@ -141,11 +139,51 @@ pub async fn load_not_started(
             record_id: row.id,
             number: row.number,
             product: row.product_id,
-            since: row.since,
+            since: iso(&row.since),
             waited_minutes: (filter.now - row.since).num_minutes(),
             cause,
             text: cause_text(cause, row.base_ref.as_deref()),
         });
     }
     Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_cause_follows_conflict_then_silent_ci_then_a_missing_workflow() {
+        let silent = vec![vec![]; 3];
+        let ran = vec![vec!["ci".to_owned()], vec![]];
+        let cases = [
+            (true, &silent, NotStartedCause::Conflict),
+            (false, &silent, NotStartedCause::CiDown),
+            (false, &ran, NotStartedCause::NoWorkflow),
+            (false, &Vec::new(), NotStartedCause::NoWorkflow),
+        ];
+        for (conflicts, pulls, expected) in cases {
+            assert_eq!(cause_of(conflicts, pulls), expected);
+        }
+    }
+
+    #[test]
+    fn each_cause_has_its_sentence() {
+        assert_eq!(
+            cause_text(NotStartedCause::Conflict, Some("main")),
+            "The pull request conflicts with main: a conflicting pull request gets no CI."
+        );
+        assert_eq!(
+            cause_text(NotStartedCause::Conflict, None),
+            "The pull request conflicts with its base: a conflicting pull request gets no CI."
+        );
+        assert_eq!(
+            cause_text(NotStartedCause::CiDown, None),
+            "No workflow ran on the last 10 pull requests either: CI is down or missing."
+        );
+        assert_eq!(
+            cause_text(NotStartedCause::NoWorkflow, None),
+            "No workflow matched this change."
+        );
+    }
 }

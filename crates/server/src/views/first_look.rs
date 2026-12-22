@@ -127,7 +127,6 @@ struct PullRow {
     linked: Json<Vec<LinkedJson>>,
 }
 
-/// Open pull requests of the Product that would be taken over as the Ticket of the issue they close.
 async fn adoptable(conn: &mut PgConnection, workspace: i64, product: i64) -> sqlx::Result<usize> {
     let rows: Vec<PullRow> = sqlx::query_as(
         "SELECT pr.repo, pr.head_sha, pr.state, pr.draft, (pr.gone_at IS NOT NULL) AS gone, pr.author_is_bot, \

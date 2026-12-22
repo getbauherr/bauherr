@@ -84,7 +84,6 @@ struct KeyRow {
     at: DateTime<Utc>,
 }
 
-/// Binds `$1` Workspace, `$2` Product, `$3` now.
 macro_rules! keys_sql {
     () => {
         concat!(

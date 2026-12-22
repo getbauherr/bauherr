@@ -5,7 +5,7 @@
 pub mod attachments;
 pub mod board;
 pub mod capacity;
-pub mod classified;
+pub(crate) mod classified;
 pub mod error;
 pub mod factory;
 pub mod first_look;
@@ -13,7 +13,7 @@ pub mod holds;
 pub mod inbox;
 pub mod lanes;
 pub mod memory_products;
-pub mod not_started;
+pub(crate) mod not_started;
 pub mod owner;
 pub mod paging;
 pub mod refs;
