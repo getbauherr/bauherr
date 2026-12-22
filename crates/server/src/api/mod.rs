@@ -34,6 +34,7 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .nest("/api", api(&state))
         .nest("/auth/oidc", auth::oidc_routes())
+        .merge(crate::mcp::routes())
         .nest_service("/assets", ServeDir::new(dist.join("assets")))
         .fallback_service(spa(&dist))
         .with_state(state)

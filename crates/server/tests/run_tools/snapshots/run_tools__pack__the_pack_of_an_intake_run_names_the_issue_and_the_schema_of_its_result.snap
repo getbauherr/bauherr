@@ -1,0 +1,137 @@
+---
+source: crates/server/tests/run_tools/pack.rs
+assertion_line: 51
+expression: "serde_json::to_string_pretty(&next[\"context\"]).unwrap()"
+---
+{
+  "agentsFile": null,
+  "commentFiles": [],
+  "facts": {
+    "missing": [
+      "what happened",
+      "what was expected",
+      "steps to reproduce",
+      "where"
+    ],
+    "rounds": [],
+    "similar": []
+  },
+  "memory": [],
+  "model": {
+    "tier": "standard"
+  },
+  "newComments": [],
+  "note": null,
+  "record": {
+    "constraints": [],
+    "criteria": [],
+    "decisions": [],
+    "dropped": [],
+    "findings": [],
+    "flow": "",
+    "goal": "",
+    "handoff": "",
+    "outOfScope": [],
+    "plan": {
+      "steps": []
+    },
+    "relations": [],
+    "result": null,
+    "risk": null,
+    "shape": "",
+    "source": {
+      "backlog": false,
+      "external": false,
+      "forge": "github",
+      "number": 1,
+      "repo": "acme/app",
+      "reporter": "jo"
+    },
+    "stateTable": [],
+    "type": "bug",
+    "v": 1,
+    "visible": false
+  },
+  "resultSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "duplicateOf": {
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991,
+        "type": "integer"
+      },
+      "outcome": {
+        "enum": [
+          "accepted",
+          "needs-info",
+          "duplicate",
+          "not-planned",
+          "not-a-bug",
+          "disputed"
+        ],
+        "type": "string"
+      },
+      "questions": {
+        "items": {
+          "properties": {
+            "suggested": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "text",
+            "suggested"
+          ],
+          "type": "object"
+        },
+        "maxItems": 5,
+        "minItems": 1,
+        "type": "array"
+      },
+      "reason": {
+        "maxLength": 300,
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": {
+        "enum": [
+          "bug",
+          "change",
+          "question",
+          "chore"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "outcome",
+      "type",
+      "reason"
+    ],
+    "type": "object"
+  },
+  "role": "builder",
+  "runId": 1,
+  "similar": [],
+  "skill": null,
+  "source": {
+    "comments": [],
+    "issue": {
+      "author": null,
+      "body": "",
+      "bodyCut": false,
+      "number": 1,
+      "title": "list is empty"
+    },
+    "olderCommentsLeftOut": 0,
+    "pull": null
+  },
+  "stage": "intake"
+}
