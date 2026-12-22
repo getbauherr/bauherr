@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -93,11 +92,10 @@ impl UidPool {
 pub struct UnclaimedPath(pub PathBuf);
 
 fn is_root() -> bool {
-    std::fs::metadata("/proc/self").is_ok_and(|meta| meta.uid() == 0)
+    nix::unistd::geteuid().is_root()
 }
 
-/// Kills every process of `identity`, so no leftover of a run survives into the next run of that uid.
-pub async fn kill_all(identity: Identity) {
+fn kill_command(identity: Identity) -> Command {
     let mut command = Command::new("kill");
     command
         .args(["-KILL", "--", "-1"])
@@ -106,8 +104,20 @@ pub async fn kill_all(identity: Identity) {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
     identity.apply(&mut command);
-    if let Ok(mut child) = command.spawn() {
+    command
+}
+
+/// Kills every process of `identity`, so no leftover of a run survives into the next run of that uid.
+pub async fn kill_all(identity: Identity) {
+    if let Ok(mut child) = kill_command(identity).spawn() {
         let _ = child.wait().await;
+    }
+}
+
+/// [`kill_all`] for a `Drop`, where nothing can be awaited.
+pub fn kill_all_blocking(identity: Identity) {
+    if let Ok(mut child) = kill_command(identity).as_std_mut().spawn() {
+        let _ = child.wait();
     }
 }
 

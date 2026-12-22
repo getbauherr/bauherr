@@ -3,6 +3,8 @@ use std::sync::Arc;
 
 use serde_json::json;
 
+use base64::Engine as _;
+
 use super::*;
 use crate::server::{Beat, Outcome, Problem, Sealed, Verdict};
 use crate::testing::mock::{MockServer, work};
@@ -15,7 +17,6 @@ fn stream(text: &str, is_error: bool, cost: f64) -> Vec<String> {
     vec![line.to_string()]
 }
 
-/// The agent's shell for one turn: do `act`, then print a successful result costing `cost`.
 fn agent(act: &str, cost: f64) -> String {
     format!("{act}\n{}", emit(&stream("done", false, cost)))
 }
@@ -27,6 +28,7 @@ struct Run {
     fake: FakeClaude,
     origin: Origin,
     config: RunnerConfig,
+    parent: tempfile::TempDir,
 }
 
 fn run(turns: &[String]) -> Run {
@@ -38,7 +40,10 @@ fn run(turns: &[String]) -> Run {
     );
     config.uids = Arc::new(UidPool::new(false));
     config.turn_timeout = Duration::from_secs(20);
+    let parent = tempfile::tempdir().unwrap();
+    config.checkout_parent = parent.path().to_path_buf();
     Run {
+        parent,
         server: Arc::default(),
         fake,
         origin: Origin::new(),
@@ -52,12 +57,12 @@ impl Run {
     }
 
     fn checkout_is_gone(&self) -> bool {
-        let dir = PathBuf::from(self.fake.read("pwd").trim());
-        !dir.exists() && !dir.parent().is_some_and(Path::exists)
+        std::fs::read_dir(self.parent.path())
+            .unwrap()
+            .next()
+            .is_none()
     }
 }
-
-use std::path::Path;
 
 fn build(run: &Run) -> Work {
     work(
@@ -253,7 +258,9 @@ async fn without_a_gateway_the_run_fails_before_the_agent_starts() {
     run.config.gateway_url = None;
     assert_eq!(run.work(build(&run)).await, Ended::Failed);
     assert_eq!(failed_reason(&run), "GATEWAY_URL is not set");
-    assert!(run.checkout_is_gone() || run.fake.read("pwd").is_empty());
+    assert_eq!(run.server.with(|s| s.tokens), 1, "the checkout was cloned");
+    assert!(run.fake.read("pwd").is_empty(), "the agent never started");
+    assert!(run.checkout_is_gone());
 }
 
 #[tokio::test]
@@ -507,4 +514,73 @@ async fn proofs_that_stay_refused_after_the_fix_turn_fail_the_run() {
         failed_reason(&run).starts_with("proofs.json.0.criterion: the record has no criterion c9")
     );
     assert!(run.server.with(|s| s.proofs.is_empty()));
+}
+
+fn background_agent(start: &str) -> String {
+    agent(
+        &format!(
+            "{WRITE_RESULT}; echo hi > new.txt; {start} sleep 300 >/dev/null 2>&1 & echo $! > \"$d/pid\""
+        ),
+        0.0,
+    )
+}
+
+async fn nothing_of_the_agent_lives_when_the_token_is_used(run: &Run) {
+    run.server
+        .with(|s| s.probe_pid_file = Some(run.fake.dir.path().join("pid")));
+    assert_eq!(run.work(build(run)).await, Ended::Accepted);
+    assert_eq!(
+        run.server.with(|s| s.alive_at_token.clone()),
+        [false],
+        "the push token was requested while a process of the agent still ran"
+    );
+}
+
+#[tokio::test]
+async fn a_process_the_agent_left_in_the_background_is_dead_before_the_push_token_is_used() {
+    let run = run(&[background_agent("")]);
+    nothing_of_the_agent_lives_when_the_token_is_used(&run).await;
+}
+
+#[tokio::test]
+#[ignore = "needs root: a process that left the process group is only found by killing the run uid"]
+async fn a_daemon_of_the_run_user_is_dead_before_the_push_token_is_used() {
+    let mut run = run(&[background_agent("setsid")]);
+    run.config.uids = Arc::new(UidPool::detect());
+    std::fs::set_permissions(
+        run.fake.dir.path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o777),
+    )
+    .unwrap();
+    nothing_of_the_agent_lives_when_the_token_is_used(&run).await;
+}
+
+#[tokio::test]
+async fn a_refused_upload_fails_the_run_with_the_hook_message_and_no_token() {
+    let run = run(&[agent(&format!("{WRITE_RESULT}; echo hi > new.txt"), 0.0)]);
+    let log = run.parent.path().join("seen-header");
+    let hook = run.origin.bare().join("hooks/pre-receive");
+    std::fs::write(
+        &hook,
+        format!(
+            "#!/bin/sh\nprintf '%s' \"$GIT_CONFIG_VALUE_0\" > {}\necho refused by policy >&2\nexit 1\n",
+            log.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&hook, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    assert_eq!(run.work(build(&run)).await, Ended::Failed);
+    let reason = failed_reason(&run);
+    assert!(reason.contains("refused by policy"), "{reason}");
+    let tokens = run.server.with(|s| s.token_list.clone());
+    assert_eq!(tokens, ["TOKEN-1", "TOKEN-2"]);
+    for token in &tokens {
+        assert!(!reason.contains(token), "{reason}");
+    }
+    let header = std::fs::read_to_string(&log).unwrap();
+    let want = base64::engine::general_purpose::STANDARD.encode("x-access-token:TOKEN-2");
+    assert!(
+        header.ends_with(&want),
+        "the upload carried the fresh token: {header}"
+    );
 }

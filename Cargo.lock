@@ -306,6 +306,7 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "libc",
+ "nix",
  "process-wrap",
  "reqwest",
  "serde",

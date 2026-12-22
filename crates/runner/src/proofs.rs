@@ -2,11 +2,13 @@
 
 use std::collections::BTreeMap;
 use std::process::Stdio;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use serde_json::{Map, Value};
 use tokio::io::{AsyncRead, AsyncReadExt as _};
 use tokio::process::Command;
+use tokio_util::sync::CancellationToken;
 
 use crate::clone::Repo;
 use crate::group::{kill_group, spawn_group};
@@ -45,21 +47,29 @@ struct Ran {
     body: String,
 }
 
-async fn read_capped(mut stream: impl AsyncRead + Unpin) -> (Vec<u8>, bool) {
-    let mut kept = Vec::new();
+type Captured = Arc<Mutex<Vec<u8>>>;
+
+async fn read_capped(mut stream: impl AsyncRead + Unpin, kept: Captured, full: CancellationToken) {
     let mut buffer = vec![0_u8; 64 * 1024];
     loop {
         match stream.read(&mut buffer).await {
-            Ok(0) | Err(_) => return (kept, false),
+            Ok(0) | Err(_) => return,
             Ok(n) => {
+                let mut kept = kept.lock().unwrap_or_else(PoisonError::into_inner);
                 kept.extend_from_slice(&buffer[..n]);
                 if kept.len() > BUFFER_BYTES {
                     kept.truncate(BUFFER_BYTES);
-                    return (kept, true);
+                    full.cancel();
+                    return;
                 }
             }
         }
     }
+}
+
+fn text(kept: &Captured) -> String {
+    let kept = kept.lock().unwrap_or_else(PoisonError::into_inner);
+    String::from_utf8_lossy(&kept).into_owned()
 }
 
 async fn run_command(repo: &Repo, command_text: &str, timeout: Duration) -> std::io::Result<Ran> {
@@ -84,18 +94,26 @@ async fn run_command(repo: &Repo, command_text: &str, timeout: Duration) -> std:
     if let Some(identity) = repo.identity() {
         identity.apply(&mut command);
     }
-    let mut child = spawn_group(command)?;
+    let mut child = spawn_group(command, repo.identity())?;
     let (Some(out), Some(err)) = (child.stdout().take(), child.stderr().take()) else {
-        kill_group(child.as_mut()).await;
+        kill_group(&mut child).await;
         return Err(std::io::Error::other("the proof command has no pipes"));
     };
-    let read = async { tokio::join!(read_capped(out), read_capped(err)) };
-    let (stdout, stderr, killed) = match tokio::time::timeout(timeout, read).await {
-        Ok(((out, out_full), (err, err_full))) => (out, err, out_full || err_full),
-        Err(_) => (Vec::new(), Vec::new(), true),
+    let (stdout, stderr) = (Captured::default(), Captured::default());
+    let full = CancellationToken::new();
+    let read = async {
+        tokio::join!(
+            read_capped(out, Arc::clone(&stdout), full.clone()),
+            read_capped(err, Arc::clone(&stderr), full.clone()),
+        );
+    };
+    let killed = tokio::select! {
+        () = read => false,
+        () = full.cancelled() => true,
+        () = tokio::time::sleep(timeout) => true,
     };
     let exit_code = if killed {
-        kill_group(child.as_mut()).await;
+        kill_group(&mut child).await;
         TIMED_OUT
     } else {
         child.wait().await?.code().unwrap_or(FAILED)
@@ -105,11 +123,7 @@ async fn run_command(repo: &Repo, command_text: &str, timeout: Duration) -> std:
     } else {
         String::new()
     };
-    let output = format!(
-        "{}{}",
-        String::from_utf8_lossy(&stdout),
-        String::from_utf8_lossy(&stderr)
-    );
+    let output = format!("{}{}", text(&stdout), text(&stderr));
     Ok(Ran {
         exit_code,
         body: cut(&format!(

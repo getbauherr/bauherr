@@ -30,7 +30,7 @@ prints `bauherr_runner::guards::pre_tool_use(input, &policy)` on stdout and exit
 
 ## Deviations, each revertable
 
-1. One `claude` child per run, follow-up turns as stream-json user lines (DECISIONS "Runner"), instead of a fresh SDK query per turn. `--max-turns 80` and `--max-budget-usd 5` therefore cap the whole run, and `Done.cost_micro_usd` is the increase of `total_cost_usd`, read as the running total of the session. Both assumptions are not verified against a real multi-turn run; the gateway measurement stays authoritative. To get the old shape back, start a `Session` per turn.
+1. One `claude` child per run, follow-up turns as stream-json user lines (DECISIONS "Runner"), instead of a fresh SDK query per turn. `--max-turns 80` and `--max-budget-usd 5` therefore cap the whole run, and `Done.cost_micro_usd` is the increase of `total_cost_usd`, read as the running total of the session. Both assumptions are not verified against a real multi-turn run; the gateway measurement stays authoritative. To get the old shape back, start a `Session` per turn. The session ends (stdin closed, group and run uid killed) before seal and before the proofs run, and a fix turn starts a new one, so nothing of the agent lives while the forge token is used.
 2. The hook prints `{}` for an allowed call instead of `permissionDecision: allow`, so `--allowedTools` and `dontAsk` still decide (spec 9.2: an allow may skip them and open every Bash command that passes the egress guard). Needs a check against the real CLI before release.
 3. No `mark_refused`: proof problems on the first attempt go straight to the fix turn; a second refusal makes the Runner submit `Outcome::Failed` with `path: message; ...` itself.
 4. `Work.criteria` added to `server.rs` (ids the verify proofs may name); the Runner has no other way to refuse unknown criteria.
@@ -39,6 +39,9 @@ prints `bauherr_runner::guards::pre_tool_use(input, &policy)` on stdout and exit
 7. `--max-turns` is not in `claude --help` of 2.1.352 (hidden print-mode flag per the research); `--setting-sources ""` and `--input-format stream-json` were checked, `--max-turns` was not.
 8. Extra files: `work.rs`, `pool.rs`, `proofs.rs`, `workdir.rs`, `group.rs`, `claude/{args,spin}.rs`, `proofs/read.rs`, test-only `testing.rs`. `lib.rs` carries `RunnerConfig`, `run_once`, `start_pool`.
 9. Workspace: `libc` (the `O_NOFOLLOW` constant for agent-written files; no unsafe) and `tempfile` (dev) added to `[workspace.dependencies]`.
+10. A second `result` line the CLI prints for an already finished turn is discarded (100 ms quiet window before the next prompt); the first `result` of a turn is the answer, where TypeScript used the last one of a query read to EOF. The cost of a discarded result lands in the next turn through the running total.
+11. Workspace: `nix` (feature `user`, safe `geteuid`) for root detection; `unsafe_code` stays forbidden. `RunnerConfig.checkout_parent` and `CloneOptions.parent` name the directory of the checkout roots (default the temp dir) so tests can see that a root is gone.
+12. Dropping a `Group` (session, proof command) kills the process group and, for a run user, every process of that uid.
 
 ## Needs from the server
 

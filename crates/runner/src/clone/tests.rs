@@ -303,6 +303,10 @@ async fn two_concurrent_runs_cannot_read_or_write_each_other() {
     );
     let (ia, ib) = (a.identity().unwrap(), b.identity().unwrap());
     assert_ne!(ia.uid, ib.uid);
+    for (repo, identity) in [(&a, ia), (&b, ib)] {
+        let owner = std::os::unix::fs::MetadataExt::uid(&std::fs::metadata(&repo.root).unwrap());
+        assert_eq!(owner, identity.uid);
+    }
     for (own, other) in [(&a, &b), (&b, &a)] {
         let script = format!(
             "ls {0} 2>&1; cat {0}/README.md 2>&1; {{ echo x > {0}/planted; }} 2>&1",
@@ -351,4 +355,29 @@ async fn leftover_processes_of_a_run_are_killed_before_its_uid_is_reused() {
     repo.cleanup().await;
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert!(!alive(&pid));
+}
+
+#[tokio::test]
+#[ignore = "needs root: it claims a real uid and drops privileges"]
+async fn files_the_worker_hands_over_are_owned_by_the_run_user() {
+    use std::os::unix::fs::MetadataExt as _;
+
+    let origin = Origin::new();
+    let repo = Repo::clone(
+        &CloneOptions::new(&origin.url(), "main", "T", "b"),
+        &Arc::new(UidPool::detect()),
+    )
+    .await
+    .unwrap();
+    let uid = repo.identity().unwrap().uid;
+    let files = std::collections::BTreeMap::from([("context.json".to_owned(), "{}".to_owned())]);
+    crate::workdir::write_context(repo.identity(), &repo.dir, &files)
+        .await
+        .unwrap();
+    let folder = repo.dir.join(WORK_DIR);
+    assert_eq!(std::fs::metadata(&folder).unwrap().uid(), uid);
+    let file = folder.join("context.json");
+    assert_eq!(std::fs::metadata(&file).unwrap().uid(), uid);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "{}");
+    repo.cleanup().await;
 }

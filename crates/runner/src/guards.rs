@@ -76,7 +76,6 @@ fn resolve(base: &Path, rest: &str) -> PathBuf {
     out
 }
 
-/// The real path of the longest existing prefix plus the rest, so a symlink cannot lead out of the checkout.
 fn realish(path: &Path) -> PathBuf {
     let mut rest = Vec::new();
     let mut current = path.to_path_buf();
@@ -138,7 +137,6 @@ fn is_network_word(rest: &str) -> bool {
         })
 }
 
-/// A network client at the start of the command or after a space, `;`, `|` or `&`.
 fn names_network_client(command: &str) -> bool {
     if is_network_word(command) {
         return true;

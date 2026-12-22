@@ -44,7 +44,8 @@ struct Working<'a> {
     config: &'a RunnerConfig,
     work: &'a Work,
     repo: &'a mut Repo,
-    session: Session,
+    agent: AgentConfig,
+    session: Option<Session>,
     received: Vec<Value>,
 }
 
@@ -59,30 +60,49 @@ impl Working<'_> {
         Ok(true)
     }
 
-    /// One turn of the agent, with a heartbeat of its own every `beat`. Errors of that heartbeat are ignored.
+    async fn session(&mut self) -> Result<&mut Session> {
+        match &mut self.session {
+            Some(session) => Ok(session),
+            empty => {
+                let started = Session::start(&self.agent)
+                    .await
+                    .map_err(|error| fail(format!("the agent did not start: {error}")))?;
+                Ok(empty.insert(started))
+            }
+        }
+    }
+
+    async fn end_agent(&mut self) {
+        if let Some(session) = self.session.take() {
+            session.finish().await;
+        }
+    }
+
     async fn turn(&mut self, prompt: &str) -> Result<()> {
         let step = if prompt == PROMPT {
             "the agent started"
         } else {
             "the agent corrects its result"
         };
-        self.server
+        let (server, work, beat) = (self.server, self.work, self.config.beat);
+        server
             .heartbeat(
-                &self.work.lease,
+                &work.lease,
                 Beat {
                     step: Some(step.to_owned()),
                     cost_micro_usd: 0,
                 },
             )
             .await?;
+        let session = self.session().await?;
         let done = tokio::select! {
-            done = self.session.turn(prompt) => done,
-            () = keep_alive(self.server, &self.work.lease, self.config.beat) => unreachable!("keep_alive never ends"),
+            done = session.turn(prompt) => done,
+            never = keep_alive(server, &work.lease, beat) => never,
         };
         let Done { cost_micro_usd, .. } = done.map_err(|failure| fail(failure.reason))?;
-        self.server
+        server
             .heartbeat(
-                &self.work.lease,
+                &work.lease,
                 Beat {
                     step: None,
                     cost_micro_usd,
@@ -133,6 +153,7 @@ impl Working<'_> {
         };
         write_problems(self.repo.identity(), &self.repo.dir, &problems).await?;
         self.turn(FIX_PROMPT).await?;
+        self.end_agent().await;
         let result = match self.prepared(sealed.as_ref()).await? {
             Prepared::Problems(problems) => return Err(fail(text_of(&problems))),
             Prepared::Result(result) => result,
@@ -153,7 +174,7 @@ fn text_of(problems: &[Problem]) -> String {
         .join("; ")
 }
 
-async fn keep_alive(server: &dyn Server, lease: &Lease, beat: Duration) {
+async fn keep_alive(server: &dyn Server, lease: &Lease, beat: Duration) -> ! {
     let mut ticker = tokio::time::interval(beat);
     ticker.tick().await;
     loop {
@@ -162,7 +183,7 @@ async fn keep_alive(server: &dyn Server, lease: &Lease, beat: Duration) {
     }
 }
 
-fn clone_options(work: &Work, token: &str) -> CloneOptions {
+fn clone_options(config: &RunnerConfig, work: &Work, token: &str) -> CloneOptions {
     let checkout = &work.checkout;
     let mut options = CloneOptions::new(
         &checkout.remote,
@@ -172,6 +193,7 @@ fn clone_options(work: &Work, token: &str) -> CloneOptions {
     );
     options.user.clone_from(&checkout.user);
     options.checkout.clone_from(&checkout.from);
+    options.parent.clone_from(&config.checkout_parent);
     options
 }
 
@@ -194,7 +216,7 @@ fn agent_config(config: &RunnerConfig, work: &Work, repo: &Repo, gateway_url: &s
 
 async fn drive(server: &dyn Server, config: &RunnerConfig, work: &Work) -> Result<Ended> {
     let token = server.git_token(&work.lease).await?;
-    let mut repo = Repo::clone(&clone_options(work, &token), &config.uids).await?;
+    let mut repo = Repo::clone(&clone_options(config, work, &token), &config.uids).await?;
     let result = drive_in(server, config, work, &mut repo).await;
     repo.cleanup().await;
     result
@@ -210,19 +232,18 @@ async fn drive_in(
     let Some(gateway_url) = config.gateway_url.as_deref() else {
         return Err(fail("GATEWAY_URL is not set"));
     };
-    let session = Session::start(&agent_config(config, work, repo, gateway_url))
-        .await
-        .map_err(|error| fail(format!("the agent did not start: {error}")))?;
+    let agent = agent_config(config, work, repo, gateway_url);
     let mut working = Working {
         server,
         config,
         work,
         repo,
-        session,
+        agent,
+        session: None,
         received: Vec::new(),
     };
     let ended = turns(&mut working).await;
-    working.session.finish().await;
+    working.end_agent().await;
     ended
 }
 
@@ -235,6 +256,7 @@ async fn turns(working: &mut Working<'_>) -> Result<Ended> {
         }
         working.turn(COMMENTS_PROMPT).await?;
     }
+    working.end_agent().await;
     let sealed = match seal(working.server, working.work, working.repo).await? {
         Seal::Done(sealed) => sealed,
         Seal::Refused(reason) => return Err(fail(reason)),

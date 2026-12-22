@@ -42,6 +42,8 @@ pub struct RunnerConfig {
     pub turn_timeout: Duration,
     pub beat: Duration,
     pub uids: Arc<UidPool>,
+    /// Where the private roots of the runs' checkouts are created.
+    pub checkout_parent: PathBuf,
 }
 
 impl RunnerConfig {
@@ -54,6 +56,7 @@ impl RunnerConfig {
             turn_timeout: claude::TIMEOUT,
             beat: BEAT,
             uids: Arc::new(UidPool::detect()),
+            checkout_parent: std::env::temp_dir(),
         }
     }
 }

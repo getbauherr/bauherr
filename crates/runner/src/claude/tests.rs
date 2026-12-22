@@ -25,6 +25,23 @@ fn result(subtype: &str, is_error: bool, text: &str, cost: f64) -> String {
     .to_string()
 }
 
+fn config_of(fake: &FakeClaude, read_only: bool) -> AgentConfig {
+    AgentConfig {
+        claude_bin: fake.bin(),
+        hook_exe: PathBuf::from("/opt/bauherr"),
+        model: "stub-model".to_owned(),
+        cwd: fake.dir.path().to_path_buf(),
+        home: fake.dir.path().to_path_buf(),
+        read_only,
+        identity: None,
+        gateway_url: "http://127.0.0.1:1".to_owned(),
+        gateway_key: "GATEWAY-KEY".to_owned(),
+        run_id: "r1".to_owned(),
+        stage: "build".to_owned(),
+        timeout: Duration::from_secs(20),
+    }
+}
+
 struct Fake {
     inner: FakeClaude,
 }
@@ -42,20 +59,7 @@ impl Fake {
     }
 
     fn config(&self, read_only: bool) -> AgentConfig {
-        AgentConfig {
-            claude_bin: self.inner.bin(),
-            hook_exe: PathBuf::from("/opt/bauherr"),
-            model: "stub-model".to_owned(),
-            cwd: self.inner.dir.path().to_path_buf(),
-            home: self.inner.dir.path().to_path_buf(),
-            read_only,
-            identity: None,
-            gateway_url: "http://127.0.0.1:1".to_owned(),
-            gateway_key: "GATEWAY-KEY".to_owned(),
-            run_id: "r1".to_owned(),
-            stage: "build".to_owned(),
-            timeout: Duration::from_secs(20),
-        }
+        config_of(&self.inner, read_only)
     }
 
     fn read(&self, name: &str) -> String {
@@ -345,4 +349,131 @@ fn spin_counts_identical_failures_and_any_other_tool_resets() {
 fn the_exit_code_comes_from_the_error_text() {
     assert_eq!(exit_code_in("Exit code 127\nnot found"), 127);
     assert_eq!(exit_code_in("something failed"), 1);
+}
+
+#[tokio::test]
+async fn a_second_result_of_a_finished_turn_is_not_taken_for_the_answer_to_the_next_prompt() {
+    let first = lines(&[
+        result("success", false, "one", 0.01),
+        result("success", false, "late", 0.02),
+    ]);
+    let second = lines(&[result("success", false, "two", 0.035)]);
+    let fake = Fake::new(&[&first, &second], &[]);
+    let mut session = Session::start(&fake.config(false)).await.unwrap();
+    assert_eq!(session.turn("a").await.unwrap().text, "one");
+    let second = session.turn("b").await.unwrap();
+    assert_eq!(
+        (second.text.as_str(), second.cost_micro_usd),
+        ("two", 25_000)
+    );
+    session.finish().await;
+}
+
+fn with_background_process(fake_dir_snippet: &str) -> FakeClaude {
+    let stream = lines(&[result("success", false, "ok", 0.0)]);
+    FakeClaude::new(&[format!("{fake_dir_snippet}\n{}", emit(&stream))])
+}
+
+fn background_pid(fake: &FakeClaude) -> u32 {
+    fake.read("pid").trim().parse().unwrap()
+}
+
+async fn assert_dies(pid: u32) {
+    for _ in 0..40 {
+        if !crate::testing::process_alive(pid) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("process {pid} still runs");
+}
+
+const BACKGROUND: &str = "sleep 300 >/dev/null 2>&1 & echo $! > \"$d/pid\"";
+
+#[tokio::test]
+async fn finishing_a_session_kills_what_the_agent_left_in_the_background() {
+    let fake = with_background_process(BACKGROUND);
+    let mut session = Session::start(&config_of(&fake, false)).await.unwrap();
+    session.turn("go").await.unwrap();
+    let pid = background_pid(&fake);
+    assert!(crate::testing::process_alive(pid));
+    session.finish().await;
+    assert_dies(pid).await;
+}
+
+#[tokio::test]
+async fn dropping_a_session_kills_the_whole_process_group_not_only_the_agent() {
+    let fake = with_background_process(BACKGROUND);
+    let mut session = Session::start(&config_of(&fake, false)).await.unwrap();
+    session.turn("go").await.unwrap();
+    let pid = background_pid(&fake);
+    assert!(crate::testing::process_alive(pid));
+    drop(session);
+    assert_dies(pid).await;
+}
+
+#[tokio::test]
+#[ignore = "needs root: it claims a real uid and drops privileges"]
+async fn the_agent_is_the_run_user_with_only_the_allowlisted_environment_and_no_view_of_the_worker()
+{
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let origin = crate::testing::Origin::new();
+    let pool = Arc::new(crate::uid_pool::UidPool::detect());
+    let repo = crate::clone::Repo::clone(
+        &crate::clone::CloneOptions::new(&origin.url(), "main", "T", "b"),
+        &pool,
+    )
+    .await
+    .unwrap();
+    let identity = repo.identity().unwrap();
+    let secret_dir = tempfile::tempdir().unwrap();
+    let secret = secret_dir.path().join("worker_secret");
+    std::fs::write(&secret, "hunter2").unwrap();
+    std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let worker = std::process::id();
+    let probe = format!(
+        "id -u > \"$d/uid\"; id -g > \"$d/gid\"; id -G > \"$d/groups\"; cat {} > \"$d/secret\" 2> \"$d/secret.err\"; cat /proc/{worker}/environ > \"$d/environ\" 2> \"$d/environ.err\"",
+        secret.display()
+    );
+    let fake = with_background_process(&probe);
+    std::fs::set_permissions(fake.dir.path(), std::fs::Permissions::from_mode(0o777)).unwrap();
+    let mut config = config_of(&fake, false);
+    config.cwd = repo.dir.clone();
+    config.home = repo.home.clone();
+    config.identity = Some(identity);
+    let mut session = Session::start(&config).await.unwrap();
+    session.turn("go").await.unwrap();
+    session.finish().await;
+    let id = |name: &str| fake.read(name).trim().to_owned();
+    assert_eq!(id("uid"), identity.uid.to_string());
+    assert_eq!(id("gid"), identity.gid.to_string());
+    assert_eq!(id("groups"), identity.gid.to_string());
+    assert!(
+        fake.read("secret").is_empty() && fake.read("secret.err").contains("Permission denied")
+    );
+    assert!(
+        fake.read("environ").is_empty() && fake.read("environ.err").contains("Permission denied")
+    );
+    let env = fake.read("env");
+    for name in env.lines().filter_map(|line| line.split('=').next()) {
+        assert!(
+            [
+                "PATH",
+                "HOME",
+                "TMPDIR",
+                "LANG",
+                "ANTHROPIC_BASE_URL",
+                "ANTHROPIC_API_KEY",
+                "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+                "PWD",
+                "SHLVL",
+                "_",
+                "OLDPWD"
+            ]
+            .contains(&name),
+            "{name}"
+        );
+    }
+    repo.cleanup().await;
 }

@@ -11,7 +11,8 @@ pub struct Pool {
 }
 
 impl Pool {
-    /// Starts `run_one` until `max` calls are in flight, once now and again every `interval`. A call that
+    /// Starts `run_one` until `max` calls are in flight, once now and again every `interval`; a call that ends
+    /// is replaced at the next tick, so an idle queue is asked at most `max` times per tick. A call that
     /// panics is logged and the pool carries on.
     pub fn start<F, Fut>(max: usize, interval: Duration, run_one: F) -> Self
     where
@@ -23,6 +24,7 @@ impl Pool {
         let task = tokio::spawn(async move {
             let mut running = JoinSet::new();
             let mut ticker = tokio::time::interval(interval);
+            ticker.tick().await;
             loop {
                 while let Some(finished) = running.try_join_next() {
                     if let Err(error) = finished {
@@ -35,11 +37,6 @@ impl Pool {
                 tokio::select! {
                     () = token.cancelled() => break,
                     _ = ticker.tick() => {}
-                    Some(finished) = running.join_next() => {
-                        if let Err(error) = finished {
-                            tracing::error!(%error, "run-agent failed");
-                        }
-                    }
                 }
             }
             while running.join_next().await.is_some() {}
@@ -90,5 +87,21 @@ mod tests {
             started.load(Ordering::SeqCst) > 3,
             "the pool kept starting runs after the panic"
         );
+    }
+
+    #[tokio::test]
+    async fn a_run_that_ends_at_once_is_not_restarted_before_the_next_tick() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&calls);
+        let pool = Pool::start(2, Duration::from_millis(50), move || {
+            let counted = Arc::clone(&counted);
+            async move {
+                counted.fetch_add(1, Ordering::SeqCst);
+            }
+        });
+        tokio::time::sleep(Duration::from_millis(275)).await;
+        pool.stop().await;
+        let calls = calls.load(Ordering::SeqCst);
+        assert!((10..=14).contains(&calls), "{calls} calls in 5 ticks of 2");
     }
 }

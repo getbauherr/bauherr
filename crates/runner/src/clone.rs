@@ -69,6 +69,8 @@ pub struct CloneOptions {
     pub branch: String,
     /// An existing branch to check out and push to instead of creating `branch`.
     pub checkout: Option<String>,
+    /// The directory the run's private root is created in.
+    pub parent: PathBuf,
 }
 
 impl CloneOptions {
@@ -81,6 +83,7 @@ impl CloneOptions {
             user: "x-access-token".to_owned(),
             branch: branch.to_owned(),
             checkout: None,
+            parent: std::env::temp_dir(),
         }
     }
 }
@@ -96,7 +99,6 @@ fn host_env(name: &str) -> Option<String> {
     std::env::var(name).ok()
 }
 
-/// How git is called inside one checkout root.
 #[derive(Debug, Clone)]
 struct Setup {
     home: PathBuf,
@@ -188,7 +190,7 @@ pub struct Repo {
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
-fn make_root() -> std::io::Result<PathBuf> {
+fn make_root(parent: &Path) -> std::io::Result<PathBuf> {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
@@ -197,7 +199,7 @@ fn make_root() -> std::io::Result<PathBuf> {
         std::process::id(),
         COUNTER.fetch_add(1, Ordering::Relaxed)
     );
-    let root = std::env::temp_dir().join(name);
+    let root = parent.join(name);
     std::fs::DirBuilder::new().mode(0o700).create(&root)?;
     Ok(root)
 }
@@ -205,7 +207,7 @@ fn make_root() -> std::io::Result<PathBuf> {
 impl Repo {
     /// Clones `options.repo` with depth 50 into a fresh root owned by the next free run identity.
     pub async fn clone(options: &CloneOptions, pool: &Arc<UidPool>) -> Result<Self> {
-        let root = make_root()?;
+        let root = make_root(&options.parent)?;
         match Self::clone_into(&root, options, pool).await {
             Ok(repo) => Ok(repo),
             Err(error) => {

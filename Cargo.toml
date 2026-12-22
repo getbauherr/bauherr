@@ -30,6 +30,7 @@ hmac = "0.13.0"
 insta = "1.49.0"
 libc = "0.2.192"
 jsonwebtoken = { version = "12.0.0", default-features = false, features = ["aws_lc_rs", "use_pem"] }
+nix = { version = "0.32.0", default-features = false, features = ["user"] }
 openidconnect = { version = "4.1.0", default-features = false }
 pbkdf2 = { version = "0.13.0", features = ["sha2"] }
 process-wrap = { version = "11.1.0", default-features = false, features = ["kill-on-drop", "process-group", "tokio1"] }

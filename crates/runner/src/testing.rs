@@ -13,8 +13,8 @@ impl FakeClaude {
     pub fn new(turns: &[String]) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let script = dir.path().join("claude");
-        let body = "#!/bin/sh\nd=$(dirname \"$0\")\nprintf '%s\\n' \"$@\" > \"$d/args\"\nenv > \"$d/env\"\npwd > \"$d/pwd\"\nn=0\n\
-            while IFS= read -r line; do\n  n=$((n+1))\n  printf '%s\\n' \"$line\" >> \"$d/stdin\"\n  . \"$d/turn$n.sh\"\ndone\n";
+        let body = "#!/bin/sh\nd=$(dirname \"$0\")\nprintf '%s\\n' \"$@\" > \"$d/args\"\nenv > \"$d/env\"\npwd > \"$d/pwd\"\n\
+            while IFS= read -r line; do\n  n=$(( $(cat \"$d/count\" 2>/dev/null || echo 0) + 1 ))\n  echo $n > \"$d/count\"\n  printf '%s\\n' \"$line\" >> \"$d/stdin\"\n  . \"$d/turn$n.sh\"\ndone\n";
         std::fs::write(&script, body).unwrap();
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
         for (n, snippet) in turns.iter().enumerate() {
@@ -30,6 +30,15 @@ impl FakeClaude {
     pub fn read(&self, name: &str) -> String {
         std::fs::read_to_string(self.dir.path().join(name)).unwrap_or_default()
     }
+}
+
+/// Whether `pid` is a running process; a zombie that only waits to be reaped is not.
+pub fn process_alive(pid: u32) -> bool {
+    std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|stat| {
+        stat.rsplit(')')
+            .next()
+            .is_some_and(|rest| !rest.trim_start().starts_with('Z'))
+    })
 }
 
 /// Shell that prints the given stream-json lines.
@@ -128,6 +137,10 @@ pub mod mock {
         pub work: Option<Work>,
         pub token_error: Option<RunnerError>,
         pub tokens: usize,
+        pub token_list: Vec<String>,
+        /// A file holding a pid; each token request records whether that process is alive.
+        pub probe_pid_file: Option<std::path::PathBuf>,
+        pub alive_at_token: Vec<bool>,
         pub heartbeats: Vec<Beat>,
         pub lease_lost_after: Option<usize>,
         pub comments: VecDeque<Vec<Value>>,
@@ -170,9 +183,17 @@ pub mod mock {
         async fn git_token(&self, _lease: &Lease) -> Result<String> {
             self.with(|s| {
                 s.tokens += 1;
-                s.token_error
-                    .clone()
-                    .map_or_else(|| Ok("TOKEN".to_owned()), Err)
+                let probed = s.probe_pid_file.as_ref().and_then(|file| {
+                    std::fs::read_to_string(file)
+                        .ok()
+                        .and_then(|pid| pid.trim().parse::<u32>().ok())
+                });
+                if let Some(pid) = probed {
+                    s.alive_at_token.push(super::process_alive(pid));
+                }
+                let token = format!("TOKEN-{}", s.tokens);
+                s.token_list.push(token.clone());
+                s.token_error.clone().map_or(Ok(token), Err)
             })
         }
 

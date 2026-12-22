@@ -12,7 +12,6 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use process_wrap::tokio::ChildWrapper;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader, Lines};
 use tokio::process::{ChildStdin, ChildStdout, Command};
@@ -25,12 +24,13 @@ pub use args::{MAX_BUDGET_USD, MAX_TURNS, agent_args, agent_env};
 pub use spin::{SPIN_LIMIT, Spin};
 use spin::{exit_code_in, text_of};
 
-use crate::group::{kill_group, spawn_group};
+use crate::group::{Group, kill_group, spawn_group};
 use crate::guards::{Policy, hook_command, settings_json};
 use crate::proxy::{Proxy, ProxyConfig};
 use crate::uid_pool::{Identity, kill_all};
 
 pub const TIMEOUT: Duration = Duration::from_mins(25);
+const LATE_LINES_WINDOW: Duration = Duration::from_millis(100);
 
 #[derive(Debug, Clone)]
 pub struct AgentConfig {
@@ -87,7 +87,7 @@ fn micro(usd: f64) -> i64 {
 
 /// One claude child with its proxy.
 pub struct Session {
-    child: Box<dyn ChildWrapper>,
+    child: Group,
     stdin: Option<ChildStdin>,
     lines: Lines<BufReader<ChildStdout>>,
     stderr: Arc<Mutex<String>>,
@@ -98,6 +98,7 @@ pub struct Session {
     spin: Spin,
     pending: HashMap<String, (String, String)>,
     cost_seen: f64,
+    answered: bool,
 }
 
 impl Session {
@@ -135,7 +136,7 @@ impl Session {
         if let Some(identity) = config.identity {
             identity.apply(&mut command);
         }
-        let mut child = match spawn_group(command) {
+        let mut child = match spawn_group(command, config.identity) {
             Ok(child) => child,
             Err(error) => {
                 proxy.close().await;
@@ -147,7 +148,7 @@ impl Session {
             child.stdout().take(),
             child.stderr().take(),
         ) else {
-            kill_group(child.as_mut()).await;
+            kill_group(&mut child).await;
             proxy.close().await;
             return Err(std::io::Error::other("the agent has no pipes"));
         };
@@ -165,11 +166,15 @@ impl Session {
             spin: Spin::default(),
             pending: HashMap::new(),
             cost_seen: 0.0,
+            answered: false,
         })
     }
 
     /// Sends one prompt and reads until its `result` line.
     pub async fn turn(&mut self, prompt: &str) -> Result<Done, Failure> {
+        if self.answered {
+            self.discard_late_lines().await;
+        }
         let line = json!({"type": "user", "message": {"role": "user", "content": prompt}});
         let sent = match self.stdin.as_mut() {
             Some(stdin) => stdin.write_all(format!("{line}\n").as_bytes()).await,
@@ -184,6 +189,14 @@ impl Session {
             self.stop().await;
         }
         outcome
+    }
+
+    /// The CLI may print a second `result` for a finished turn (a task notification starts another one); read
+    /// as the answer to the next prompt it would end that turn before the agent acted.
+    async fn discard_late_lines(&mut self) {
+        while let Ok(Ok(Some(_))) =
+            tokio::time::timeout(LATE_LINES_WINDOW, self.lines.next_line()).await
+        {}
     }
 
     async fn read_until_result(&mut self, deadline: Instant) -> Result<Done, Failure> {
@@ -283,6 +296,7 @@ impl Session {
             .max(self.cost_seen);
         let cost_micro_usd = micro(total - self.cost_seen);
         self.cost_seen = total;
+        self.answered = true;
         Ok(Done {
             cost_micro_usd,
             usage: result["usage"].clone(),
@@ -321,23 +335,17 @@ impl Session {
 
     async fn stop(&mut self) {
         self.stdin = None;
-        kill_group(self.child.as_mut()).await;
+        kill_group(&mut self.child).await;
         if let Some(identity) = self.identity {
             kill_all(identity).await;
         }
     }
 
-    /// Ends the child, its process group and the proxy.
+    /// Ends the child, every process it left behind and the proxy. Nothing of the agent lives on afterwards.
     pub async fn finish(mut self) {
         self.stdin = None;
-        if tokio::time::timeout(Duration::from_secs(2), self.child.wait())
-            .await
-            .is_err()
-        {
-            self.stop().await;
-        } else if let Some(identity) = self.identity {
-            kill_all(identity).await;
-        }
+        let _ = tokio::time::timeout(Duration::from_secs(2), self.child.wait()).await;
+        self.stop().await;
         self.proxy.close().await;
     }
 }

@@ -176,16 +176,33 @@ async fn a_command_sees_only_the_allowlisted_environment() {
 
 #[tokio::test]
 async fn a_command_that_runs_too_long_is_killed_with_exit_code_124() {
-    let s = setup(&json!([command("p1", "c1", "sleep 30")])).await;
-    record(&s, Duration::from_millis(300)).await;
+    let s = setup(&json!([command(
+        "p1",
+        "c1",
+        "echo before; echo oops >&2; sleep 30"
+    )]))
+    .await;
+    record(&s, Duration::from_millis(500)).await;
     let proof = s.server.with(|st| st.proofs[0].clone());
     assert_eq!(proof.exit_code, Some(124));
+    let body = proof.body.unwrap();
+    assert!(body.contains("exit code: 124 (stopped after 0 seconds)"));
     assert!(
-        proof
-            .body
-            .unwrap()
-            .contains("exit code: 124 (stopped after 0 seconds)")
+        body.ends_with("before\noops\n"),
+        "the output printed before the hang is kept: {body}"
     );
+    s.repo.cleanup().await;
+}
+
+#[tokio::test]
+async fn a_command_that_overflows_the_buffer_is_killed_at_once_and_keeps_its_output() {
+    let s = setup(&json!([command("p1", "c1", "yes overflow")])).await;
+    let started = std::time::Instant::now();
+    record(&s, Duration::from_secs(60)).await;
+    assert!(started.elapsed() < Duration::from_secs(30));
+    let proof = s.server.with(|st| st.proofs[0].clone());
+    assert_eq!(proof.exit_code, Some(124));
+    assert!(proof.body.unwrap().contains("overflow\noverflow\n"));
     s.repo.cleanup().await;
 }
 

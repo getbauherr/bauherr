@@ -20,7 +20,6 @@ async fn fresh_token(server: &dyn Server, work: &Work, repo: &mut Repo) -> Resul
     Ok(())
 }
 
-/// A heartbeat that fails when the lease is gone, so nothing is pushed for a run that no longer exists.
 async fn hold_lease(server: &dyn Server, work: &Work) -> Result<()> {
     server.heartbeat(&work.lease, Beat::default()).await
 }

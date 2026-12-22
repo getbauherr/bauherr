@@ -11,6 +11,7 @@ async-trait.workspace = true
 axum.workspace = true
 base64.workspace = true
 libc.workspace = true
+nix.workspace = true
 process-wrap.workspace = true
 reqwest = { workspace = true, features = ["stream"] }
 serde.workspace = true
