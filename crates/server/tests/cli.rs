@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use bauherr_server::cli::{
-    Docker, Host, Settings, preflight, project_name, read_env, render_compose, write_project,
+    Docker, Host, Settings, System, preflight, project_name, read_env, render_compose,
+    write_project,
 };
 
 fn tmp() -> PathBuf {
@@ -46,6 +47,9 @@ fn the_compose_pins_the_image_and_describes_the_rust_processes() {
         "command: [bauherr, serve]",
         "command: [bauherr, worker]",
         "test: [CMD, bauherr, healthcheck]",
+        "SECRET_KEY: ${SECRET_KEY:-}",
+        "PAYLOAD_SECRET: ${PAYLOAD_SECRET:-}",
+        "grep -q worker /proc/1/cmdline",
     ] {
         assert!(out.contains(needle), "missing {needle}");
     }
@@ -65,6 +69,9 @@ fn the_compose_pins_the_image_and_describes_the_rust_processes() {
     ] {
         assert!(!out.contains(needle), "unexpected {needle}");
     }
+    let worker = &out[out.find("\n  worker:").unwrap()..];
+    assert!(worker.contains("migrate: {condition: service_completed_successfully}"));
+    assert!(!worker.contains("app: {condition"));
     for service in ["init", "db", "gateway", "migrate", "app", "worker"] {
         assert!(
             out.contains(&format!("\n  {service}:\n")),
@@ -227,5 +234,69 @@ fn preflight_names_the_gateway_flag_and_skips_ports_of_the_own_stack() {
         failure(&busy),
         "Port 4000 is already in use. Pick another with --gateway-port."
     );
-    preflight(&busy, 3000, 4000, true).unwrap();
+    let both = Stub {
+        docker: ok,
+        busy: vec![3000, 4000],
+    };
+    preflight(&both, 3000, 4000, true).unwrap();
+}
+
+#[test]
+fn a_port_with_a_listener_is_not_free() {
+    let listener = std::net::TcpListener::bind(("0.0.0.0", 0)).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    assert!(!System.port_free(port));
+    drop(listener);
+    assert!(System.port_free(port));
+}
+
+#[test]
+fn a_port_with_an_ipv6_listener_is_not_free() {
+    let Ok(listener) = std::net::TcpListener::bind(("::", 0)) else {
+        return;
+    };
+    let port = listener.local_addr().unwrap().port();
+    assert!(!System.port_free(port));
+}
+
+#[test]
+fn the_installed_compose_environment_starts_the_server_config() {
+    use clap::{CommandFactory, Parser};
+    let out = render_compose("1.2.3");
+    let section = out
+        .split("  environment:\n")
+        .nth(1)
+        .unwrap()
+        .split("\nservices:")
+        .next()
+        .unwrap();
+    let command = bauherr_server::config::Config::command();
+    let mut args = vec!["bauherr".to_owned()];
+    let mut fed = 0;
+    for line in section.lines() {
+        let Some((key, value)) = line.trim().split_once(": ") else {
+            continue;
+        };
+        let value = value.trim_start_matches("&gwdb ");
+        let value = match value.strip_prefix("${") {
+            Some(inner) => {
+                let inner = inner.trim_end_matches('}');
+                match inner.split_once(":-") {
+                    Some((_, default)) => default.to_owned(),
+                    None => "x".repeat(8),
+                }
+            }
+            None => value.to_owned(),
+        };
+        let Some(arg) = command
+            .get_arguments()
+            .find(|arg| arg.get_env().is_some_and(|env| env == key))
+        else {
+            continue;
+        };
+        args.push(format!("--{}={value}", arg.get_long().unwrap()));
+        fed += 1;
+    }
+    assert!(fed >= 10, "only {fed} variables matched a setting");
+    bauherr_server::config::Config::try_parse_from(args).unwrap();
 }

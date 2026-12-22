@@ -101,14 +101,14 @@ async fn main() -> anyhow::Result<()> {
         #[cfg(feature = "fake-forge")]
         Command::Seed { .. } => not_implemented("seed"),
         Command::Hook { .. } => not_implemented("hook"),
-        Command::Init(args) => Ok(cli::init(&args)?),
-        Command::Up(args) => Ok(cli::up(&args)?),
-        Command::Down(args) => Ok(cli::down(&args)?),
-        Command::Status(args) => Ok(cli::status(&args)?),
-        Command::Upgrade(args) => Ok(cli::upgrade(&args)?),
+        Command::Init(args) => cli::finish(cli::init(&args)),
+        Command::Up(args) => cli::finish(cli::up(&args)),
+        Command::Down(args) => cli::finish(cli::down(&args)),
+        Command::Status(args) => cli::finish(cli::status(&args)),
+        Command::Upgrade(args) => cli::finish(cli::upgrade(&args)),
         Command::Pack {
             command: PackCommand::Lint(args),
-        } => Ok(cli::pack_lint(&args)?),
+        } => cli::finish(cli::pack_lint(&args)),
     }
 }
 

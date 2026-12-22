@@ -1,4 +1,5 @@
-use std::net::TcpListener;
+use std::io::ErrorKind;
+use std::net::{Ipv4Addr, Ipv6Addr, TcpListener};
 use std::process::{Command, Stdio};
 
 use super::{CliError, Result};
@@ -34,7 +35,9 @@ impl Host for System {
     }
 
     fn port_free(&self, port: u16) -> bool {
-        TcpListener::bind(("0.0.0.0", port)).is_ok()
+        let v6_busy = TcpListener::bind((Ipv6Addr::UNSPECIFIED, port))
+            .is_err_and(|error| error.kind() == ErrorKind::AddrInUse);
+        !v6_busy && TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).is_ok()
     }
 }
 

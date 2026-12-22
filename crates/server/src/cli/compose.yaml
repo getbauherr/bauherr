@@ -13,18 +13,17 @@ x-app: &app
     GATEWAY_CONFIG_DIR: /gateway
     GATEWAY_PORT: ${GATEWAY_PORT:-4000}
     GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-}
-    BAUHERR_PRICES_REFRESH: ${BAUHERR_PRICES_REFRESH:-}
-    BAUHERR_PRICES_URL: ${BAUHERR_PRICES_URL:-}
+    BAUHERR_PRICES_REFRESH: ${BAUHERR_PRICES_REFRESH:-1}
     SECRET_KEY: ${SECRET_KEY:-}
     PAYLOAD_SECRET: ${PAYLOAD_SECRET:-}
     ENCRYPTION_KEY: ${ENCRYPTION_KEY:?run bauherr init}
     PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
-    BAUHERR_MAX_RUNS: ${BAUHERR_MAX_RUNS:-}
-    LOG_LEVEL: ${LOG_LEVEL:-}
+    BAUHERR_MAX_RUNS: ${BAUHERR_MAX_RUNS:-2}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
     DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-20}
     DATABASE_POOL_TIMEOUT_MS: ${DATABASE_POOL_TIMEOUT_MS:-10000}
-    LOGIN_IP_MAX_ATTEMPTS: ${LOGIN_IP_MAX_ATTEMPTS:-}
-    TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-}
+    LOGIN_IP_MAX_ATTEMPTS: ${LOGIN_IP_MAX_ATTEMPTS:-10}
+    TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
     OIDC_ISSUER: ${OIDC_ISSUER:-}
     OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
     OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
@@ -83,6 +82,10 @@ services:
     command: [bauherr, worker]
     read_only: true
     tmpfs: ["/tmp:exec,nosuid,mode=1777,size=4g", "/root:mode=0700,size=256m"]
+    healthcheck:
+      test: [CMD-SHELL, grep -q worker /proc/1/cmdline]
+      interval: 15s
+      retries: 3
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     security_opt: ["no-new-privileges:true"]
@@ -90,7 +93,7 @@ services:
       db: {condition: service_healthy}
       init: {condition: service_completed_successfully}
       gateway: {condition: service_started}
-      app: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
 
 volumes:
   bauherr-pg:

@@ -6,14 +6,14 @@ mod render;
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use clap::Args;
 
 pub use lint::{Finding, STACK_TERMS, avoid_terms, format_findings, lint_pack};
 pub use preflight::{Docker, Host, System, preflight};
 pub use render::{
-    Env, Settings, VERSION, project_name, read_env, render_compose, write_env, write_project,
+    Env, Settings, project_name, read_env, render_compose, version, write_env, write_project,
 };
 
 /// A message for the person at the terminal.
@@ -21,17 +21,26 @@ pub use render::{
 pub enum CliError {
     #[error("{0}")]
     Message(String),
-    #[error("cannot {what}: {source}")]
+    #[error("cannot {what}: {cause}")]
     Io {
         what: &'static str,
-        source: std::io::Error,
+        cause: std::io::Error,
     },
 }
 
 pub type Result<T> = std::result::Result<T, CliError>;
 
 fn io(what: &'static str) -> impl FnOnce(std::io::Error) -> CliError {
-    move |source| CliError::Io { what, source }
+    move |cause| CliError::Io { what, cause }
+}
+
+/// Prints a failed command as `bauherr: <message>` and exits 1.
+pub fn finish(result: Result<()>) -> anyhow::Result<()> {
+    if let Err(error) = result {
+        eprintln!("bauherr: {error}");
+        std::process::exit(1);
+    }
+    Ok(())
 }
 
 fn fail<T>(message: impl Into<String>) -> Result<T> {
@@ -87,6 +96,8 @@ pub struct PackArgs {
 fn absolute(path: &Path) -> Result<PathBuf> {
     std::path::absolute(path).map_err(io("resolve a path"))
 }
+
+const UP: [&str; 4] = ["up", "-d", "--wait", "--remove-orphans"];
 
 fn compose(dir: &Path, args: &[&str]) -> Result<()> {
     let status = Command::new("docker")
@@ -189,7 +200,12 @@ fn open_browser(url: &str) {
     } else {
         Command::new("xdg-open")
     };
-    let _ = command.arg(url).status();
+    let _ = command
+        .arg(url)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
 }
 
 fn start(dir: &Path, version: &str, settings: &Settings, host: &dyn Host) -> Result<()> {
@@ -200,7 +216,7 @@ fn start(dir: &Path, version: &str, settings: &Settings, host: &dyn Host) -> Res
         own_stack_running(dir),
     )?;
     write_project(dir, version, settings)?;
-    compose(dir, &["up", "-d", "--wait"])?;
+    compose(dir, &UP)?;
     println!(
         "\nBauherr {version} is running: {}\nFiles and secrets: {} (env file mode 600)",
         settings.public_url,
@@ -216,7 +232,7 @@ pub fn init(args: &InstallArgs) -> Result<()> {
         dir: dir.clone(),
         ..args.clone()
     })?;
-    start(&dir, VERSION, &settings, &System)?;
+    start(&dir, &version(), &settings, &System)?;
     if !args.yes {
         open_browser(&settings.public_url);
     }
@@ -243,7 +259,7 @@ pub fn up(args: &InstallArgs) -> Result<()> {
             ..args.clone()
         });
     }
-    compose(&dir, &["up", "-d", "--wait"])
+    compose(&dir, &UP)
 }
 
 /// Stops the stack.
@@ -271,16 +287,23 @@ pub fn status(args: &DirArgs) -> Result<()> {
 pub fn upgrade(args: &DirArgs) -> Result<()> {
     let dir = absolute(&args.dir)?;
     require_install(&dir, &args.dir)?;
-    let old = read_env(&dir)?;
+    start(
+        &dir,
+        &version(),
+        &stored_settings(&read_env(&dir)?),
+        &System,
+    )
+}
+
+fn stored_settings(old: &Env) -> Settings {
     let port = old.get("PORT").unwrap_or("3000").to_owned();
-    let settings = Settings {
+    Settings {
         public_url: old
             .get("PUBLIC_URL")
             .map_or_else(|| format!("http://localhost:{port}"), str::to_owned),
         gateway_port: old.get("GATEWAY_PORT").unwrap_or("4000").to_owned(),
         port,
-    };
-    start(&dir, VERSION, &settings, &System)
+    }
 }
 
 fn relative(from: &Path, to: &Path) -> PathBuf {
@@ -308,20 +331,23 @@ pub fn pack_lint(args: &PackArgs) -> Result<()> {
     let shown: Vec<Finding> = findings
         .into_iter()
         .map(|finding| {
-            let file = relative(&cwd, &finding.file);
-            Finding {
+            let file = relative(&cwd, &absolute(&finding.file)?);
+            Ok(Finding {
                 file: if file.as_os_str().is_empty() {
                     finding.file
                 } else {
                     file
                 },
                 ..finding
-            }
+            })
         })
-        .collect();
+        .collect::<Result<_>>()?;
     fail(format!(
         "pack lint: {} finding(s)\n{}",
         shown.len(),
         format_findings(&shown)
     ))
 }
+
+#[cfg(test)]
+mod tests;

@@ -23,8 +23,14 @@ const CATALOGS: [(&str, &str); 2] = [
 
 const ENV_FILE: &str = ".env";
 
-/// The version this binary installs.
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The version this binary installs: the release version the image sets in `BAUHERR_VERSION`, else the crate's.
+#[must_use]
+pub fn version() -> String {
+    std::env::var("BAUHERR_VERSION")
+        .ok()
+        .filter(|version| !version.is_empty() && version != "dev")
+        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned())
+}
 
 /// The installed `compose.yaml`: the image pinned to `version`.
 #[must_use]

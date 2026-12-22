@@ -124,7 +124,7 @@ fn stack_names_are_found_in_the_core_and_allowed_under_stacks() {
     let f = fixture(&[
         (
             "roles/x.md",
-            "Write TypeScript or Next.js, not JavaScripty things.\n",
+            "Write TypeScript or Next.js or Rust, not JavaScripty things.\n",
         ),
         ("stacks/laravel/rules/l.md", "Use PHP and Laravel.\n"),
     ]);
@@ -133,15 +133,8 @@ fn stack_names_are_found_in_the_core_and_allowed_under_stacks() {
         [
             "roles/x.md:1: It names TypeScript; stack names belong under stacks/, not in the core pack.",
             "roles/x.md:1: It names Next.js; stack names belong under stacks/, not in the core pack.",
+            "roles/x.md:1: It names Rust; stack names belong under stacks/, not in the core pack.",
         ]
-    );
-}
-
-#[test]
-fn rust_is_not_a_stack_name_in_the_core_pack() {
-    assert_eq!(
-        messages(&fixture(&[("roles/x.md", "Run cargo test for Rust.\n")])),
-        Vec::<String>::new()
     );
 }
 

@@ -14,7 +14,6 @@ pub struct Finding {
     pub msg: String,
 }
 
-/// Per file kind: path pattern, name, max lines, max bytes.
 const CAPS: [(&str, &str, usize, usize); 4] = [
     (r"^(stacks/[^/]+/)?roles/.+\.md$", "role profile", 40, 3000),
     (r"^(stacks/[^/]+/)?rules/.+\.md$", "rule", 60, 4000),
@@ -22,9 +21,8 @@ const CAPS: [(&str, &str, usize, usize); 4] = [
     (r"^(stacks/[^/]+/)?templates/.+\.md$", "template", 70, 4000),
 ];
 
-/// The one list of stack and language names the core layer must not name; `stacks/` may. `Rust` is not on it: it
-/// is the factory's own language, and the list names the stacks of the customer repository.
-pub const STACK_TERMS: [&str; 18] = [
+/// The one list of stack and language names the core layer must not name; `stacks/` may.
+pub const STACK_TERMS: [&str; 19] = [
     "TypeScript",
     "JavaScript",
     "React",
@@ -42,6 +40,7 @@ pub const STACK_TERMS: [&str; 18] = [
     "Java",
     "Kotlin",
     "Swift",
+    "Rust",
     "Golang",
 ];
 
