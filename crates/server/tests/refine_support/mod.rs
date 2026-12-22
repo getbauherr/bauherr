@@ -86,18 +86,8 @@ impl Bed {
         self.rig.to_brief(true).await
     }
 
-    pub async fn answer_input(&self, id: i64, option: &str) -> AnswerInput {
-        AnswerInput {
-            record_id: id,
-            decision_id: "d1".to_owned(),
-            option: Some(option.to_owned()),
-            own: None,
-            reference: None,
-        }
-    }
-
     pub async fn answer(&self, id: i64) -> RefineFrom {
-        let input = self.answer_input(id, "b").await;
+        let input = answer_input(id, "b");
         let now = self.state().clock.now();
         answer_decision(self.pool(), &self.owner(), &input, now)
             .await
@@ -146,5 +136,16 @@ impl Bed {
             })
             .collect();
         refinement_of(&core)
+    }
+}
+
+/// The owner picks `option` of the open question `d1`.
+pub fn answer_input(id: i64, option: &str) -> AnswerInput {
+    AnswerInput {
+        record_id: id,
+        decision_id: "d1".to_owned(),
+        option: Some(option.to_owned()),
+        own: None,
+        reference: None,
     }
 }

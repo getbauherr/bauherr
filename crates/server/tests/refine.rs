@@ -1,5 +1,5 @@
 #![cfg(feature = "fake-forge")]
-#![allow(clippy::unwrap_used, clippy::expect_used)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::assert_is_empty)]
 
 mod common;
 mod engine_support;
@@ -21,7 +21,7 @@ use bauherr_server::state::{Llm, LlmError};
 use bauherr_server::store::records::read_record;
 use common::REPO;
 use engine_support::{BUILDER, Wiring, brief};
-use refine_support::{Bed, ask, reply};
+use refine_support::{Bed, answer_input, ask, reply};
 use serde_json::json;
 use sqlx::PgPool;
 
@@ -173,7 +173,7 @@ async fn an_own_answer_that_is_a_question_goes_to_the_model_and_its_reply_is_sto
     let input = AnswerInput {
         own: Some(asked.to_owned()),
         option: None,
-        ..bed.answer_input(id, "b").await
+        ..answer_input(id, "b")
     };
     let now = bed.state().clock.now();
     let from = answer_decision(bed.pool(), &bed.owner(), &input, now)
@@ -315,7 +315,7 @@ async fn an_answer_to_a_question_that_is_not_open_is_refused(pool: PgPool) {
     let bed = Bed::new(pool).await;
     let id = bed.brief().await;
     bed.answer(id).await;
-    let input = bed.answer_input(id, "b").await;
+    let input = answer_input(id, "b");
     let now = bed.state().clock.now();
     let error = answer_decision(bed.pool(), &bed.owner(), &input, now)
         .await
@@ -341,7 +341,7 @@ async fn answers_are_refused_for_a_stranger_a_wrong_option_and_a_ticket_without_
         workspace_ids: vec![bed.workspace() + 1],
         ..bed.owner()
     };
-    let input = bed.answer_input(id, "b").await;
+    let input = answer_input(id, "b");
     let refused = |result: Result<_, RefineError>| result.err().unwrap().to_string();
     let by_stranger = answer_decision(bed.pool(), &stranger, &input, now).await;
     assert_eq!(
@@ -351,14 +351,14 @@ async fn answers_are_refused_for_a_stranger_a_wrong_option_and_a_ticket_without_
             stranger.id
         )
     );
-    let wrong = bed.answer_input(id, "z").await;
+    let wrong = answer_input(id, "z");
     let by_owner = answer_decision(bed.pool(), &bed.owner(), &wrong, now).await;
     assert_eq!(
         refused(by_owner),
         "z is not an option of d1: pick one of its options."
     );
     let fresh = bed.rig.fresh().await;
-    let input = bed.answer_input(fresh, "a").await;
+    let input = answer_input(fresh, "a");
     let waiting = answer_decision(bed.pool(), &bed.owner(), &input, now).await;
     assert_eq!(
         refused(waiting),
