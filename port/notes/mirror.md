@@ -45,7 +45,6 @@ High confidence dead; not ported.
 | `Neighbours`, `Engine` | Seams for slices that did not exist yet. Once relations, readiness, intake and the engine are in the tree, direct calls may do; keep a trait only where a test needs the fake |
 | `mirror_items.merge_check` (`"<head>@<base>"`) with `conflict_sha` | An encoding of "mergeability known for this head and base"; two nullable columns say it plainly |
 | `mirror_items` columns `assignees`, `author_trusted`, `author_is_bot`, `closes`, `url` | Written here, read by other slices only; check the readers before dropping |
-| `search::query_words` | `fancy-regex` only for `[\p{L}\p{N}]+`; `char::is_alphanumeric` differs on combining marks only |
 | `ItemHit.rank` | Read as `real` and widened through its shortest decimal text to match the JSON the TypeScript returned |
 | `hooks::store::Webhook.kind` | A `String`; `ForgeKind` once the Connection row has a typed kind |
 | `map::lookback_from` | One subtraction |
@@ -53,11 +52,12 @@ High confidence dead; not ported.
 ## Deviations
 
 - The poll cursor is an instant in Rust. It is stored as `api::iso` text like before; a stored cursor that does not parse reads as none (the TypeScript passed the string on).
-- `Neighbours` (relations sync, risk suggestions, after-sync hook) and `Engine` (config, advance, status effect) are traits; errors cross them as `BoxError` inside `MirrorError::Outside`. `MirrorError::forge()` finds a `ForgeError` behind either, so a forge error raised by a neighbour still holds the Connection like `holdForError(error)` did.
+- `Neighbours` (relations sync, risk suggestions, after-sync hook) and `Engine` (config, advance, status effect) are traits; errors cross them as `BoxError` inside `MirrorError::Outside`. `MirrorError::forge()` finds a `ForgeError` behind either, also when `after_stored` passes on the `MirrorError` of `react_to_items`, so a forge error raised by a neighbour still holds the Connection like `holdForError(error)` did.
 - `reconcile` marks an item gone on a forge error only; a database error fails the source (the TypeScript `catch` swallowed both).
 - `save_budget` runs only when the forge client of the Connection could be built: the budget is read from that client, not from a process-wide map.
 - A Connection without a forge client stores the text of the `ApiError` as the source error. "no reader for `<repo>`" was a sentence of the test harness.
-- One pooled database connection is held per source while it is polled, and released before `after_stored`.
+- The sync and `refresh_item` take the pool and a connection per database step, as the TypeScript did per statement; none is held during a forge call (`tests/mirror_pool.rs`, on a pool of one connection). `Neighbours::sync_relations` and `save_risk_suggestions` get a connection for their own call only and must not read the forge on it. `facts::refresh_facts` and the functions of `pulls` take `&PgPool`.
+- `query_words` splits at `!char::is_alphanumeric` (std) instead of matching `[\p{L}\p{N}]+`: a spacing vowel sign (Devanagari and the like) or an enclosed letter stays inside a word where the TypeScript split there. Combining accents split in both.
 - `ItemContext.touched` is a `Vec` in first-touch order, not a `Set`.
 - `error_text` and `cut_agents_file` cut at UTF-16 units but never between the halves of a surrogate pair.
 - `react_to_*` take `now` and the `Engine`; `Engine::write_status` stands for `runEffects(deps, id, [{ kind: 'status' }])`.
@@ -73,14 +73,14 @@ High confidence dead; not ported.
 - A failing source is a `ForgeError::Rejected` (422): the plain `Error('forge says 502')` of the TypeScript has no twin, and a `Transient` holds the Connection of both sources.
 - The mappers `item_from_issue`, `item_from_pull`, `comment_row`, `check_row` have no test of their own (they copy fields); the database tests read the stored rows.
 - Fixed signature vectors: `openssl dgst -sha256 -hmac`, and the example of the GitHub documentation.
-- Not ported, they need the engine or another slice: the stage changes of `mirror-conflicts.test.ts` (Ticket back in Build, builder queued, verify rounds), `checks-live.test.ts` (changes route, ticket view, schedule), the view half of `instruction-files.test.ts`, the 413 of `hooks-route.test.ts`.
+- Not ported, they need the engine or another slice: the stage changes of `mirror-conflicts.test.ts` (Ticket back in Build, builder queued, verify rounds), the observing Product of `mirror-react.test.ts` (no forge write), `checks-live.test.ts` (changes route, ticket view, schedule), the view half of `instruction-files.test.ts`, the 413 of `hooks-route.test.ts`.
 
 ## Needs from other slices
 
 - Relations: `Neighbours::sync_relations` = `core/relations/sync.ts#syncRelations` for one synced issue, on the given connection.
 - Readiness: `Neighbours::save_risk_suggestions(source, paths)` = `suggestRiskAreas` + `saveSuggestions` (`instance_state` key `risk-suggestions:<source>`); `paths` is `None` when the file list could not be read.
 - Intake and engine: `Neighbours::after_stored(source, items)` = `afterSync`: `enterIssues`, then `mirror::react_to_items(pool, engine, now, items)`.
-- Engine: `mirror::Engine` with `config_for` (`configFor`), `advance`, `write_status` (the effect `status`). Then port the stage assertions of `mirror-conflicts.test.ts` and `mirror-react.test.ts` (`run.started` after `checks.finished`, `waiting_on = nobody` after a close on the forge).
+- Engine: `mirror::Engine` with `config_for` (`configFor`), `advance`, `write_status` (the effect `status`). Then port the stage assertions of `mirror-conflicts.test.ts` and `mirror-react.test.ts` (`run.started` after `checks.finished`, `waiting_on = nobody` after a close on the forge, and "writes nothing to the forge for an observing Product": one `reporter.replied`, no `forge.write.started`, still one comment on the forge).
 - API: `POST /api/hooks/{connection}` among the open routes: body over `hooks::MAX_BODY_BYTES` answers 413, an id that is not a positive integer 401, else the status of `hooks::receive(pool, keys, id, headers, body, now)`, empty body.
 - Worker: schedule `sync-mirror` (every minute, one at a time) calls `sync_sources`; job kind `hooks::MIRROR_ITEM` calls `hooks::run_item_job(sync, payload)` (no retry); the intake sweep calls `react_to_open_records`.
 - Gate facts, run context, ticket view, MCP search, forge writer and readiness refresh import `react::checks_state`, `facts::{AGENTS_FILE_MAX, AgentsFile, BranchProtection, refresh_facts}`, `search::{search_items, similar_items}`, `map::*`, `store::{upsert_item, upsert_comments}`, `sources::{SourceRow, live_sources, live_source}`.
