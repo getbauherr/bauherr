@@ -4,11 +4,12 @@
 use bauherr_core::events::Stage;
 use bauherr_core::lifecycle::Role;
 use bauherr_core::record::guard::RecordError;
+use bauherr_core::runs::steps::{CriteriaChecks, StepInput, StoredStep, step_of};
 use chrono::{DateTime, TimeDelta, Utc};
-use serde_json::{Map, Value};
 use sqlx::postgres::PgRow;
 use sqlx::{FromRow, PgConnection, PgExecutor, Row};
 
+use crate::api::iso;
 use crate::auth::{random_token, sha256_hex};
 use crate::config::Secret;
 use crate::store::runs::{Run, RunError, RunStatus, read_run, run_columns};
@@ -59,13 +60,13 @@ pub struct Claimed {
     pub token: Secret,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Heartbeat<'a> {
     pub now: DateTime<Utc>,
-    /// A step to note, as it is stored: with its `at`.
-    pub step: Option<&'a Value>,
-    /// Criterion id to `met` or `open`; laid over the checks already stored.
-    pub criteria: Option<&'a Map<String, Value>>,
+    /// A step to note; it is stored with `now` as its time.
+    pub step: Option<&'a StepInput>,
+    /// Laid over the checks already stored.
+    pub criteria: Option<&'a CriteriaChecks>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -257,7 +258,11 @@ pub async fn heartbeat(
     token: &str,
     beat: Heartbeat<'_>,
 ) -> Result<Run> {
-    let added: Vec<&Value> = beat.step.into_iter().collect();
+    let added: Vec<StoredStep> = beat
+        .step
+        .map(|step| step_of(step.clone(), &iso(beat.now)))
+        .into_iter()
+        .collect();
     let run = sqlx::query_as(concat!(
         "UPDATE stage_runs SET lease_expires_at = $3, updated_at = now(),
            criteria_checks = coalesce(criteria_checks, '{}'::jsonb) || $4,
