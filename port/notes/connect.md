@@ -3,7 +3,7 @@
 Joins the engine, the Mirror, the forge writer and the worker into one running system.
 
 Code: `crates/server/src/state.rs`, `mirror/{live,own_writes}.rs`, `engine/{for_mirror,outside}.rs`, `api/{hooks,shell,mod}.rs`, `jobs/handlers.rs`.
-Tests: `crates/server/tests/{connect,connect_seams,mirror_engine}.rs`.
+Tests: `crates/server/tests/{connect,connect_seams,connect_pool,mirror_engine}.rs`.
 
 ## What exists
 
@@ -12,7 +12,7 @@ Tests: `crates/server/tests/{connect,connect_seams,mirror_engine}.rs`.
 - `AppState::with(config, keys, pool, Seams { clock, forges, llm, merge })` builds the state from its outside parts; `merge: None` takes the forge writer. `Engine::over(pool, clock, forges, merge, mirror, outside)` builds the engine from parts, `Engine::new(&AppState, ..)` stays for the tests that bring their own.
 - `mirror::OwnWrites`: `forge_io::writer::MirrorStore` on `mirror::store`: what Bauherr wrote is stored as a sync stores it.
 - `mirror::LiveNeighbours`: relations through `relations::sync::sync_relations`, after a store `react_to_items` with the engine. Two fields are `None` until their slice lands: `enter_issues` (intake) and `save_risk_suggestions` (readiness).
-- `impl mirror::Engine for engine::Engine` (`config_for`, `advance`, `write_status`).
+- `impl mirror::Engine for engine::Engine` (`config_for`, `advance`, `write_status`, `slot`). A reaction waits for one of the engine's slots before it takes the record lock, as every engine call does: while it waits for a Ticket that advances it holds no pool connection. Without that, a pool of 2 left the advance without a connection for its next statement until `DATABASE_POOL_TIMEOUT_MS` (`connect_pool.rs`).
 - `engine::Wired`: the live `Outside`. `checks_state` is the Mirror's rule, `mockup_screens` and `send_back_history` read the views. `start_refusal` and `parked_near` keep the defaults until intake pacing lands.
 - Handlers `expire-runs`, `sync-mirror` and the job `mirror-item` in `Handlers::standard()`. Still open: `intake-sweep`, `check-readiness`, `advance-releases`.
 - `POST /api/hooks/{connection}`: open route, 413 over 5 MiB, 401 for an id that is no whole number from 1, else the status of `mirror::hooks::receive`.
@@ -59,6 +59,7 @@ Seen while testing, not checked against every TypeScript path: when a blocker wi
 | `engine/calls.rs` (spine) | `Engine::over`; field `core` is `pub(super)` |
 | `engine/mod.rs` (spine) | `mod for_mirror; mod outside; pub use outside::Wired` |
 | `mirror/mod.rs` (mirror) | `pub mod live; pub mod own_writes;` and their re-exports |
+| `mirror/react_run.rs` (mirror) | `Engine::slot`; `react_locked` holds it around the record lock |
 | `tests/mirror_support/mod.rs` (mirror) | the harness shares the fake forge of its `TestApp`; `Mirror::sync_live` |
 | `tests/{wiring,worker_jobs,jobs,shell}.rs` (wiring) | the placeholders are gone, the open handlers are three, `first_started_at` |
 
@@ -69,3 +70,4 @@ Seen while testing, not checked against every TypeScript path: when a blocker wi
 - Readiness: set `save_risk_suggestions: Some(..)` in `LiveNeighbours::new` of `mirror/live.rs`.
 - Intake, readiness, releases: register `intake-sweep`, `check-readiness`, `advance-releases` in `Handlers::standard()` of `jobs/handlers.rs`.
 - Web: `web/src/api/types/pages.ts` can take `Me` from `../generated/Me`.
+- Attachments: `attachments/store.rs` takes `db::with_record_lock` on a pool connection outside the engine's slots. Read, not reproduced: on a pool of 2 an upload for a Ticket that advances waits for the lock with the second connection, and the advance fails after the pool timeout. Take a slot first (an `Engine` method like `mirror::Engine::slot`), or read the pending upload under a row lock instead.

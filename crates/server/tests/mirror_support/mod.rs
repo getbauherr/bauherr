@@ -77,6 +77,10 @@ impl Engine for RecordingEngine {
         self.statuses.lock().unwrap().push(record_id);
         Ok(())
     }
+
+    async fn slot(&self) -> Option<tokio::sync::SemaphorePermit<'_>> {
+        None
+    }
 }
 
 /// The other slices behind the Mirror: remembers the calls, and reacts after a sync as the wiring will.

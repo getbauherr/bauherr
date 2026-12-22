@@ -6,6 +6,7 @@ use bauherr_core::lifecycle::{Config, fold_options};
 use bauherr_core::state::State;
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
+use tokio::sync::SemaphorePermit;
 
 use super::react::react;
 use super::react_store::{load_react_input, open_records, records_of_items};
@@ -24,6 +25,9 @@ pub trait Engine: Send + Sync {
     async fn advance(&self, record_id: i64) -> Result<(), BoxError>;
     /// Rewrites the status comment of the Ticket: the effect `status`.
     async fn write_status(&self, record_id: i64) -> Result<(), BoxError>;
+    /// A place among the calls that may hold a record lock, kept until it is dropped. A reaction waits for
+    /// it before it takes a pool connection, so it never keeps one from the advance it waits for.
+    async fn slot(&self) -> Option<SemaphorePermit<'_>>;
 }
 
 fn actor_of(event: &AppEvent) -> Actor {
@@ -72,10 +76,12 @@ fn stales_verify(event: &AppEvent) -> bool {
 
 async fn react_locked(
     pool: &PgPool,
+    engine: &dyn Engine,
     record_id: i64,
     config: &Config,
     now: DateTime<Utc>,
 ) -> Result<Vec<AppEvent>, MirrorError> {
+    let _slot = engine.slot().await;
     with_record_lock(pool, record_id, async |conn: &mut PgConnection| {
         let stored = read_record(&mut *conn, record_id).await?;
         let events = read_events(&mut *conn, record_id).await?;
@@ -115,7 +121,7 @@ pub async fn react_to_records(
             .config_for(record_id)
             .await
             .map_err(MirrorError::Outside)?;
-        let appended = react_locked(pool, record_id, &config, now).await?;
+        let appended = react_locked(pool, engine, record_id, &config, now).await?;
         if !appended.is_empty() {
             engine
                 .advance(record_id)
