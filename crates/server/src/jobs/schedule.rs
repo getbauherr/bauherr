@@ -72,15 +72,15 @@ pub async fn last_starts(
     Ok(rows.into_iter().collect())
 }
 
-/// Marks the start of a run of schedule `name`. The first start ever also counts as the schedule's last sign
-/// of life, so a schedule that never completes turns stale.
+/// Marks the start of a run of schedule `name`. The first start ever is kept: until a run completes it is
+/// the schedule's last sign of life, so a schedule that never completes turns stale.
 pub async fn start_schedule(
     db: impl PgExecutor<'_>,
     name: &str,
     now: DateTime<Utc>,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO schedules (name, last_started_at, last_finished_at) VALUES ($1, $2, $2)
+        "INSERT INTO schedules (name, last_started_at, first_started_at) VALUES ($1, $2, $2)
          ON CONFLICT (name) DO UPDATE SET last_started_at = excluded.last_started_at",
     )
     .bind(name)
@@ -117,7 +117,7 @@ pub async fn stale_schedules(
     now: DateTime<Utc>,
 ) -> Result<Vec<&'static str>, sqlx::Error> {
     let seen: Vec<(String, Option<DateTime<Utc>>)> =
-        sqlx::query_as("SELECT name, coalesce(last_finished_at, last_started_at) FROM schedules")
+        sqlx::query_as("SELECT name, coalesce(last_finished_at, first_started_at) FROM schedules")
             .fetch_all(db)
             .await?;
     Ok(SCHEDULES

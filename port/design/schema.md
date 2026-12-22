@@ -267,7 +267,7 @@ Owner = the spec area whose code writes the table; "reads" lists other areas.
 | instance_state | key-value state: `gateway`, `prices`, `price-models`, `cost-outside:<workspace>`, `risk-suggestions:<source>`, `readiness-tickets:<product>`, `readiness-check:<source>` | PK `key` | lib-auth-api, kernel cost-store, readiness |
 | human_touches | audit of `workspace:delete`, `workspace:restore`, `workspace:purge` | `workspace_id` nullable, `SET NULL` so the rows outlive the Workspace | lib-auth-api (settings audit page) |
 | jobs | background tasks queued on demand (today only `mirror-item` from webhooks) | `jobs_one_queued_per_key_idx`: unique `(supersede_key) WHERE status = 'queued'` (latest wins: `ON CONFLICT (supersede_key) WHERE status = 'queued' DO UPDATE`); `status` queued, running, failed; `locked_until` set exactly while running. A finished job is deleted | run-jobs-runner; kernel hooks enqueue |
-| schedules | last run per cron task; the cron table is in code | PK `name` | run-jobs-runner; lib-auth-api health reads staleness |
+| schedules | first start, last start, last completion and last error per cron task; the cron table is in code. `last_finished_at` stays NULL until a run completes without error; staleness reads `coalesce(last_finished_at, first_started_at)` | PK `name` | run-jobs-runner; lib-auth-api health reads staleness |
 
 Indexes `(workspace_id, updated_at)` exist on records, events, stage_runs, mirror_items, mirror_checks, connections,
 agent_sessions: `/api/changes` reads `max(updated_at)` per Workspace every 5 s.

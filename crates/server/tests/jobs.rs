@@ -265,8 +265,17 @@ async fn a_schedule_that_only_fails_or_never_finishes_becomes_stale(pool: PgPool
         .await
         .unwrap();
 
+    let never_finished: (bool, bool) = sqlx::query_as(
+        "SELECT last_finished_at IS NULL, first_started_at = last_started_at FROM schedules
+         WHERE name = 'expire-runs'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(never_finished, (true, true));
     let seen: (Option<String>, bool) = sqlx::query_as(
-        "SELECT last_error, last_finished_at < last_started_at FROM schedules WHERE name = 'sync-mirror'",
+        "SELECT last_error, last_finished_at = first_started_at AND first_started_at < last_started_at
+         FROM schedules WHERE name = 'sync-mirror'",
     )
     .fetch_one(&pool)
     .await
