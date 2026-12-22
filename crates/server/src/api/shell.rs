@@ -24,12 +24,26 @@ const WORKSPACE_COOKIE_MAX_AGE_S: i64 = 31_536_000;
 
 /// Queued work of a role no agent session is connected for.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[serde(tag = "kind", rename = "no-agent-connected", rename_all = "camelCase")]
-#[ts(export, rename = "NoAgentHold")]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct NoAgentHold {
+    #[ts(type = "\"no-agent-connected\"")]
+    kind: &'static str,
     pub role: String,
     pub queued: i64,
     pub by_stage: Vec<StageQueued>,
+}
+
+impl NoAgentHold {
+    #[must_use]
+    pub fn new(role: String, queued: i64, by_stage: Vec<StageQueued>) -> Self {
+        Self {
+            kind: "no-agent-connected",
+            role,
+            queued,
+            by_stage,
+        }
+    }
 }
 
 /// What the sidebar counts in a Workspace.
@@ -63,11 +77,7 @@ impl SidebarSource for ViewsSidebar {
                     role,
                     queued,
                     by_stage,
-                } => Some(NoAgentHold {
-                    role,
-                    queued,
-                    by_stage,
-                }),
+                } => Some(NoAgentHold::new(role, queued, by_stage)),
                 _ => None,
             })
             .collect();
@@ -274,14 +284,11 @@ mod tests {
 
     #[test]
     fn a_hold_is_written_as_the_sidebar_reads_it() {
-        let hold = NoAgentHold {
-            role: "builder".to_owned(),
+        let by_stage = vec![StageQueued {
+            stage: bauherr_core::events::Stage::Build,
             queued: 3,
-            by_stage: vec![StageQueued {
-                stage: bauherr_core::events::Stage::Build,
-                queued: 3,
-            }],
-        };
+        }];
+        let hold = NoAgentHold::new("builder".to_owned(), 3, by_stage);
         assert_eq!(
             serde_json::to_string(&hold).unwrap(),
             r#"{"kind":"no-agent-connected","role":"builder","queued":3,"byStage":[{"stage":"build","queued":3}]}"#

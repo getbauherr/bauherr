@@ -167,14 +167,14 @@ impl SidebarSource for Counted {
         self.asked.lock().unwrap().push(workspace_id);
         Ok(Sidebar {
             waiting_on_you: 4,
-            holds: vec![NoAgentHold {
-                role: "builder".to_owned(),
-                queued: 2,
-                by_stage: vec![StageQueued {
+            holds: vec![NoAgentHold::new(
+                "builder".to_owned(),
+                2,
+                vec![StageQueued {
                     stage: Stage::Build,
                     queued: 2,
                 }],
-            }],
+            )],
         })
     }
 }
