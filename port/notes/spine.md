@@ -43,3 +43,46 @@ Slice, step 1 of 2: `crates/server/src/forge_io/writer/` (`core/forge/{writer,wr
 ## How it is tested
 
 Fake forge (`fail`, `calls`), fixed clock, `TestMirror` in `tests/writer_support`. `writer*.rs` 33 tests, `relations*.rs` 14 tests; every query of the slice runs in at least one `#[sqlx::test]`.
+
+# spine notes, step 2 of 2: the engine
+
+`crates/server/src/engine/` (`core/{engine,decide,submit,effects,deferred,ask,stop,archive,gate-facts}.ts`, the stores of `core/auto-accept.ts` and `core/answers.ts`, `jobs/engine-deps.ts`, `lean.ts`).
+
+## Defects
+
+- `core/deferred.ts`: sending the drafts of a Product that still observes defers every draft again, so each is posted twice once the Product is switched on. Ported (`engine_effects.rs` keeps the observing call in its own test). Suggested fix: skip a Product that observes.
+- `core/decide.ts` `discarded`: `discard` on a `question:parked` card closes the ticket without the forge close (`question:parked` is not in `DISCARDING`). Ported.
+- `core/decide.ts` `passIfSettled`: folds without the Product's fold options and logs `verify.passed` with the run id `dropped-criteria`, which is no run. Ported.
+- `core/decide.ts`: the follow-ups of a decision (advance, kept relations, effects, resume parked) are separate steps after the commit; a crash between them leaves the decision without its follow-up, and kept relations are written after the advance that reads the blockers. Ported.
+- `core/archive.ts` `restore`: the issue is reopened before `ticket.restored` is logged; a failed append leaves it open on the forge and closed here. Ported.
+- `core/engine.ts`: an unfixable merge refusal is logged as `run.failed` with the run id `merge`. Ported.
+- `core/submit.ts` `expireRuns`: a crash between the commit and the advance leaves a ticket with `run.expired` and no next step until something else advances it. Ported; see Deviations for why the advance is outside.
+
+## Dropped
+
+- `jobs/engine-deps.ts` as a builder: `Engine::new(&AppState, writer, outside)` is the whole wiring; the injectable `config` and `modules` of `AdvanceDeps` had one value each.
+- `storeAnswers` as a function: one caller; the mapping is the core's `with_answers`, the patch is in `decide.rs`.
+- `closedByAdoptedPull` as a function: one caller, a Mirror lookup inlined into `archive.rs`.
+
+## Reduce later
+
+- `already_deferred` (`effects.rs`) repeats in Rust the rule the SQL of `deferred.rs` has (`NOT EXISTS` on a later sent event).
+- `write_status` reads the events again although its callers have them.
+- `Engine::send_held`: `send_deferred` per Product with a lifted hold; one schedule calls it.
+- `pack::{retro_skill, request_skill}`: one caller each outside the slice.
+
+## Deviations from the TypeScript
+
+- Lock. `advance` takes `db::with_record_lock` as a mutex only: its statements go through the pool one at a time, never on the lock's connection. Reason: the writer writes `records` and events on its own pool connection, a transaction that held those rows across the forge call would wait on itself, and a recorded forge effect has to be durable at once. An advance holds one connection for the lock and uses at most one more for a statement; no forge or model call holds a second. `decide`, `submit`, `ask_owner`, `park_on_need`, `stop_run`, `restart_run`, `archive`, `discard`, `restore`, `fail_run` write on the lock's transaction, commit, then advance.
+- The cascade (tickets blocked by this one, stacked on it, waiting epics) runs after the lock is released, as a stack, not as recursion under the lock.
+- `expire_runs` expires and appends `run.expired` in one transaction, then advances each record. The advance cannot be inside: it takes the record lock and talks to the forge.
+- `Outside` (`engine/mod.rs`) is the boundary to slices that are not ported: `start_refusal` and `parked_near` (intake pacing), `checks_state` (mirror react), `mockup_screens` and `send_back_history` (views). Every method has a default that changes nothing; `Unwired` is that default.
+- The lifecycle config is read from the Product row per advance (`lifecycle_config`), the stage modules are the core's.
+- The database half of the Brief check (unknown and refused relations, missing mockup) is `engine/check.rs`; the rule half is the core's `brief_problems`.
+- `release_run` releases the run and appends its event in one transaction.
+- `Decision.drop_relations` and `.criteria` are lists, empty where TypeScript had `undefined`.
+- `merge_failure` holds the ticket (`Merge will be retried: …`) for forge errors only; `NotReady` is a refusal the builder can fix or the owner is asked about.
+
+## How it is tested
+
+Real stage modules, fake forge, fixed clock, `tests/engine_support` (`Rig`). `engine*.rs`, 65 tests in 9 files: `engine` 8, `engine_accept` 4, `engine_config` 3, `engine_decide` 9, `engine_effects` 13, `engine_merge` 5, `engine_owner` 8, `engine_steps` 2, `engine_submit` 13. Every query of the engine runs in at least one `#[sqlx::test]`. No scripted model: the engine calls none.
