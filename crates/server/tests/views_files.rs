@@ -227,6 +227,7 @@ async fn an_attachment_is_served_to_a_bauherr_and_an_assigned_owner_and_hidden_f
     assert_eq!(reply.headers["x-content-type-options"], "nosniff");
     assert_eq!(reply.headers["content-disposition"], "inline");
     assert_eq!(reply.headers["cache-control"], "private, max-age=3600");
+    assert!(!reply.headers.contains_key("content-security-policy"));
 
     assert_eq!(
         s.app.get(&path).await.status,
@@ -374,4 +375,92 @@ async fn a_signed_request_picture_must_belong_to_its_record(pool: PgPool) {
         picture_token(keys, record, image + 1)
     );
     assert_eq!(s.app.get(&forged).await.status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test]
+async fn the_read_routes_follow_the_role_matrix(pool: PgPool) {
+    let s = setup(pool).await;
+    let t = s.world.tickets;
+    let app = &s.app;
+    let member = app.session(s.world.bauherr).await;
+    let (outsider, _) = app.signed_in("beta-only@example.com", "bauherr").await;
+    sqlx::query(
+        "INSERT INTO memberships (account_id, workspace_id, scope) VALUES ($1, $2, 'workspace')",
+    )
+    .bind(outsider)
+    .bind(s.world.beta.workspace)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+    let outsider = app.session(outsider).await;
+    let (locked, _) = app.signed_in("locked@example.com", "bauherr").await;
+    sqlx::query(
+        "INSERT INTO memberships (account_id, workspace_id, scope) VALUES ($1, $2, 'workspace')",
+    )
+    .bind(locked)
+    .bind(s.world.alpha.workspace)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+    let locked_cookie = app.session(locked).await;
+    sqlx::query("UPDATE accounts SET lock_until = $2 WHERE id = $1")
+        .bind(locked)
+        .bind(app.state.clock.now() + chrono::TimeDelta::minutes(10))
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    let alpha = |cookie: &str| format!("{cookie}; bauherr-ws=alpha");
+    let routes = [
+        (
+            format!("/api/tickets/{}", t.building),
+            true,
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            format!(
+                "/api/tickets/{}/relations/candidates?query=export",
+                t.building
+            ),
+            true,
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            format!("/api/runs/{}", s.world.brief_run),
+            true,
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            format!("/api/conversations/{}", s.conversation),
+            true,
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            format!("/api/conversations/{}/files/{}", s.conversation, s.file),
+            true,
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            format!("/api/attachments/{}", s.world.mockup),
+            true,
+            StatusCode::NOT_FOUND,
+        ),
+    ];
+    for (path, bauherr_member_may, visitor) in routes {
+        assert_eq!(app.get(&path).await.status, visitor, "visitor {path}");
+        assert!(
+            app.get_as(&alpha(&member), &path).await.status.is_success() == bauherr_member_may,
+            "non-admin Bauherr of the Workspace {path}"
+        );
+        assert_eq!(
+            app.get_as(&alpha(&outsider), &path).await.status,
+            StatusCode::NOT_FOUND,
+            "Bauherr of another Workspace {path}"
+        );
+        let locked_status = app.get_as(&alpha(&locked_cookie), &path).await.status;
+        assert!(
+            locked_status == visitor || locked_status == StatusCode::NOT_FOUND,
+            "locked {path}: {locked_status}"
+        );
+        assert_ne!(locked_status, StatusCode::OK, "locked {path}");
+    }
 }

@@ -45,13 +45,13 @@ Private copies in `views/borrowed.rs`, listed with the TypeScript they come from
 
 | Function | TypeScript |
 |---|---|
-| `similar_items`, `ItemHit`, `ItemKind`, `ItemState` | `intake/similar.ts` |
-| `load_intake_facts` | `intake/facts.ts` |
-| `load_not_started`, `NotStarted`, `NotStartedCause` | `readiness/not-started.ts` (also needed by views-board `holds.ts`) |
-| `product_of_record` | `store/records.ts` |
-| `find_steer_conversation` | `conversations/steering.ts` |
-| `find_request_conversation`, `comment_file_rows` | `requests/comments.ts` (also needed by views-pages `request-story.ts`) |
-| `Part`, `parts_of` | `relations/epics.ts` |
+| `similar_items`, `ItemHit`, `ItemKind`, `ItemState` | `core/mirror/search.ts`, `core/mirror/match.ts` |
+| `load_intake_facts` | `core/intake/facts-store.ts` |
+| `load_not_started`, `NotStarted`, `NotStartedCause` | `core/readiness/not-started.ts` (also needed by views-board `holds.ts`) |
+| `product_of_record` | `core/readiness/tickets.ts` |
+| `find_steer_conversation` | `core/steer/store.ts` |
+| `find_request_conversation`, `comment_file_rows` | `core/requests/comments.ts` (also needed by views-pages `request-story.ts`) |
+| `Part`, `parts_of` | `core/relations/parts.ts` |
 
 ## Deviations
 

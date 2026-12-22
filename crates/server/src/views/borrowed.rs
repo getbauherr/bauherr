@@ -32,7 +32,7 @@ macro_rules! stored_words {
         }
 
         impl $name {
-            pub const fn as_str(self) -> &'static str {
+            pub(crate) const fn as_str(self) -> &'static str {
                 match self {
                     $(Self::$variant => $word),+
                 }
@@ -59,16 +59,16 @@ stored_words!(ItemState { Open = "open", Closed = "closed", Merged = "merged" })
 #[derive(Debug, Clone, PartialEq, Serialize, FromRow, TS)]
 #[ts(export)]
 pub struct ItemHit {
-    pub id: i64,
-    pub repo: String,
-    pub number: i32,
+    pub(crate) id: i64,
+    pub(crate) repo: String,
+    pub(crate) number: i32,
     #[sqlx(try_from = "String")]
-    pub kind: ItemKind,
-    pub title: String,
+    pub(crate) kind: ItemKind,
+    pub(crate) title: String,
     #[sqlx(try_from = "String")]
-    pub state: ItemState,
-    pub url: String,
-    pub rank: f32,
+    pub(crate) state: ItemState,
+    pub(crate) url: String,
+    pub(crate) rank: f32,
 }
 
 #[derive(FromRow)]
@@ -118,7 +118,7 @@ macro_rules! shared_words {
 }
 
 /// Items of the same Product that share enough words with the title of the item, best match first.
-pub async fn similar_items(
+pub(crate) async fn similar_items(
     db: &mut PgConnection,
     item_id: i64,
     limit: i64,
@@ -185,7 +185,7 @@ struct CommentRow {
 }
 
 /// What intake knows about the ticket: missing fields, similar issues, the rounds of questions.
-pub async fn load_intake_facts(
+pub(crate) async fn load_intake_facts(
     db: &mut PgConnection,
     stored: &StoredRecord,
 ) -> sqlx::Result<IntakeFacts> {
@@ -256,13 +256,13 @@ pub enum NotStartedCause {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct NotStarted {
-    pub record_id: i64,
-    pub number: i64,
-    pub product: i64,
-    pub since: String,
-    pub waited_minutes: i64,
-    pub cause: NotStartedCause,
-    pub text: String,
+    pub(crate) record_id: i64,
+    pub(crate) number: i64,
+    pub(crate) product: i64,
+    pub(crate) since: String,
+    pub(crate) waited_minutes: i64,
+    pub(crate) cause: NotStartedCause,
+    pub(crate) text: String,
 }
 
 #[derive(FromRow)]
@@ -314,7 +314,7 @@ async fn recent_pulls(db: &mut PgConnection, product: i64) -> sqlx::Result<Vec<V
 }
 
 /// The tickets in verify whose pull request got no checks for an hour, oldest first.
-pub async fn load_not_started(
+pub(crate) async fn load_not_started(
     db: &mut PgConnection,
     workspace: i64,
     now: DateTime<Utc>,
@@ -373,7 +373,7 @@ pub async fn load_not_started(
 }
 
 /// The Product of a record.
-pub async fn product_of_record(
+pub(crate) async fn product_of_record(
     db: impl PgExecutor<'_>,
     record_id: i64,
 ) -> sqlx::Result<Option<i64>> {
@@ -384,7 +384,7 @@ pub async fn product_of_record(
 }
 
 /// The conversation the owner steers the ticket in.
-pub async fn find_steer_conversation(
+pub(crate) async fn find_steer_conversation(
     db: impl PgExecutor<'_>,
     workspace: i64,
     record_id: i64,
@@ -401,7 +401,7 @@ pub async fn find_steer_conversation(
 }
 
 /// The conversation of the comments on the request.
-pub async fn find_request_conversation(
+pub(crate) async fn find_request_conversation(
     db: impl PgExecutor<'_>,
     workspace: i64,
     record_id: i64,
@@ -427,7 +427,7 @@ struct FileRow {
 }
 
 /// The sent files of the comments of a record, with the message each belongs to.
-pub async fn comment_file_rows(
+pub(crate) async fn comment_file_rows(
     db: impl PgExecutor<'_>,
     record_id: i64,
 ) -> sqlx::Result<Vec<CommentFileRow>> {
@@ -456,13 +456,13 @@ pub async fn comment_file_rows(
 /// A part of an epic: a child issue with its record, finished when its ticket is done or closed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Part {
-    pub item_id: i64,
-    pub number: i64,
-    pub title: String,
-    pub open: bool,
-    pub stage: Option<String>,
-    pub record_id: Option<i64>,
-    pub finished: bool,
+    pub(crate) item_id: i64,
+    pub(crate) number: i64,
+    pub(crate) title: String,
+    pub(crate) open: bool,
+    pub(crate) stage: Option<String>,
+    pub(crate) record_id: Option<i64>,
+    pub(crate) finished: bool,
 }
 
 #[derive(FromRow)]
@@ -476,7 +476,7 @@ struct PartRow {
 }
 
 /// The parts of the epic the record is, by number.
-pub async fn parts_of(db: &mut PgConnection, record_id: i64) -> Result<Vec<Part>> {
+pub(crate) async fn parts_of(db: &mut PgConnection, record_id: i64) -> Result<Vec<Part>> {
     let rows: Vec<PartRow> = sqlx::query_as(
         "SELECT c.id, c.number, c.title, (c.state = 'open') AS open, rec.id AS record, rec.stage \
          FROM records mine \

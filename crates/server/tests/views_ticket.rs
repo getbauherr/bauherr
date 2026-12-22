@@ -276,7 +276,10 @@ async fn the_built_outline_reads_as_a_diff_without_a_shape_and_as_drift_with_one
         .unwrap();
     let shape = &p.ticket(id).await["builtShape"];
     assert!(shape.is_array(), "{shape}");
-    assert!(!shape.as_array().unwrap().is_empty());
+    assert_eq!(
+        shape,
+        &json!([{ "mark": " ", "text": "Screen A" }, { "mark": "-", "text": " button" }])
+    );
     assert!(
         shape[0].get("text").is_some() || shape[0].get("kind").is_some(),
         "{shape}"
@@ -288,7 +291,13 @@ async fn the_built_outline_reads_as_a_diff_without_a_shape_and_as_drift_with_one
         .await
         .unwrap();
     let drift = &p.ticket(id).await["builtShape"];
-    assert!(drift.is_array(), "{drift}");
+    assert_eq!(
+        drift,
+        &json!([
+            { "mark": " ", "text": "Screen A", "inPlan": true },
+            { "mark": "-", "text": " button", "inPlan": false }
+        ])
+    );
 }
 
 #[sqlx::test]
@@ -351,5 +360,119 @@ async fn candidates_search_the_issues_of_the_product_and_refuse_a_long_query(poo
     assert_eq!(
         p.app.get_as(&owner, &path("")).await.status,
         StatusCode::NOT_FOUND
+    );
+}
+
+#[sqlx::test]
+async fn the_criteria_checks_of_a_run_read_as_a_map_whether_empty_or_filled(pool: PgPool) {
+    let p = page(pool).await;
+    let t = p.world.tickets;
+    for (stored, expected) in [
+        (json!({}), json!({})),
+        (
+            json!({ "c1": "met", "c2": "open" }),
+            json!({ "c1": "met", "c2": "open" }),
+        ),
+    ] {
+        sqlx::query("UPDATE stage_runs SET criteria_checks = $1 WHERE record_id = $2")
+            .bind(stored)
+            .bind(t.building)
+            .execute(&p.app.pool)
+            .await
+            .unwrap();
+        let page = p.ticket(t.building).await;
+        assert_eq!(page["view"]["runs"][0]["criteriaChecks"], expected);
+    }
+}
+
+#[sqlx::test]
+async fn staging_shows_once_both_staging_checks_of_the_merge_commit_passed(pool: PgPool) {
+    let p = page(pool).await;
+    let t = p.world.tickets;
+    let ws = p.world.alpha.workspace;
+    let before = p.ticket(t.done).await;
+    assert_eq!(before["view"]["staging"], Value::Null);
+    assert_eq!(
+        before["view"]["deployUnconfirmed"], false,
+        "not deployed yet"
+    );
+    assert!(before["view"]["verifySince"].is_string());
+
+    sqlx::query(
+        "INSERT INTO events (workspace_id, record_id, type, actor, data) VALUES ($1, $2, 'ship.deployed', 'factory', '{}')",
+    )
+    .bind(ws)
+    .bind(t.done)
+    .execute(&p.app.pool)
+    .await
+    .unwrap();
+    let unconfirmed = p.ticket(t.done).await;
+    assert_eq!(unconfirmed["view"]["staging"], Value::Null);
+    assert_eq!(unconfirmed["view"]["deployUnconfirmed"], true);
+
+    for (name, url) in [
+        ("Staging deployment", Some("https://staging.test/app")),
+        ("Staging version", None),
+    ] {
+        sqlx::query(
+            "INSERT INTO mirror_checks (workspace_id, item_id, sha, name, status, conclusion, url) \
+             VALUES ($1, $2, 'm1', $3, 'completed', 'success', $4)",
+        )
+        .bind(ws)
+        .bind(p.world.pull_item)
+        .bind(name)
+        .bind(url)
+        .execute(&p.app.pool)
+        .await
+        .unwrap();
+    }
+    let confirmed = p.ticket(t.done).await;
+    assert_eq!(confirmed["view"]["deployUnconfirmed"], false);
+    assert_eq!(confirmed["view"]["staging"]["sha"], "m1");
+    assert_eq!(
+        confirmed["view"]["staging"]["url"],
+        "https://staging.test/app"
+    );
+}
+
+#[sqlx::test]
+async fn a_pull_request_without_checks_for_an_hour_reads_as_not_started_with_its_cause(
+    pool: PgPool,
+) {
+    let p = page(pool).await;
+    let t = p.world.tickets;
+    let alpha = &p.world.alpha;
+    sqlx::query("UPDATE products SET required_checks = 'ci' WHERE id = $1")
+        .bind(alpha.product)
+        .execute(&p.app.pool)
+        .await
+        .unwrap();
+    views_support::mirror_item(
+        &p.app.pool,
+        alpha,
+        alpha.source,
+        alpha.product,
+        common::REPO,
+        views_support::Item::pull(51, "Verify the export", vec![5]),
+    )
+    .await;
+    sqlx::query(
+        "UPDATE events SET created_at = created_at - interval '2 hours' \
+         WHERE record_id = $1 AND type = 'build.submitted'",
+    )
+    .bind(t.verifying)
+    .execute(&p.app.pool)
+    .await
+    .unwrap();
+    let waiting = p.ticket(t.verifying).await["view"]["checksNotStarted"].clone();
+    assert_eq!(waiting["recordId"], t.verifying);
+    assert_eq!(waiting["cause"], "ci-down");
+    assert_eq!(
+        waiting["text"],
+        "No workflow ran on the last 10 pull requests either: CI is down or missing."
+    );
+    assert_eq!(
+        p.ticket(t.building).await["view"]["checksNotStarted"],
+        Value::Null
     );
 }

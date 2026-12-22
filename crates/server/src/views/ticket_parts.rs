@@ -7,7 +7,7 @@ use bauherr_core::record::guard::RecordError;
 use bauherr_core::runs::schema::{
     AgentsFile, DocumentScope, RunStatus, StoredContext, StoredMemory,
 };
-use bauherr_core::runs::steps::{CriteriaChecks, StoredStep, read_checks};
+use bauherr_core::runs::steps::{CriteriaChecks, StoredStep};
 use bauherr_core::views::iso::iso;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -132,7 +132,7 @@ fn run_of(row: RunRow) -> Result<RunView> {
     })?;
     let criteria_checks = match &row.criteria_checks {
         None | Some(Value::Null) => CriteriaChecks::new(),
-        Some(value) => read_checks(value).map_err(|_| {
+        Some(value) => serde_json::from_value::<CriteriaChecks>(value.clone()).map_err(|_| {
             corrupt(format!(
                 "Run {} does not parse at criteriaChecks: repair the stored data.",
                 row.id

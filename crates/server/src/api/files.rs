@@ -119,7 +119,7 @@ async fn messages(
 
 fn bytes_response(
     content_type: &str,
-    policy: &str,
+    policy: Option<&str>,
     disposition: &str,
     bytes: Vec<u8>,
 ) -> Result<Response> {
@@ -132,7 +132,9 @@ fn bytes_response(
     put(CONTENT_TYPE, content_type)?;
     put(CONTENT_LENGTH, &bytes.len().to_string())?;
     put(X_CONTENT_TYPE_OPTIONS, "nosniff")?;
-    put(CONTENT_SECURITY_POLICY, policy)?;
+    if let Some(policy) = policy {
+        put(CONTENT_SECURITY_POLICY, policy)?;
+    }
     put(CONTENT_DISPOSITION, disposition)?;
     put(CACHE_CONTROL, "private, max-age=3600")?;
     Ok((headers, bytes).into_response())
@@ -149,7 +151,12 @@ async fn file_response(
         .await?
         .ok_or(ApiError::NotFound)?;
     let disposition = disposition(&found.content_type);
-    bytes_response(&found.content_type, FILE_POLICY, disposition, found.content)
+    bytes_response(
+        &found.content_type,
+        Some(FILE_POLICY),
+        disposition,
+        found.content,
+    )
 }
 
 async fn conversation_file(
@@ -162,11 +169,15 @@ async fn conversation_file(
     file_response(&state.pool, id, &file, |_| "inline").await
 }
 
-fn image_response(content_type: AttachmentType, bytes: Vec<u8>) -> Result<Response> {
+fn image_response(
+    content_type: AttachmentType,
+    bytes: Vec<u8>,
+    plain_image_policy: Option<&str>,
+) -> Result<Response> {
     let policy = if content_type == AttachmentType::Html {
-        MOCKUP_POLICY
+        Some(MOCKUP_POLICY)
     } else {
-        FILE_POLICY
+        plain_image_policy
     };
     bytes_response(content_type.as_str(), policy, "inline", bytes)
 }
@@ -176,7 +187,10 @@ async fn attachment(
     session: std::result::Result<Session, ApiError>,
     Path(raw): Path<String>,
 ) -> Result<Response> {
-    let Session { account } = session.map_err(|_| ApiError::NotFound)?;
+    let Session { account } = session.map_err(|error| match error {
+        ApiError::Internal(_) => error,
+        _ => ApiError::NotFound,
+    })?;
     let id = id_of(&raw)?;
     let image = read_image(&state.pool, id)
         .await?
@@ -189,7 +203,7 @@ async fn attachment(
     if !allowed {
         return Err(ApiError::NotFound);
     }
-    image_response(image.content_type, image.bytes)
+    image_response(image.content_type, image.bytes, None)
 }
 
 async fn request_file(
@@ -240,5 +254,5 @@ async fn request_picture(
     if image.record != record {
         return Err(ApiError::NotFound);
     }
-    image_response(image.content_type, image.bytes)
+    image_response(image.content_type, image.bytes, Some(FILE_POLICY))
 }

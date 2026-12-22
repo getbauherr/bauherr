@@ -2,7 +2,7 @@
 //! SQL fragments, totals, attachments, the time and cost loader, the relation graph, mentions and paging.
 
 pub mod attachments;
-pub mod borrowed;
+pub(crate) mod borrowed;
 pub mod error;
 pub mod instruction_files;
 pub mod messages;

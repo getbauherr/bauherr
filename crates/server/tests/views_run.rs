@@ -4,6 +4,7 @@ mod common;
 mod views_support;
 
 use axum::http::StatusCode;
+use bauherr_core::record::schema::SourceForge;
 use bauherr_server::views::instruction_files::instruction_files_of;
 use bauherr_server::views::model_cost::model_cost;
 use bauherr_server::views::run::run_page;
@@ -12,7 +13,7 @@ use chrono::{DateTime, Utc};
 use common::{NOW, TestApp, at};
 use serde_json::{Value, json, to_value};
 use sqlx::PgPool;
-use views_support::{DAY, HOUR, RunSpec, agent_session, ago, run, seed};
+use views_support::{RunSpec, agent_session, ago, run, seed};
 
 fn now() -> DateTime<Utc> {
     at(NOW)
@@ -108,6 +109,16 @@ async fn a_queued_run_offers_to_connect_until_a_session_of_its_role_is_live(pool
     assert_eq!(waiting["word"], "Waiting for a session");
     assert_eq!(waiting["action"], "connect");
 
+    agent_session(&app.pool, &world.alpha, "stale-1", "reviewer", 11).await;
+    let stale = to_value(
+        run_page(&mut conn, ws, reviewer, false, now())
+            .await
+            .unwrap()
+            .health,
+    )
+    .unwrap();
+    assert_eq!(stale["action"], "connect", "a session seen 11 minutes ago");
+
     agent_session(&app.pool, &world.alpha, "reviewer-1", "reviewer", 1).await;
     let live = to_value(
         run_page(&mut conn, ws, reviewer, false, now())
@@ -141,12 +152,18 @@ async fn the_cost_of_a_run_shows_only_when_asked_and_a_foreign_run_is_missing(po
     assert_eq!(with.ticket.record_id, world.tickets.done);
     assert_eq!(with.ticket.repo, "acme/app");
     assert_eq!(with.ticket.number, 6);
-    assert!(
-        with.pull_request
-            .as_ref()
-            .is_some_and(|p| !p.url.is_empty())
-            || with.pull_request.is_none()
-    );
+    let brief = run_page(&mut conn, ws, world.brief_run, false, now())
+        .await
+        .unwrap();
+    assert_eq!(brief.pull_request, None, "a ticket without a pull request");
+    let pull = run_page(&mut conn, ws, priced, false, now())
+        .await
+        .unwrap()
+        .pull_request
+        .unwrap();
+    assert_eq!(pull.number, 50);
+    assert_eq!(pull.forge, SourceForge::Github);
+    assert!(pull.url.starts_with("https://"), "{}", pull.url);
 
     let beta_run = run(
         &app.pool,
@@ -220,6 +237,7 @@ async fn sessions_are_the_own_newest_ones_of_the_workspace_with_their_state(pool
     let ws = world.alpha.workspace;
     let owner = world.alpha.account;
     agent_session(&app.pool, &world.alpha, "silent-1", "reviewer", 30).await;
+    agent_session(&app.pool, &world.alpha, "idle-1", "reviewer", 1).await;
     let closed = agent_session(&app.pool, &world.alpha, "closed-1", "reviewer", 5).await;
     sqlx::query("UPDATE agent_sessions SET disconnected_at = $2 WHERE id = $1")
         .bind(closed)
@@ -255,10 +273,10 @@ async fn sessions_are_the_own_newest_ones_of_the_workspace_with_their_state(pool
         !states.iter().any(|(label, _)| label == "beta-1"),
         "another Workspace"
     );
-    let seen: Vec<&str> = rows.iter().map(|r| r.last_seen_at.as_str()).collect();
+    let connected: Vec<&str> = rows.iter().map(|r| r.connected_at.as_str()).collect();
     assert!(
-        seen.windows(2).all(|w| w[0] >= w[1]),
-        "newest first: {seen:?}"
+        connected.windows(2).all(|w| w[0] >= w[1]),
+        "newest first: {connected:?}"
     );
     let working = rows
         .iter()
@@ -266,6 +284,12 @@ async fn sessions_are_the_own_newest_ones_of_the_workspace_with_their_state(pool
         .unwrap();
     assert_eq!(working.capacity, 2);
     assert!(!working.tickets.is_empty());
+    let idle = rows
+        .iter()
+        .find(|r| r.label.as_deref() == Some("idle-1"))
+        .unwrap();
+    assert_eq!(to_value(idle.state).unwrap(), "idle");
+    assert!(idle.tickets.is_empty());
 
     assert!(
         agent_sessions(&app.pool, ws, owner + 1000, now())
@@ -401,7 +425,6 @@ async fn the_model_cost_groups_per_model_within_the_window_and_the_workspace(poo
     .unwrap();
     assert!(empty["rows"].as_array().unwrap().is_empty());
     assert_eq!(empty["total"], 0.0);
-    let _ = (DAY, HOUR);
 }
 
 #[sqlx::test]
@@ -496,5 +519,287 @@ async fn instruction_files_show_how_each_file_reaches_the_agent(pool: PgPool) {
         foreign["files"],
         json!([]),
         "a Product of another Workspace is unknown"
+    );
+}
+
+#[sqlx::test]
+async fn a_run_names_its_parts_and_only_an_ended_build_run_writes_a_handoff(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let world = seed(&app).await;
+    let mut conn = app.pool.acquire().await.unwrap();
+    let ws = world.alpha.workspace;
+    let reviewer: i64 =
+        sqlx::query_scalar("SELECT id FROM stage_runs WHERE record_id = $1 AND status = 'queued'")
+            .bind(world.tickets.verifying)
+            .fetch_one(&app.pool)
+            .await
+            .unwrap();
+    let queued = run_page(&mut conn, ws, reviewer, false, now())
+        .await
+        .unwrap();
+    let labels: Vec<&str> = queued.parts.iter().map(|p| p.label.as_str()).collect();
+    assert_eq!(labels, ["Stage skill", "Record", "Result schema"]);
+    assert!(
+        queued.parts[1].detail.starts_with("goal, "),
+        "{}",
+        queued.parts[1].detail
+    );
+    assert_eq!(queued.handoff, None);
+
+    let built = run(
+        &app.pool,
+        &world.alpha,
+        world.tickets.done,
+        RunSpec::new("build", "builder", "submitted", 600).span(590, 500),
+    )
+    .await;
+    sqlx::query(
+        "UPDATE records SET data = jsonb_set(data, '{handoff}', '\"built p1\"') WHERE id = $1",
+    )
+    .bind(world.tickets.done)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+    let ended = run_page(&mut conn, ws, built, false, now()).await.unwrap();
+    assert_eq!(ended.handoff.as_deref(), Some("built p1"));
+    let brief = run_page(&mut conn, ws, world.brief_run, false, now())
+        .await
+        .unwrap();
+    assert_eq!(brief.handoff, None, "only a build run");
+}
+
+struct Usage(
+    &'static str,
+    Option<&'static str>,
+    i64,
+    i32,
+    i32,
+    Option<i64>,
+);
+
+async fn model_cost_ticket(
+    app: &TestApp,
+    world: &common::World,
+    number: i32,
+    accepted_days_ago: Option<i64>,
+    usage: &[Usage],
+) {
+    let events = accepted_days_ago
+        .map(|days| {
+            vec![views_support::ev(
+                days * views_support::DAY,
+                "result.accepted",
+            )]
+        })
+        .unwrap_or_default();
+    let id = views_support::record(
+        &app.pool,
+        world,
+        views_support::Spec::new(number, "done", "nobody").events(events),
+    )
+    .await;
+    let run = run(
+        &app.pool,
+        world,
+        id,
+        RunSpec::new("build", "builder", "submitted", 600),
+    )
+    .await;
+    for Usage(model, connection, days_ago, requests, failed, micro) in usage {
+        sqlx::query(
+            "INSERT INTO run_model_cost (workspace_id, run_id, model, connection, day, requests, failed, \
+               cost_micro_usd) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        )
+        .bind(world.workspace)
+        .bind(run)
+        .bind(model)
+        .bind(connection)
+        .bind(now().date_naive() - chrono::TimeDelta::days(*days_ago))
+        .bind(requests)
+        .bind(failed)
+        .bind(micro)
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    }
+}
+
+#[sqlx::test]
+async fn the_model_cost_follows_the_figures_of_the_reference_scenario(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let world = seed(&app).await;
+    let ws = world.alpha.workspace;
+    sqlx::query(
+        "INSERT INTO connections (workspace_id, name, kind, slug, provider) \
+         VALUES ($1, 'OpenRouter team', 'llm-provider', 'openrouter', 'openai-compatible')",
+    )
+    .bind(ws)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+    let opus = "claude-opus-5-5";
+    let qwen = "qwen3-coder";
+    let m = |dollars: i64| Some(dollars * 1_000_000);
+    model_cost_ticket(
+        &app,
+        &world.alpha,
+        30,
+        Some(2),
+        &[
+            Usage(opus, None, 2, 10, 1, m(1)),
+            Usage(qwen, Some("openrouter"), 2, 5, 0, m(3)),
+        ],
+    )
+    .await;
+    model_cost_ticket(
+        &app,
+        &world.alpha,
+        31,
+        Some(20),
+        &[
+            Usage(opus, None, 20, 20, 3, m(2)),
+            Usage(qwen, Some("openrouter"), 20, 4, 0, None),
+        ],
+    )
+    .await;
+    model_cost_ticket(
+        &app,
+        &world.alpha,
+        32,
+        None,
+        &[Usage(opus, None, 1, 10, 0, m(1))],
+    )
+    .await;
+    model_cost_ticket(
+        &app,
+        &world.alpha,
+        33,
+        Some(100),
+        &[Usage(opus, None, 100, 99, 0, m(50))],
+    )
+    .await;
+    model_cost_ticket(
+        &app,
+        &world.beta,
+        34,
+        Some(1),
+        &[Usage("other-workspace-model", None, 1, 1, 0, m(9))],
+    )
+    .await;
+    let mut conn = app.pool.acquire().await.unwrap();
+
+    let week = to_value(model_cost(&mut conn, ws, None, 7, now()).await.unwrap()).unwrap();
+    let flat: Vec<Value> = week["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            json!([
+                r["model"],
+                r["provider"],
+                r["connection"],
+                r["runs"],
+                r["requests"],
+                r["failed"],
+                r["cost"]
+            ])
+        })
+        .collect();
+    assert_eq!(
+        flat,
+        [
+            json!([qwen, "openai-compatible", "OpenRouter team", 1, 5, 0, 3.0]),
+            json!([opus, "subscription", null, 2, 20, 1, 2.0]),
+        ]
+    );
+    for days in [30, 90] {
+        let wide = to_value(model_cost(&mut conn, ws, None, days, now()).await.unwrap()).unwrap();
+        let find = |name: &str| {
+            wide["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|r| r["model"] == name)
+                .unwrap()
+                .clone()
+        };
+        let (o, q) = (find(opus), find(qwen));
+        assert_eq!(
+            (
+                &o["runs"],
+                &o["requests"],
+                &o["failed"],
+                &o["cost"],
+                &o["perAccepted"],
+                &o["unpriced"]
+            ),
+            (
+                &json!(3),
+                &json!(40),
+                &json!(4),
+                &json!(4.0),
+                &json!(2.0),
+                &json!(false)
+            )
+        );
+        assert!((o["failedShare"].as_f64().unwrap() - 0.1).abs() < 1e-9);
+        assert_eq!(
+            (
+                &q["runs"],
+                &q["requests"],
+                &q["failed"],
+                &q["cost"],
+                &q["perAccepted"],
+                &q["unpriced"]
+            ),
+            (
+                &json!(2),
+                &json!(9),
+                &json!(0),
+                &json!(3.0),
+                &json!(1.5),
+                &json!(true)
+            )
+        );
+    }
+
+    let month = to_value(model_cost(&mut conn, ws, None, 30, now()).await.unwrap()).unwrap();
+    assert_eq!(
+        (
+            &month["total"],
+            &month["accepted"],
+            &month["perAccepted"],
+            &month["requests"]
+        ),
+        (&json!(7.0), &json!(3), &json!(7.0 / 3.0), &json!(49))
+    );
+    assert!((month["failedShare"].as_f64().unwrap() - 4.0 / 49.0).abs() < 1e-9);
+    assert_eq!(
+        (&month["top"]["model"], &month["top"]["cost"]),
+        (&json!(opus), &json!(4.0))
+    );
+    assert!((month["top"]["share"].as_f64().unwrap() - 4.0 / 7.0).abs() < 1e-9);
+    let rows = month["rows"].as_array().unwrap();
+    let series: Vec<f64> = rows.iter().find(|r| r["model"] == opus).unwrap()["series"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_f64().unwrap())
+        .collect();
+    assert_eq!(series.len(), 31);
+    assert_eq!(
+        (
+            series[series.len() - 3],
+            series[series.len() - 2],
+            series[series.len() - 21]
+        ),
+        (1.0, 1.0, 2.0)
+    );
+    assert_eq!(series.iter().sum::<f64>(), 4.0);
+    let shares: Vec<f64> = rows.iter().map(|r| r["share"].as_f64().unwrap()).collect();
+    assert!((shares[0] - 4.0 / 7.0).abs() < 1e-9 && (shares[1] - 3.0 / 7.0).abs() < 1e-9);
+    assert_eq!(
+        (&month["unpricedRequests"], &month["hasUnpriced"]),
+        (&json!(4), &json!(true))
     );
 }
