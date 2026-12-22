@@ -1,6 +1,7 @@
 //! The event log's vocabulary: every event is stored as `{type, data}` with these field names.
 
 mod parse;
+mod parts;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -8,7 +9,8 @@ use serde_json::Value;
 use crate::limits::js_number;
 use crate::limits::read::{Issue, words};
 
-pub use parse::{is_ref, parse_event, read_mark, read_suggestion};
+pub use parse::parse_event;
+pub use parts::{is_ref, read_mark, read_suggestion};
 
 words! {
     pub enum Stage {

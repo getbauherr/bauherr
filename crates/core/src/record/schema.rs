@@ -1,6 +1,7 @@
 //! The body of a Ticket: stored as JSON in `records.data`, with these field names and limits.
 
 mod parse;
+mod parts;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -9,9 +10,10 @@ use crate::events::CommentRole;
 use crate::limits::js_number;
 use crate::limits::read::{Issue, words};
 
-pub use parse::{
-    brief_ready, parse_record, read_changes, read_criterion_id, read_finding, read_outline,
-    read_relation, read_risk, read_state_row, read_verify_by, text,
+pub use parse::{brief_ready, parse_record};
+pub use parts::{
+    read_changes, read_criterion_id, read_finding, read_outline, read_relation, read_risk,
+    read_state_row, read_verify_by, text,
 };
 
 pub const PREVIEW_MAX: usize = 600;
