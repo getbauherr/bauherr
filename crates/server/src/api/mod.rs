@@ -1,0 +1,60 @@
+pub mod csrf;
+pub mod extract;
+pub mod health;
+
+use std::path::Path;
+
+use axum::Router;
+use axum::extract::DefaultBodyLimit;
+use axum::http::header::CACHE_CONTROL;
+use axum::http::{HeaderValue, StatusCode};
+use axum::middleware::from_fn_with_state;
+use axum::routing::get;
+use chrono::{DateTime, SecondsFormat, Utc};
+use tower_http::services::{ServeDir, ServeFile};
+use tower_http::set_header::SetResponseHeaderLayer;
+
+use crate::state::AppState;
+
+const JSON_BODY_LIMIT: usize = 1024 * 1024;
+
+/// The HTTP surface: the JSON API under `/api`, built assets under `/assets`, the SPA for every other path.
+pub fn router(state: AppState) -> Router {
+    let dist = state.config.web_dist.clone();
+    Router::new()
+        .nest("/api", api(&state))
+        .nest_service("/assets", ServeDir::new(dist.join("assets")))
+        .fallback_service(spa(&dist))
+        .with_state(state)
+}
+
+fn api(state: &AppState) -> Router<AppState> {
+    session_routes()
+        .layer(from_fn_with_state(state.clone(), csrf::guard))
+        .merge(open_routes())
+        .fallback(|| async { StatusCode::NOT_FOUND })
+        .layer(DefaultBodyLimit::max(JSON_BODY_LIMIT))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            CACHE_CONTROL,
+            HeaderValue::from_static("no-store"),
+        ))
+}
+
+/// Routes that authenticate by the session cookie. Every unsafe method on them passes `csrf::guard`.
+fn session_routes() -> Router<AppState> {
+    Router::new()
+}
+
+/// Routes that authenticate by token, signature or bearer key, or not at all.
+fn open_routes() -> Router<AppState> {
+    Router::new().route("/health", get(health::get))
+}
+
+fn spa(dist: &Path) -> ServeDir<ServeFile> {
+    ServeDir::new(dist).fallback(ServeFile::new(dist.join("index.html")))
+}
+
+/// A timestamp as the API writes it: `2026-11-19T10:00:00.000Z`.
+pub fn iso(at: DateTime<Utc>) -> String {
+    at.to_rfc3339_opts(SecondsFormat::Millis, true)
+}
