@@ -55,8 +55,12 @@ fn base64_len(encoded: &str) -> usize {
 fn a_value_that_does_not_open_is_an_error_not_garbage() {
     let sealed = encrypt(&with_keys("one", "unused"), "plain").unwrap();
     let other_key = with_keys("two", "unused");
-    let flipped = format!("{}A", &sealed[..sealed.len() - 1]);
-    let tampered = format!("{}B", &sealed[..sealed.len() - 1]);
+    let swap = |to: char, other: char| {
+        let last = if sealed.ends_with(to) { other } else { to };
+        format!("{}{last}", &sealed[..sealed.len() - 1])
+    };
+    let flipped = swap('A', 'C');
+    let tampered = swap('B', 'D');
     assert_eq!(
         decrypt(&with_keys("one", "unused"), &tampered),
         Err(SecretError::Undecryptable)
