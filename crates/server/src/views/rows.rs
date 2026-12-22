@@ -79,7 +79,9 @@ pub struct NoSession {
 }
 
 /// The live run of a Ticket.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct LiveRun {
     pub role: Role,
     pub leased_by: Option<String>,
@@ -88,13 +90,15 @@ pub struct LiveRun {
     pub silent_ms: Option<i64>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct Adopted {
     pub pr: i64,
     pub author: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct Criteria {
     pub met: i64,
     pub total: i64,
@@ -148,6 +152,106 @@ impl TicketRow {
             role,
             since: bauherr_core::views::iso::iso(&since),
         })
+    }
+}
+
+/// A stage-moving event as the API writes it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct MoveView {
+    #[serde(rename = "type")]
+    #[ts(rename = "type")]
+    pub kind: EventType,
+    pub at: String,
+}
+
+/// A `TicketRow` as the API writes it (api.md `TicketRow`): the Product nested, the type word as `type`,
+/// instants as ISO strings.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TicketRowView {
+    pub record_id: i64,
+    pub product: ProductRef,
+    pub repo: String,
+    pub number: i64,
+    pub stage: Stage,
+    pub waiting_on: WaitingOn,
+    pub rank: f64,
+    #[ts(type = "import(\"../../core/record/store\").StoredCard | null")]
+    pub card: Option<StoredCard>,
+    pub parked: Option<String>,
+    pub title: String,
+    pub entered_at: String,
+    pub verify_rounds: i64,
+    pub reporter_round: Option<i64>,
+    pub question_drafted: bool,
+    pub ended: Option<Ended>,
+    pub closed_as: Option<ClosedAs>,
+    pub criteria: Criteria,
+    pub adopted: Option<Adopted>,
+    pub ended_at: Option<String>,
+    #[serde(rename = "type")]
+    #[ts(rename = "type")]
+    pub kind: String,
+    pub reporter: String,
+    pub created_at: String,
+    pub changed_at: String,
+    pub plan_steps: i64,
+    pub moves: Vec<MoveView>,
+    pub run: Option<LiveRun>,
+    pub no_session: Option<NoSession>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct ProductRef {
+    pub id: i64,
+    pub name: String,
+}
+
+impl From<&TicketRow> for TicketRowView {
+    fn from(row: &TicketRow) -> Self {
+        let iso = bauherr_core::views::iso::iso;
+        Self {
+            record_id: row.record_id,
+            product: ProductRef {
+                id: row.product_id,
+                name: row.product_name.clone(),
+            },
+            repo: row.repo.clone(),
+            number: row.number,
+            stage: row.stage,
+            waiting_on: row.waiting_on,
+            rank: row.rank,
+            card: row.card.clone(),
+            parked: row.parked.clone(),
+            title: row.title.clone(),
+            entered_at: iso(&row.entered_at),
+            verify_rounds: row.verify_rounds,
+            reporter_round: row.reporter_round,
+            question_drafted: row.question_drafted,
+            ended: row.ended,
+            closed_as: row.closed_as,
+            criteria: row.criteria,
+            adopted: row.adopted.clone(),
+            ended_at: row.ended_at.as_ref().map(iso),
+            kind: row.kind.clone(),
+            reporter: row.reporter.clone(),
+            created_at: iso(&row.created_at),
+            changed_at: iso(&row.changed_at),
+            plan_steps: row.plan_steps,
+            moves: row
+                .moves
+                .iter()
+                .map(|entry| MoveView {
+                    kind: entry.kind,
+                    at: iso(&entry.at),
+                })
+                .collect(),
+            run: row.run.clone(),
+            no_session: row.no_session_view(),
+        }
     }
 }
 
@@ -348,10 +452,13 @@ macro_rules! row_order {
 pub(crate) use {row_order, rows_sql};
 
 /// Binds the six parameters of `rows_sql!` onto `sql`; add the caller's own from `$7`.
-pub fn bind_filter<'q>(
+pub fn bind_filter<'q, O>(
     sql: &'static str,
     filter: &RowFilter,
-) -> QueryAs<'q, Postgres, TicketRow, PgArguments> {
+) -> QueryAs<'q, Postgres, O, PgArguments>
+where
+    O: for<'r> FromRow<'r, PgRow>,
+{
     sqlx::query_as(sql)
         .bind(filter.workspace)
         .bind(filter.product)

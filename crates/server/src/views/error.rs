@@ -8,7 +8,7 @@ use crate::store::memory::MemoryError;
 use crate::store::runs::RunError;
 
 /// The one mapping of a store error to an answer: a missing or foreign thing is `NotFound` (no body), a
-/// stale write is `Stale`, a refused input is `Invalid`; a corrupt row, the database and a missing random
+/// stale write is `Stale`, a refused input (a memory refusal included: its sentence is the answer) is `Invalid`; a corrupt row, the database and a missing random
 /// source are `Internal`.
 pub fn store_error(error: StoreError) -> ApiError {
     match error {
@@ -30,10 +30,9 @@ pub fn store_error(error: StoreError) -> ApiError {
             | RunError::RunConflict(sentence) => ApiError::Stale(sentence),
         },
         StoreError::Memory(refusal) => match refusal {
-            MemoryError::MemoryNotFound(_) | MemoryError::NotAllowedToChangeMemory(_) => {
-                ApiError::NotFound
-            }
-            MemoryError::MemoryInvalid(sentence) => ApiError::Invalid(sentence),
+            MemoryError::MemoryNotFound(_) => ApiError::NotFound,
+            MemoryError::NotAllowedToChangeMemory(sentence)
+            | MemoryError::MemoryInvalid(sentence) => ApiError::Invalid(sentence),
         },
         StoreError::NoRandom => ApiError::Internal(Box::new(StoreError::NoRandom)),
         StoreError::Db(error) => ApiError::from(error),
@@ -64,7 +63,7 @@ mod tests {
             ),
             (
                 StoreError::Memory(MemoryError::NotAllowedToChangeMemory("x".into())),
-                404,
+                400,
             ),
             (
                 StoreError::Memory(MemoryError::MemoryInvalid("x".into())),

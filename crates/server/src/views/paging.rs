@@ -1,5 +1,7 @@
 //! The `limit` and `cursor` query parameters of a paged list (api.md 1.4).
 
+use axum::extract::{FromRequestParts, Query};
+use axum::http::request::Parts;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
@@ -8,11 +10,22 @@ use crate::error::ApiError;
 /// The largest window a caller may ask for.
 pub const MAX_WINDOW: i64 = 1000;
 
-/// The raw `?limit=&cursor=` of a paged endpoint; extract with `axum::extract::Query<PageQuery>`.
+/// The raw `?limit=&cursor=` of a paged endpoint; an extractor: a query string that does not parse (a repeated key) is `NotFound`, as a bad value is.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct PageQuery {
     limit: Option<String>,
     cursor: Option<String>,
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for PageQuery {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, ApiError> {
+        Query::<Self>::from_request_parts(parts, state)
+            .await
+            .map(|Query(query)| query)
+            .map_err(|_| ApiError::NotFound)
+    }
 }
 
 /// A checked page request: `limit` rows after `cursor`, or from the start.
@@ -94,6 +107,26 @@ mod tests {
             assert!(matches!(result, Err(ApiError::NotFound)), "{bad:?}");
         }
         assert_eq!(query(None, None).page::<Cursor>(5).unwrap().cursor, None);
+    }
+
+    #[tokio::test]
+    async fn a_query_string_that_does_not_parse_is_not_found() {
+        for (uri, found) in [
+            ("/?limit=5", true),
+            ("/?limit=5&limit=6", false),
+            ("/?cursor=a&cursor=b", false),
+        ] {
+            let (mut parts, ()) = axum::http::Request::builder()
+                .uri(uri)
+                .body(())
+                .unwrap()
+                .into_parts();
+            let result = PageQuery::from_request_parts(&mut parts, &()).await;
+            assert_eq!(result.is_ok(), found, "{uri}");
+            if !found {
+                assert!(matches!(result, Err(ApiError::NotFound)), "{uri}");
+            }
+        }
     }
 
     #[test]

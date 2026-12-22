@@ -7,21 +7,21 @@ TypeScript: `core/views/{sql,rows,totals,attachments,time-load,relations,refs}.t
 
 | File | Items |
 |---|---|
-| `views/rows.rs` | `RowFilter { workspace, product, now, history: History, ids, without }` (+ `new`, `product`, `with_ids`), `History::{Week, All}`, `TicketRow` (`FromRow`, `is_live`, `no_session_view`), `LiveRun`, `Adopted`, `Criteria`, `NoSession` (DTO, TS), `ClosedAs` (= core `Closed`), `closed_as_of`, `load_rows`, `bind_filter(sql, &filter)`, macros `rows_sql!()` and `row_order!()` |
+| `views/rows.rs` | `RowFilter { workspace, product, now, history: History, ids, without }` (+ `new`, `product`, `with_ids`), `History::{Week, All}`, `TicketRow` (`FromRow`, `is_live`, `no_session_view`; internal, not serialisable), `TicketRowView` (DTO, TS, `From<&TicketRow>`: the `TicketRow` of api.md, `product: {id, name}`, `type`, ISO strings, `moves: MoveView[]`), `MoveView`, `ProductRef`, `LiveRun`, `Adopted`, `Criteria` (DTOs, TS), `NoSession` (DTO, TS), `ClosedAs` (= core `Closed`), `closed_as_of`, `load_rows`, `bind_filter::<O>(sql, &filter)` (any `FromRow` output, so lane totals, inbox keys and request counts bind the six parameters too), macros `rows_sql!()` and `row_order!()` |
 | `views/sql.rs` (`pub(crate)`) | macros `live_sql!`, `live_run_sql!`, `terminal_list!`, `accepted_list!`, `accepting_list!`, `move_list!`, `entry_table!`, `stuck_sql!`, `scope_sql!(ws, product)`, `ago_sql!(now, interval)`, `no_session_sql!(now)`, `plan_step_sql!`, `silent_sql!(now)`; unit tests pin the lists to the core constants |
 | `views/totals.rs` | `Totals` (DTO, TS), `load_totals(db, &filter)` |
 | `views/attachments.rs` | `AttachmentView` (DTO, TS), `load_mockups`, `load_run_mockups`, `load_run_attachments`, `read_image` -> `StoredImage` |
 | `views/time_load.rs` | `load_tickets(conn, ids, now)`, `done_record_ids`, `done_tickets(conn, workspace, product, now, days)` -> core `TicketData` |
 | `views/relations.rs` | `RelatedTicket`, `Parts`, `Parent`, `CardRelations` (DTOs, TS), `RelationItem`, `Edge`, `relations_by_record(edges, items)` (pure), `load_relations(db, workspace)`, `stage_word` |
 | `views/refs.rs` | `TicketRef`, `TicketRefsView` (DTOs, TS), `Sigil`, `TicketRefsView::resolve`, `load_ticket_refs(db, workspace)` |
-| `views/paging.rs` | `PageQuery` (extract with `axum::extract::Query`), `PageQuery::page::<Cursor>(default_limit)` -> `Page { limit, cursor }` (404 outside 1..1000 or on a malformed cursor), `next_cursor(items, limit, cursor_of)` (set only for a full page), `MAX_WINDOW` |
-| `views/error.rs` | `store_error(StoreError) -> ApiError`: not found and no access 404, version conflict and run conflicts 409 with the sentence, refused input 400, corrupt row / db / no random 500 |
+| `views/paging.rs` | `PageQuery` (an extractor; an unparsable query string such as a repeated key is an empty 404), `PageQuery::page::<Cursor>(default_limit)` -> `Page { limit, cursor }` (404 outside 1..1000 or on a malformed cursor), `next_cursor(items, limit, cursor_of)` (set only for a full page), `MAX_WINDOW` |
+| `views/error.rs` | `store_error(StoreError) -> ApiError`: not found and no access 404, version conflict and run conflicts 409 with the sentence, refused input 400 (`MemoryInvalid` and `NotAllowedToChangeMemory` too: their sentence is the `{error}` of api.md 5 check 12; only `MemoryNotFound` is 404), corrupt row / db / no random 500 |
 | `api/refs.rs` | `GET /api/refs` (row 14), `Bauherr`, no current Workspace 404 |
 | `tests/views_support` | `seed(&app) -> Seeded` (see its doc table), `record`/`Spec`, `run`/`RunSpec`, `mirror_item`/`Item`, `relation`, `agent_session`, `attachment`, `happy_path`, `ev`/`ev_with`, `ago`, `HOUR`, `DAY`, `PNG` |
 
 How a later slice builds on `rows_sql!`: the statement binds `$1` Workspace, `$2` Product (null = all), `$3` now, `$4` history is all, `$5` ids (null = no limit), `$6` without; `bind_filter` binds exactly these and the caller adds `$7` and up. Wrap it: `concat!("SELECT q.* FROM (", rows_sql!(), ") q WHERE ... ORDER BY ", row_order!())`. Nested macros are called by `$crate::views::sql::...` path inside `rows_sql!`, so a user needs no imports. SQL stays `&'static str` (sqlx 0.9 `SqlSafeStr`).
 
-Left to the groups (not shared across them): `status.ts`, `card-meta.ts`, `timeline.ts`, `labels.ts` and the other pure files are in `bauherr_core::views`; `ticket-parts.ts`, `ticket-relations.ts`, `positions`, `run-feed` loaders: views-ticket; `board`, `lanes`, `inbox`, `stats`, `stays`, `holds`, `owner`, `capacity`, `sessions`, `someday`: views-board; `request-*`, `insights-page`, `model-cost-view`, `product-settings`, `first-look`, `instruction-files`, `memory-products`: views-pages. `request-story` calls the ticket loader of views-ticket.
+Left to the groups (not shared across them): `status.ts`, `card-meta.ts`, `timeline.ts`, `labels.ts` and the other pure files are in `bauherr_core::views`; `ticket-parts.ts`, `ticket-relations.ts`, `positions`, `run-feed` loaders: views-ticket; `board`, `lanes`, `inbox`, `stats`, `stays`, `holds`, `owner`, `capacity`, `sessions`, `someday`: views-board; `request-*`, `insights-page`, `model-cost-view`, `product-settings`, `first-look`, `instruction-files`, `memory-products`: views-pages. `request-story` calls `ticket()` of views-ticket: **views-pages builds the request story (api.md rows 35 to 37) only after views-ticket is merged**; the base does not port `ticket.ts`.
 
 ## Defects (ported as they are)
 
@@ -31,9 +31,19 @@ Left to the groups (not shared across them): `status.ts`, `card-meta.ts`, `timel
 - `time_load.rs`, `refs.rs`, `rows.rs`: the mirror title join has no `kind` condition (TS the same). It is safe only while `mirror_items` is unique per `(workspace_id, repo, number)`, which also means a GitLab issue `#5` and merge request `!5` cannot both be mirrored. Fix: add `kind` to that unique key and to the joins.
 - `attachments.rs` `load_mockups`, `load_run_*`: not scoped by Workspace (TS the same); the callers authorize by record or run id first.
 
+## Borrowed
+
+Nothing is borrowed in the base. Three read functions are imported by two groups each and their areas are empty; the base does not host them (about 170 lines of `classify` and the not-started loader belong to intake and readiness):
+
+- `classifiedIn` (`views/classified.ts`, from `intake/candidates.ts` `classify`): views-board (`board.ts`) and views-pages (`first-look.ts`).
+- `loadNotStarted` (`readiness/not-started.ts`): views-board (`holds.ts`) and views-ticket (`ticket.ts`).
+- `commentsOf`: views-ticket (`ticket.ts`) and views-pages (`request-story.ts`).
+
+Decision for the orchestrator: the group that merges first hosts the private copy as `pub(crate)` in its views module and lists it under "Borrowed"; the others import it, or the owning slice (intake, readiness, requests) lands first.
+
 ## Dropped
 
-- `classified.ts` (core-views-runs).
+- `classified.ts` is not ported here; see Borrowed.
 - `sql.ts` constants `STAGE_ENTRY`, `TERMINAL_EVENTS`, `DAY_MS`, `AGENT_SILENCE_MS`, `list`, `ENTRY_TABLE` as values: they live in `bauherr_core::views::stages` and as literal fragments in `sql.rs`.
 - `rowSchema`, `edgeRow`, `refRow` and the other zod row parsers: `FromRow`.
 - `Fragment`, `queryRows`: replaced by `bind_filter`.

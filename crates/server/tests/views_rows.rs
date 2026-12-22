@@ -7,13 +7,13 @@ use bauherr_core::events::{Closed, Stage};
 use bauherr_core::lifecycle::Role;
 use bauherr_core::views::stages::Ended;
 use bauherr_core::views::status::WaitingOn;
-use bauherr_server::views::rows::{History, RowFilter, TicketRow, load_rows};
+use bauherr_server::views::rows::{History, RowFilter, TicketRow, TicketRowView, load_rows};
 use bauherr_server::views::totals::load_totals;
 use chrono::{DateTime, Utc};
 use common::{NOW, TestApp, at};
 use serde_json::json;
 use sqlx::PgPool;
-use views_support::{DAY, HOUR, Spec, ago, ev_with, happy_path, record, seed};
+use views_support::{DAY, HOUR, Spec, agent_session, ago, ev_with, happy_path, record, seed};
 
 fn now() -> DateTime<Utc> {
     at(NOW)
@@ -350,4 +350,124 @@ async fn totals_read_the_exception_and_send_back_rates(pool: PgPool) {
         "one of four ended tickets asked a question"
     );
     assert_eq!(totals.sent_back_from_ship_last7_days, 1);
+}
+
+#[sqlx::test]
+async fn an_archived_ticket_is_listed_only_with_all_of_history(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let world = seed(&app).await;
+    let id = record(
+        &app.pool,
+        &world.alpha,
+        Spec::new(31, "done", "nobody").events(vec![ev_with(
+            HOUR,
+            "intake.closed",
+            json!({ "reason": "archived" }),
+        )]),
+    )
+    .await;
+    let week = RowFilter::new(world.alpha.workspace, now());
+    assert!(
+        rows(&app.pool, &week)
+            .await
+            .iter()
+            .all(|row| row.record_id != id)
+    );
+    let all = RowFilter {
+        history: History::All,
+        ..week
+    };
+    let found = rows(&app.pool, &all).await;
+    assert_eq!(find(&found, id).closed_as, Some(Closed::Archived));
+}
+
+#[sqlx::test]
+async fn a_finished_question_write_after_the_ask_clears_question_drafted(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let world = seed(&app).await;
+    let t = world.tickets;
+    common::event(
+        &app.pool,
+        world.alpha.workspace,
+        t.intake_asking,
+        ago(HOUR),
+        "forge.write.done",
+        "factory",
+        &json!({ "kind": "question" }),
+    )
+    .await;
+    let found = rows(&app.pool, &RowFilter::new(world.alpha.workspace, now())).await;
+    assert!(!find(&found, t.intake_asking).question_drafted);
+    assert!(
+        find(&found, t.intake_queued).question_drafted,
+        "a ticket that never asked keeps the default"
+    );
+}
+
+#[sqlx::test]
+async fn no_session_needs_a_session_of_the_role_seen_within_ten_minutes_and_connected(
+    pool: PgPool,
+) {
+    let app = TestApp::new(pool);
+    let world = seed(&app).await;
+    let t = world.tickets;
+    let filter = RowFilter::new(world.alpha.workspace, now());
+    let waiting = |found: &[TicketRow]| find(found, t.verifying).no_session.map(|(role, _)| role);
+
+    agent_session(&app.pool, &world.alpha, "reviewer-stale", "reviewer", 11).await;
+    let gone = agent_session(&app.pool, &world.alpha, "reviewer-gone", "reviewer", 1).await;
+    sqlx::query("UPDATE agent_sessions SET disconnected_at = $2 WHERE id = $1")
+        .bind(gone)
+        .bind(ago(0))
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        waiting(&rows(&app.pool, &filter).await),
+        Some(Role::Reviewer),
+        "a session seen 11 minutes ago and a disconnected one do not count"
+    );
+
+    agent_session(&app.pool, &world.alpha, "reviewer-live", "reviewer", 9).await;
+    assert_eq!(waiting(&rows(&app.pool, &filter).await), None);
+}
+
+#[sqlx::test]
+async fn a_runner_product_never_waits_for_a_session(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let world = seed(&app).await;
+    let t = world.tickets;
+    sqlx::query("UPDATE products SET executor = 'runner' WHERE id = $1")
+        .bind(world.alpha.product)
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    let found = rows(&app.pool, &RowFilter::new(world.alpha.workspace, now())).await;
+    let verifying = find(&found, t.verifying);
+    assert_eq!(
+        verifying.run.as_ref().map(|run| run.role),
+        Some(Role::Reviewer)
+    );
+    assert_eq!(verifying.no_session, None);
+}
+
+#[sqlx::test]
+async fn a_row_view_writes_the_shape_the_ui_reads(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let world = seed(&app).await;
+    let t = world.tickets;
+    let found = rows(&app.pool, &RowFilter::new(world.alpha.workspace, now())).await;
+    let view = serde_json::to_value(TicketRowView::from(find(&found, t.verifying))).unwrap();
+    assert_eq!(
+        view["product"],
+        json!({ "id": world.alpha.product, "name": "p" })
+    );
+    assert_eq!(view["type"], "bug");
+    assert!(view.get("kind").is_none() && view.get("productId").is_none());
+    assert_eq!(view["enteredAt"], "2026-11-19T09:00:00.000Z");
+    assert_eq!(view["noSession"]["role"], "reviewer");
+    let first = &view["moves"][0];
+    assert!(first["type"].is_string() && first["at"].as_str().is_some_and(|at| at.ends_with('Z')));
+    assert_eq!(view["criteria"], json!({ "met": 0, "total": 0 }));
+    assert!(view["card"].is_null());
 }
