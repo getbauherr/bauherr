@@ -1,0 +1,18 @@
+[
+{"args":[0,[]],"out":[]},
+{"args":[0,[{"field":"happened","text":"Question happened","options":["a","b"],"suggested":"a"}]],"out":[{"field":"happened","text":"Question happened","options":["a","b"],"suggested":"a"}]},
+{"args":[0,[{"field":"a","text":"Question a","options":["a","b"],"suggested":"a"},{"field":"b","text":"Question b","options":["a","b"],"suggested":"a"},{"field":"c","text":"Question c","options":["a","b"],"suggested":"a"},{"field":"d","text":"Question d","options":["a","b"],"suggested":"a"}]],"error":"A round holds at most 3 questions, not 4.","name":"QuestionsRefused"},
+{"args":[0,[{"field":"x","text":"Question x","options":["a","b"],"suggested":"zzz"}]],"error":"The question \"Question x\" needs a suggested answer from its options.","name":"QuestionsRefused"},
+{"args":[1,[]],"out":[]},
+{"args":[1,[{"field":"happened","text":"Question happened","options":["a","b"],"suggested":"a"}]],"out":[{"field":"happened","text":"Question happened","options":["a","b"],"suggested":"a"}]},
+{"args":[1,[{"field":"a","text":"Question a","options":["a","b"],"suggested":"a"},{"field":"b","text":"Question b","options":["a","b"],"suggested":"a"},{"field":"c","text":"Question c","options":["a","b"],"suggested":"a"},{"field":"d","text":"Question d","options":["a","b"],"suggested":"a"}]],"error":"A round holds at most 3 questions, not 4.","name":"QuestionsRefused"},
+{"args":[1,[{"field":"x","text":"Question x","options":["a","b"],"suggested":"zzz"}]],"error":"The question \"Question x\" needs a suggested answer from its options.","name":"QuestionsRefused"},
+{"args":[2,[]],"out":[]},
+{"args":[2,[{"field":"happened","text":"Question happened","options":["a","b"],"suggested":"a"}]],"error":"The factory asked 2 rounds already: it asks no third round.","name":"QuestionsRefused"},
+{"args":[2,[{"field":"a","text":"Question a","options":["a","b"],"suggested":"a"},{"field":"b","text":"Question b","options":["a","b"],"suggested":"a"},{"field":"c","text":"Question c","options":["a","b"],"suggested":"a"},{"field":"d","text":"Question d","options":["a","b"],"suggested":"a"}]],"error":"The factory asked 2 rounds already: it asks no third round.","name":"QuestionsRefused"},
+{"args":[2,[{"field":"x","text":"Question x","options":["a","b"],"suggested":"zzz"}]],"error":"The factory asked 2 rounds already: it asks no third round.","name":"QuestionsRefused"},
+{"args":[3,[]],"out":[]},
+{"args":[3,[{"field":"happened","text":"Question happened","options":["a","b"],"suggested":"a"}]],"error":"The factory asked 2 rounds already: it asks no third round.","name":"QuestionsRefused"},
+{"args":[3,[{"field":"a","text":"Question a","options":["a","b"],"suggested":"a"},{"field":"b","text":"Question b","options":["a","b"],"suggested":"a"},{"field":"c","text":"Question c","options":["a","b"],"suggested":"a"},{"field":"d","text":"Question d","options":["a","b"],"suggested":"a"}]],"error":"The factory asked 2 rounds already: it asks no third round.","name":"QuestionsRefused"},
+{"args":[3,[{"field":"x","text":"Question x","options":["a","b"],"suggested":"zzz"}]],"error":"The factory asked 2 rounds already: it asks no third round.","name":"QuestionsRefused"}
+]

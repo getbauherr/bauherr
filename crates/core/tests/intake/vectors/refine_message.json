@@ -1,0 +1,9 @@
+[
+{"args":[{"kind":"answer","text":"In memory","decisionId":"d2"}],"out":"My answer to question d2: In memory"},
+{"args":[{"kind":"own","text":"Why is that?","decisionId":"d2"}],"out":"My question, not an answer, at question d2: Why is that?"},
+{"args":[{"kind":"own","text":"because  ","decisionId":"d2"}],"out":"My answer to question d2: because  "},
+{"args":[{"kind":"own","text":"q?  "}],"out":"My question, not an answer, at question : q?  "},
+{"args":[{"kind":"pin","text":"Move this","pin":{"n":2,"attachment":9,"x":12.5,"y":40}}],"out":"Comment on mockup pin 2 (at 12.5 % across, 40 % down): Move this"},
+{"args":[{"kind":"pin","text":"Here","pin":{"n":1,"attachment":9,"x":0,"y":100}}],"out":"Comment on mockup pin 1 (at 0 % across, 100 % down): Here"},
+{"args":[{"kind":"answer","text":"Yes"}],"out":"My answer to question : Yes"}
+]

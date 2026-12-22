@@ -1,0 +1,13 @@
+---
+source: crates/core/tests/intake/facts.rs
+expression: "questions_body(2, &questions)"
+---
+Questions, round 2
+
+1. Which browser?
+   Suggested: Firefox
+
+2. Since when?
+   Suggested: last week
+
+Answer "yes" to accept every suggestion, or reply with a number and your answer.

@@ -1,0 +1,3 @@
+[
+{"args":[["goal","c2","step3","pin1","out"]],"out":[{"ref":"goal","label":"Goal"},{"ref":"c2","label":"C2"},{"ref":"step3","label":"Plan step 3"},{"ref":"pin1","label":"Mockup, pin 1"},{"ref":"out","label":"Out of scope"}]}
+]

@@ -1,0 +1,5 @@
+[
+{"args":["bug",{"happened":"x"},[{"field":"happened","text":"Question happened","options":["a","b"],"suggested":"a"},{"field":"where","text":"Question where","options":["a","b"],"suggested":"a"},{"field":"nope","text":"Question nope","options":["a","b"],"suggested":"a"}]],"out":[{"field":"where","text":"Question where","options":["a","b"],"suggested":"a"}]},
+{"args":["change",{},[{"field":"who","text":"Question who","options":["a","b"],"suggested":"a"},{"field":"problem","text":"Question problem","options":["a","b"],"suggested":"a"}]],"out":[{"field":"who","text":"Question who","options":["a","b"],"suggested":"a"},{"field":"problem","text":"Question problem","options":["a","b"],"suggested":"a"}]},
+{"args":["question",{"question":" "},[{"field":"question","text":"Question question","options":["a","b"],"suggested":"a"}]],"out":[{"field":"question","text":"Question question","options":["a","b"],"suggested":"a"}]}
+]
