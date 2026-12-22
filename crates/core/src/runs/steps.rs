@@ -121,7 +121,8 @@ fn read_typed(r: &mut Reader, value: Option<&Value>) -> Option<StepInput> {
     })
 }
 
-/// Reads a heartbeat's `step`: a sentence of 1 to 500 characters or a strict typed object.
+/// Reads a heartbeat's `step`: a sentence of 1 to 500 characters or a strict typed object. A value of
+/// neither kind is one issue without a reason, as a union reports it.
 pub fn read_step(value: &Value) -> Result<StepInput, Vec<Issue>> {
     let mut r = Reader::new();
     let step = if value.is_string() {
@@ -129,6 +130,12 @@ pub fn read_step(value: &Value) -> Result<StepInput, Vec<Issue>> {
     } else {
         read_typed(&mut r, Some(value))
     };
+    if !r.sound_since(0) {
+        return Err(vec![Issue {
+            path: Vec::new(),
+            message: "Invalid input".to_owned(),
+        }]);
+    }
     r.finish(step)
 }
 
