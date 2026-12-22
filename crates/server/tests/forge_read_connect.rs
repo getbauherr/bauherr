@@ -346,6 +346,7 @@ async fn a_gitlab_connection_needs_an_https_base_url(pool: PgPool) {
     .await;
     let error = connector.forge(id).await.err().unwrap();
     assert_eq!(error.to_string(), "the GitLab base URL must be https");
+    assert_eq!(error.status(), axum::http::StatusCode::BAD_REQUEST);
 }
 
 async fn app_server() -> MockServer {

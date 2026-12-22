@@ -245,6 +245,28 @@ pub async fn hold_for_error(
     }
 }
 
+/// Holds the forge work of a record's connection for the outage pause, after a git transport failure that
+/// `is_git_outage` recognised.
+pub async fn hold_for_record_outage(
+    conn: &mut PgConnection,
+    record_id: i64,
+    now: DateTime<Utc>,
+) -> Result<Option<Hold>, sqlx::Error> {
+    match connection_of_record(&mut *conn, record_id).await? {
+        Some(connection) => {
+            hold(
+                conn,
+                connection,
+                now + OUTAGE_PAUSE,
+                PauseReason::Outage,
+                now,
+            )
+            .await
+        }
+        None => Ok(None),
+    }
+}
+
 /// The connection of the ticket source of the record's Product.
 pub async fn connection_of_record(
     db: impl PgExecutor<'_>,

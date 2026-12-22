@@ -23,7 +23,7 @@ Slice: `crates/server/src/forge_io/{reader,limits}.rs`, `forge_io/connect/` (the
 - `save_budget` takes the budget (`forge.budget()`) as an argument: the Rust kit has no process-wide `budgetOf(key)`; the budget lives in the driver's `Shared`, which `Connector` owns.
 - `hold_of_record`, `hold_for_*`, `poll_waits`, `hold_of_product` take `&mut PgConnection` (several statements); the single-statement functions take `impl PgExecutor`.
 - `ForgeLimits` reads `resetAt` and the other timestamps as RFC 3339; a stored value that is not a date fails the read where TypeScript compared an Invalid Date (never a hold).
-- `Connector::build` caches only GitHub App clients built with default limits (installation token reuse). A client with tighter `Limits` (verify, repository list) is built fresh and fetches its own token.
+- `Connector::build` caches only GitHub App clients built with default limits (installation token reuse). A client with tighter `Limits` (verify, repository list) is built fresh and fetches its own token. Fix needs `Arc<Auth>` in `GithubConfig` (forge-github owner); review finding left open.
 - An empty `apiUrl` is read as unset (TypeScript passed `''` to the GitHub backend).
 - `connection_input` returns `None` for a model-provider Connection as well as a missing one; `Forges::forge` answers `NotFound` for both.
 - The fake forge (`Connector::with_fake`, feature `fake-forge`) answers after the Connection row is found, like `backendFor` after `connectionInput`; the caller passes the one shared `FakeForge`.

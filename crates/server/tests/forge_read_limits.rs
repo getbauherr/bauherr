@@ -9,8 +9,8 @@ use bauherr_forge::http::{Options, Shared};
 use bauherr_forge::{Budget, ForgeError, ForgeKind, ForgeRead};
 use bauherr_server::forge_io::limits::{
     ForgeLimits, PauseReason, PollSource, active_holds, connection_of_record, hold_for_error,
-    hold_for_record_error, hold_of, hold_of_product, hold_of_record, is_forge_outage,
-    is_low_budget, poll_waits, read_limits, save_budget,
+    hold_for_record_error, hold_for_record_outage, hold_of, hold_of_product, hold_of_record,
+    is_forge_outage, is_low_budget, poll_waits, read_limits, save_budget,
 };
 use chrono::{DateTime, TimeDelta, Utc};
 use common::{NewRecord, World, at, connection};
@@ -281,6 +281,11 @@ async fn the_budget_the_forge_reported_is_stored_and_keeps_the_hold(pool: PgPool
         .await
         .unwrap();
 
+    sqlx::query("UPDATE connections SET updated_at = '2020-01-01T00:00:00Z' WHERE id = $1")
+        .bind(world.connection)
+        .execute(&pool)
+        .await
+        .unwrap();
     let budget = Budget {
         limit: 5000,
         remaining: 4321,
@@ -297,6 +302,14 @@ async fn the_budget_the_forge_reported_is_stored_and_keeps_the_hold(pool: PgPool
     assert_eq!(stored["resetAt"], "2030-03-17T17:46:40.000Z");
     assert_eq!(stored["observedAt"], "2026-11-19T10:00:00.000Z");
     assert_eq!(stored["pauseReason"], "outage");
+    let untouched: bool = sqlx::query_scalar(
+        "SELECT updated_at = '2020-01-01T00:00:00Z' FROM connections WHERE id = $1",
+    )
+    .bind(world.connection)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(untouched);
     let read = read_limits(&pool, world.connection).await.unwrap();
     assert_eq!(read.kind, "github");
     assert_eq!(read.limits.remaining, Some(4321.0));
@@ -419,6 +432,17 @@ async fn holds_follow_a_record_and_a_product_to_their_connection(pool: PgPool) {
     let refused = ForgeError::from_status(ForgeKind::Github, "PUT", "/merge", 422, "nope");
     let refused = hold_for_record_error(&mut conn, record, &refused, start());
     assert_eq!(refused.await.unwrap(), None);
+    assert_eq!(
+        hold_for_record_outage(&mut conn, 999, start())
+            .await
+            .unwrap(),
+        None
+    );
+    let later = start() + minutes(10);
+    let git = hold_for_record_outage(&mut conn, record, later)
+        .await
+        .unwrap();
+    assert_eq!(git.unwrap().until, later + minutes(2));
 }
 
 #[test]

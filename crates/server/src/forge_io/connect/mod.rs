@@ -47,7 +47,11 @@ pub enum ConnectError {
 impl From<ConnectError> for ApiError {
     fn from(error: ConnectError) -> Self {
         match error {
-            ConnectError::Fields(_) => Self::Invalid(error.to_string()),
+            ConnectError::BaseUrl(_) => Self::Invalid(error.to_string()),
+            ConnectError::Fields(fields) => Self::Invalid(match fields.len() {
+                1 => "1 field needs attention".to_owned(),
+                n => format!("{n} fields need attention"),
+            }),
             other => Self::Internal(Box::new(other)),
         }
     }
