@@ -41,13 +41,15 @@ impl Group {
 }
 
 /// Every route of this slice with its group. A slice that adds routes adds its rows.
-const ROWS: [(&str, &str, Group); 6] = [
+const ROWS: [(&str, &str, Group); 8] = [
     ("GET", "/api/auth/config", Group::Public),
     ("POST", "/api/auth/login", Group::Public),
     ("POST", "/api/auth/logout", Group::Session),
     ("POST", "/api/settings/api-key/rotate", Group::Bauherr),
     ("POST", "/api/settings/api-key/revoke", Group::Bauherr),
     ("GET", "/api/refs", Group::Bauherr),
+    ("GET", "/api/board", Group::Bauherr),
+    ("GET", "/api/inbox", Group::Bauherr),
 ];
 
 struct Actors([Option<i64>; 5]);
