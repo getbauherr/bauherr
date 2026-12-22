@@ -3,18 +3,20 @@ use std::sync::Arc;
 use bauherr_core::decisions::Person;
 use bauherr_core::stages::Effect;
 use serde_json::Value;
+use sqlx::PgPool;
 use tokio::sync::Semaphore;
 
 use super::{AgentQuestion, Core, Decision, EngineError, Outside, Result, SubmitResult};
+use crate::clock::Clock;
 use crate::forge_io::writer::{MirrorStore, writer_for};
 use crate::runs::leases::Expired;
-use crate::state::AppState;
+use crate::state::{AppState, Forges, Merge};
 
 /// The one writer of lifecycle events. Cheap to clone. Every call runs to its end on its own task: a caller
 /// that stops waiting does not cut it off between a forge write and the event that records it.
 #[derive(Clone)]
 pub struct Engine {
-    core: Arc<Core>,
+    pub(super) core: Arc<Core>,
 }
 
 fn slots(pool_max: u32) -> usize {
@@ -32,21 +34,34 @@ impl Engine {
         mirror: Option<Arc<dyn MirrorStore>>,
         outside: Arc<dyn Outside>,
     ) -> Self {
-        let pool_max = state.pool.options().get_max_connections();
-        let core = Core {
-            pool: state.pool.clone(),
-            clock: state.clock.clone(),
-            merge: state.merge.clone(),
-            forge: mirror.map(|mirror| {
-                writer_for(
-                    state.pool.clone(),
-                    state.forges.clone(),
-                    state.clock.clone(),
-                    mirror,
-                )
-            }),
+        Self::over(
+            state.pool.clone(),
+            state.clock.clone(),
+            state.forges.clone(),
+            state.merge.clone(),
+            mirror,
             outside,
-            slots: Semaphore::new(slots(pool_max)),
+        )
+    }
+
+    /// `new` from the parts of a state that is still being built.
+    pub(crate) fn over(
+        pool: PgPool,
+        clock: Arc<dyn Clock>,
+        forges: Arc<dyn Forges>,
+        merge: Arc<dyn Merge>,
+        mirror: Option<Arc<dyn MirrorStore>>,
+        outside: Arc<dyn Outside>,
+    ) -> Self {
+        let slots = Semaphore::new(slots(pool.options().get_max_connections()));
+        let forge = mirror.map(|mirror| writer_for(pool.clone(), forges, clock.clone(), mirror));
+        let core = Core {
+            pool,
+            clock,
+            merge,
+            forge,
+            outside,
+            slots,
         };
         Self {
             core: Arc::new(core),
