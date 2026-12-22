@@ -4,6 +4,8 @@ use std::sync::Mutex;
 
 use tokio::process::Command;
 
+use crate::group::{DEATH_WAIT, until_dead};
+
 pub const FIRST_RUN_UID: u32 = 10001;
 pub const RUN_SLOTS: u32 = 32;
 
@@ -107,13 +109,13 @@ fn kill_command(identity: Identity) -> Command {
     command
 }
 
-/// Kills every process of `identity` and waits until none runs, so no leftover of a run survives into the
-/// next run of that uid.
-pub async fn kill_all(identity: Identity) {
+/// Kills every process of `identity`, so no leftover of a run survives into the next run of that uid.
+/// False when one still runs after the wait.
+pub async fn kill_all(identity: Identity) -> bool {
     if let Ok(mut child) = kill_command(identity).spawn() {
         let _ = child.wait().await;
     }
-    crate::group::until_dead(|process| process.uid == identity.uid).await;
+    until_dead(DEATH_WAIT, |process| process.uid == identity.uid).await
 }
 
 /// [`kill_all`] for a `Drop`, where nothing can be awaited.

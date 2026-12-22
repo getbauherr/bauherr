@@ -8,7 +8,7 @@ use tokio::time::Instant;
 
 use crate::uid_pool::{Identity, kill_all_blocking};
 
-const DEATH_WAIT: Duration = Duration::from_secs(5);
+pub(crate) const DEATH_WAIT: Duration = Duration::from_secs(5);
 const DEATH_POLL: Duration = Duration::from_millis(2);
 
 /// A child that leads its own process group. Dropping the handle kills the whole group and, for a run
@@ -55,46 +55,65 @@ pub fn spawn_group(command: Command, identity: Option<Identity>) -> std::io::Res
     })
 }
 
-/// A process that still runs, as `/proc` shows it.
 pub(crate) struct Running {
     pub pgid: u32,
     pub uid: u32,
 }
 
-fn running() -> Vec<Running> {
-    let Ok(entries) = std::fs::read_dir("/proc") else {
-        return Vec::new();
-    };
-    entries
-        .flatten()
-        .filter_map(|entry| {
-            let stat = std::fs::read_to_string(entry.path().join("stat")).ok()?;
-            let mut fields = stat.rsplit_once(')')?.1.split_ascii_whitespace();
-            if matches!(fields.next()?, "Z" | "X") {
-                return None;
-            }
-            Some(Running {
-                pgid: fields.nth(1)?.parse().ok()?,
-                uid: entry.metadata().ok()?.uid(),
-            })
+fn running() -> std::io::Result<Vec<Running>> {
+    let live = std::fs::read_dir("/proc")?.flatten().filter_map(|entry| {
+        let stat = std::fs::read_to_string(entry.path().join("stat")).ok()?;
+        let mut fields = stat.rsplit_once(')')?.1.split_ascii_whitespace();
+        if matches!(fields.next()?, "Z" | "X") {
+            return None;
+        }
+        Some(Running {
+            pgid: fields.nth(1)?.parse().ok()?,
+            uid: entry.metadata().ok()?.uid(),
         })
-        .collect()
+    });
+    Ok(live.collect())
 }
 
-/// A kill only asks for the death: waits until none of the killed processes runs any more. A zombie no
-/// longer runs.
-pub(crate) async fn until_dead(killed: impl Fn(&Running) -> bool) {
-    let deadline = Instant::now() + DEATH_WAIT;
-    while running().iter().any(&killed) && Instant::now() < deadline {
+pub(crate) async fn until_dead(wait: Duration, killed: impl Fn(&Running) -> bool) -> bool {
+    let deadline = Instant::now() + wait;
+    loop {
+        if let Ok(Ok(live)) = tokio::task::spawn_blocking(running).await
+            && !live.iter().any(&killed)
+        {
+            return true;
+        }
+        if Instant::now() >= deadline {
+            return false;
+        }
         tokio::time::sleep(DEATH_POLL).await;
     }
 }
 
-/// Kills the whole process group of `child`, reaps it and waits until no process of the group runs.
-pub async fn kill_group(child: &mut Group) {
+/// Kills the whole process group of `child` and reaps it. False when a process of the group still runs
+/// after the wait.
+pub async fn kill_group(child: &mut Group) -> bool {
     let _ = child.start_kill();
     let _ = tokio::time::timeout(DEATH_WAIT, child.wait()).await;
-    if let Some(pgid) = child.pgid {
-        until_dead(|process| process.pgid == pgid).await;
+    match child.pgid {
+        Some(pgid) => until_dead(DEATH_WAIT, |process| process.pgid == pgid).await,
+        None => true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_group_counts_as_dead_only_when_none_of_its_processes_runs() {
+        let mut command = Command::new("sh");
+        command.args(["-c", "sleep 30 & sleep 30"]);
+        let mut child = spawn_group(command, None).unwrap();
+        let pgid = child.pgid.unwrap();
+        let short = Duration::from_millis(50);
+        assert!(!until_dead(short, |process| process.pgid == pgid).await);
+        assert!(kill_group(&mut child).await);
+        assert!(until_dead(short, |process| process.pgid == pgid).await);
     }
 }
