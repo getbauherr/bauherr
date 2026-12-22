@@ -22,7 +22,7 @@ use crate::views::messages::{MessageView, messages_of};
 use crate::views::run::run_page;
 use crate::views::ticket::{TicketView, ticket};
 use crate::views::ticket_relations::{
-    Candidate, TicketRelations, item_of_record, load_ticket_relations, search_tickets,
+    Candidate, TicketRelations, load_ticket_relations, search_tickets,
 };
 
 const QUERY_MAX: usize = 200;
@@ -160,10 +160,13 @@ async fn candidates(
         return Err(ApiError::NotFound);
     }
     let mut conn = state.pool.acquire().await?;
-    if item_of_record(&mut *conn, workspace.id, id)
-        .await?
-        .is_none()
-    {
+    let known: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM records WHERE id = $1 AND workspace_id = $2")
+            .bind(id)
+            .bind(workspace.id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if known.is_none() {
         return Err(ApiError::NotFound);
     }
     Ok(Json(
