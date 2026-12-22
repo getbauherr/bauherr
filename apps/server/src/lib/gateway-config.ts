@@ -14,6 +14,12 @@ export const KEY_LOCATION =
 const OLD_KEY_LOCATION =
   'coalesce(request.headers["x-agw-key"], request.headers["authorization"].stripPrefix("Bearer "))'
 
+/** agentgateway 1.7's default user expression. 1.8 dropped `apiKey.name` from the default, but budgets and session
+ * cost query `request_logs.agentgateway_user` by key name (gateway-admin.ts, gateway-usage.ts). */
+export const USER_ATTRIBUTE =
+  'coalesce(apiKey["agentgateway.dev/owner"], apiKey.user, apiKey.name, apiKey.owner, jwt.sub, jwt.email, ' +
+  'basicAuth.username, source.identity.namespace + "/" + source.identity.serviceAccount, source.subjectCn, null)'
+
 export const SESSION_LOG_FIELDS = {
   session: 'request.headers["x-bauherr-session"]',
   role: 'request.headers["x-bauherr-role"]',
@@ -58,6 +64,11 @@ const addClaudeModel = (models: Model[]): void => {
   models.splice(models.indexOf(sub) + 1, 0, { ...rest, name: 'claude-*' })
 }
 
+const pinUserAttribute = (cfg: GatewayConfig): void => {
+  const attrs = (cfg.config?.standardAttributes ?? {}) as Record<string, unknown>
+  if (!attrs.user) cfg.config = { ...cfg.config, standardAttributes: { ...attrs, user: USER_ATTRIBUTE } }
+}
+
 export const ensureManaged = (
   cfg: GatewayConfig,
   catalogFiles: string[],
@@ -71,6 +82,7 @@ export const ensureManaged = (
   if (location?.expression === OLD_KEY_LOCATION) location.expression = KEY_LOCATION
   stripKeyHeaders(models)
   addClaudeModel(models)
+  pinUserAttribute(cfg)
   if (catalogFiles.length)
     cfg.config = { ...cfg.config, modelCatalog: catalogFiles.map((f) => ({ file: join(dir(), 'catalogs', f) })) }
   return JSON.stringify(cfg) !== before

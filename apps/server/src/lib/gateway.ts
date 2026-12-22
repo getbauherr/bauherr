@@ -16,6 +16,7 @@ export {
   renderModels,
   SESSION_LOG_FIELDS,
   syncManagedConfig,
+  USER_ATTRIBUTE,
   withConfig,
 } from './gateway-config'
 export { providerFile, removeProvider, removeWorkspaceProviders, writeProvider, writeSecretFile } from './gateway-files'

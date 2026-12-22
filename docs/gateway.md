@@ -1,6 +1,6 @@
 # The gateway
 
-Every model call of the factory goes through one bundled gateway: [agentgateway](https://agentgateway.dev), image `cr.agentgateway.dev/agentgateway:v1.7.0`. That covers the Runner, CI Runs, chat answers and your own coding sessions. The gateway counts tokens, prices them and enforces the budget. Insights knows the cost of a run when its session passes the Claude Code session id on connect.
+Every model call of the factory goes through one bundled gateway: [agentgateway](https://agentgateway.dev), image `cr.agentgateway.dev/agentgateway:v1.8.1`. That covers the Runner, CI Runs, chat answers and your own coding sessions. The gateway counts tokens, prices them and enforces the budget. Insights knows the cost of a run when its session passes the Claude Code session id on connect.
 
 Set up a session: Settings › AI usage › **Measure session cost**, or the **Agent team** page.
 

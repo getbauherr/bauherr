@@ -66,8 +66,8 @@ services:
       interval: 5s
       retries: 10
   gateway:
-    # Never downgrade this image: v1.7.0 migrated the request-log database to migration 3 and an older image then crash-loops (docs/gateway.md).
-    image: cr.agentgateway.dev/agentgateway:v1.7.0@sha256:60216aafb03d37f94e952ff3d51d2f630a65b10ecaebdc0a864882f92610c45b
+    # Never downgrade this image: each upgrade can migrate the request-log database (v1.7.0: migration 3) and an older image then crash-loops (docs/gateway.md).
+    image: cr.agentgateway.dev/agentgateway:v1.8.1@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
     user: "0" # provider key files are 0600 and written by root in app/poller
     command: [-f, /gateway/config.yaml]
     ports: ["127.0.0.1:${GATEWAY_PORT:-4000}:4000"] # loopback only (never 0.0.0.0), host port from GATEWAY_PORT: sessions on this machine; remote sessions go through a TLS proxy (docs/gateway.md). Admin API :15000 stays internal

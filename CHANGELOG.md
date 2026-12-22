@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file. Format: [Keep a
 
 ## Unreleased
 
+### Changed behaviour
+- Upgrade agentgateway v1.7.0 → v1.8.1. Bauherr pins the 1.7 user attribution (`config.standardAttributes.user`) so budgets and session cost keep matching the key name; existing installs get it on the next Bauherr start. Bedrock Connections now use Bedrock's native endpoints, which need `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream`; set `AGENTGATEWAY_BEDROCK_RUNTIME_CONVERSE=true` on the gateway to keep Converse. Move forward only: see docs/gateway.md, "Never downgrade the gateway image".
+
 ## 0.5.0 - 2026-11-17
 
 Promoted from v0.5.0-rc.2 (commit 902a319).
