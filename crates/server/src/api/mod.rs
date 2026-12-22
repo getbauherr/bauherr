@@ -1,8 +1,10 @@
 pub mod auth;
 pub mod csrf;
 pub mod extract;
+pub mod files;
 pub mod health;
 pub mod refs;
+pub mod tickets;
 
 use std::path::Path;
 
@@ -45,12 +47,18 @@ fn api(state: &AppState) -> Router<AppState> {
 
 /// Routes that authenticate by the session cookie. Every unsafe method on them passes `csrf::guard`.
 fn session_routes() -> Router<AppState> {
-    Router::new().merge(auth::routes()).merge(refs::routes())
+    Router::new()
+        .merge(auth::routes())
+        .merge(refs::routes())
+        .merge(tickets::routes())
+        .merge(files::routes())
 }
 
 /// Routes that authenticate by token, signature or bearer key, or not at all.
 fn open_routes() -> Router<AppState> {
-    Router::new().route("/health", get(health::get))
+    Router::new()
+        .route("/health", get(health::get))
+        .merge(files::token_routes())
 }
 
 fn spa(dist: &Path) -> ServeDir<ServeFile> {
