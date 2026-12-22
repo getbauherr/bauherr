@@ -1,5 +1,6 @@
 use anyhow::{Context, bail};
 use bauherr_server::api::health;
+use bauherr_server::cli;
 use bauherr_server::config::{Config, DatabaseConfig, Secret};
 use bauherr_server::db;
 use clap::{Parser, Subcommand};
@@ -46,15 +47,15 @@ enum Command {
         hook: Hook,
     },
     /// Installs Bauherr into a folder and starts it.
-    Init,
+    Init(cli::InstallArgs),
     /// Starts an installed Bauherr.
-    Up,
+    Up(cli::InstallArgs),
     /// Stops an installed Bauherr.
-    Down,
+    Down(cli::DownArgs),
     /// Shows the containers of an installed Bauherr.
-    Status,
+    Status(cli::DirArgs),
     /// Moves an installed Bauherr to this version.
-    Upgrade,
+    Upgrade(cli::DirArgs),
     /// Works on a pack of skills and rules.
     Pack {
         #[command(subcommand)]
@@ -71,7 +72,7 @@ enum Hook {
 #[derive(Subcommand)]
 enum PackCommand {
     /// Checks a pack folder.
-    Lint,
+    Lint(cli::PackArgs),
 }
 
 #[tokio::main]
@@ -100,12 +101,14 @@ async fn main() -> anyhow::Result<()> {
         #[cfg(feature = "fake-forge")]
         Command::Seed { .. } => not_implemented("seed"),
         Command::Hook { .. } => not_implemented("hook"),
-        Command::Init => not_implemented("init"),
-        Command::Up => not_implemented("up"),
-        Command::Down => not_implemented("down"),
-        Command::Status => not_implemented("status"),
-        Command::Upgrade => not_implemented("upgrade"),
-        Command::Pack { .. } => not_implemented("pack"),
+        Command::Init(args) => cli::finish(cli::init(&args)),
+        Command::Up(args) => cli::finish(cli::up(&args)),
+        Command::Down(args) => cli::finish(cli::down(&args)),
+        Command::Status(args) => cli::finish(cli::status(&args)),
+        Command::Upgrade(args) => cli::finish(cli::upgrade(&args)),
+        Command::Pack {
+            command: PackCommand::Lint(args),
+        } => cli::finish(cli::pack_lint(&args)),
     }
 }
 
