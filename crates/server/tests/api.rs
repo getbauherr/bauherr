@@ -9,8 +9,7 @@ use axum::body::Body;
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, ORIGIN};
 use axum::http::{Method, Request, StatusCode};
 use axum::middleware::from_fn_with_state;
-use axum::routing::{any, get};
-use bauherr_server::api::extract::{Admin, AgentKey, Bauherr, ProductOwner, Session};
+use axum::routing::any;
 use bauherr_server::api::{csrf, health};
 use bauherr_server::jobs;
 use chrono::TimeDelta;
@@ -292,32 +291,4 @@ async fn the_harness_posts_like_the_spa_and_passes_the_guard(pool: PgPool) {
         guarded.oneshot(request).await.unwrap().status(),
         StatusCode::OK
     );
-}
-
-#[sqlx::test]
-async fn every_extractor_refuses_until_auth_is_built(pool: PgPool) {
-    let app = TestApp::new(pool);
-    let routes = Router::new()
-        .route("/session", get(|_: Session| async {}))
-        .route("/product-owner", get(|_: ProductOwner| async {}))
-        .route("/bauherr", get(|_: Bauherr| async {}))
-        .route("/admin", get(|_: Admin| async {}))
-        .route("/agent", get(|_: AgentKey| async {}))
-        .with_state(app.state.clone());
-    let cases = [
-        ("/session", 401, r#"{"error":"Sign in first."}"#),
-        ("/product-owner", 404, ""),
-        ("/bauherr", 404, ""),
-        ("/admin", 404, ""),
-        ("/agent", 401, r#"{"error":"Sign in first."}"#),
-    ];
-    for (path, status, body) in cases {
-        let request = Request::get(path).body(Body::empty()).unwrap();
-        let reply = Reply::of(routes.clone().oneshot(request).await.unwrap()).await;
-        assert_eq!(
-            (reply.status.as_u16(), reply.text().as_str()),
-            (status, body),
-            "{path}"
-        );
-    }
 }

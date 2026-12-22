@@ -1,5 +1,7 @@
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
+pub mod auth;
+
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
