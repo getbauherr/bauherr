@@ -13,11 +13,12 @@ use ts_rs::TS;
 use super::limit::AlertLimits;
 use super::parse::parse_alerts;
 use super::receive::receive_alert;
-use super::store::alert_target;
+use super::store::{AlertTarget, alert_target};
 use super::{AlertError, Outcome};
 use crate::clock::Clock;
 use crate::config::Keys;
-use crate::forge_io::writer::{ForgeWriter, ProductTarget, WriteError};
+use crate::forge_io::writer::{ForgeWriter, ProductTarget};
+use crate::requests::is_forge_refusal;
 
 /// The most a sender may post in one request.
 pub const MAX_ALERT_BYTES: usize = 256 * 1024;
@@ -90,27 +91,33 @@ pub fn bearer_fits(header: Option<&str>, secret: &str) -> bool {
     constant_time_eq(&digest(given), &digest(secret)) && !given.is_empty()
 }
 
-/// Receives the alerts of one request. `body` is `None` when it was larger than `MAX_ALERT_BYTES`: the route
-/// stops reading at the cap. An error that is no forge refusal is the caller's 500.
-pub async fn handle_alert(
+/// The Product's alert target when intake is on and the header carries its secret. The route calls this before
+/// it reads the body: anyone else gets 404 without a byte read.
+pub async fn authorise(
     deps: &AlertDeps<'_>,
     product: i64,
     authorization: Option<&str>,
-    body: Option<&[u8]>,
-) -> Result<AlertReply, AlertError> {
-    let target = if product > 0 {
-        alert_target(deps.pool, deps.keys, product).await?
-    } else {
-        None
-    };
-    let Some(target) = target.filter(|target| {
+) -> Result<Option<AlertTarget>, AlertError> {
+    if product <= 0 {
+        return Ok(None);
+    }
+    let target = alert_target(deps.pool, deps.keys, product).await?;
+    Ok(target.filter(|target| {
         target.enabled
             && target.secret.as_ref().is_some_and(|secret| {
                 !secret.expose().is_empty() && bearer_fits(authorization, secret.expose())
             })
-    }) else {
-        return Ok(AlertReply::NotFound);
-    };
+    }))
+}
+
+/// Receives the alerts of one authorised request. `body` is `None` when it was larger than `MAX_ALERT_BYTES`:
+/// the route stops reading at the cap. An error that is no forge refusal is the caller's 500.
+pub async fn handle_alert(
+    deps: &AlertDeps<'_>,
+    product: i64,
+    target: &AlertTarget,
+    body: Option<&[u8]>,
+) -> Result<AlertReply, AlertError> {
     let json: Option<Value> = body
         .map(|bytes| serde_json::from_str(&String::from_utf8_lossy(bytes)).unwrap_or(Value::Null));
     let alerts = json.as_ref().and_then(parse_alerts);
@@ -137,13 +144,11 @@ pub async fn handle_alert(
             Ok(Outcome::Opened) => result.opened += 1,
             Ok(Outcome::Commented) => result.commented += 1,
             Ok(Outcome::Ignored) => result.ignored += 1,
-            Err(AlertError::Write(error)) => return Ok(AlertReply::Failed(write_text(&error))),
+            Err(AlertError::Write(error)) if is_forge_refusal(&error) => {
+                return Ok(AlertReply::Failed(error.to_string()));
+            }
             Err(error) => return Err(error),
         }
     }
     Ok(AlertReply::Accepted(result))
-}
-
-fn write_text(error: &WriteError) -> String {
-    error.to_string()
 }

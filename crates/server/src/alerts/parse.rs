@@ -3,7 +3,6 @@ use std::collections::BTreeMap;
 
 use bauherr_core::limits::{js_trim, utf16_prefix};
 use serde_json::Value;
-use url::Url;
 
 use crate::auth::sha256_hex;
 
@@ -62,7 +61,7 @@ pub fn fingerprint_hash(fingerprint: &str) -> String {
 }
 
 fn link_of(value: Option<&str>) -> Option<String> {
-    let url = Url::parse(value?).ok()?;
+    let url = reqwest::Url::parse(value?).ok()?;
     matches!(url.scheme(), "http" | "https").then(|| url.to_string())
 }
 
@@ -118,6 +117,7 @@ fn from_group(body: &Value) -> Option<Vec<Alert>> {
         .filter(|list| !list.is_empty())?;
     let mut alerts = Vec::new();
     for item in list {
+        let item = item.as_object()?;
         let status = text(item.get("status"))?;
         let labels = texts(item.get("labels"))?;
         let annotations = texts(item.get("annotations"))?;

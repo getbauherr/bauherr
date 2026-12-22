@@ -13,9 +13,11 @@ pub use self::limit::{ALERTS_PER_MINUTE, AlertLimits};
 pub use self::parse::{Alert, MAX_ALERTS, Severity, fingerprint_hash, parse_alerts, severity_of};
 pub use self::receive::{ALERT_REPORTER, NEW_TICKETS_PER_HOUR, receive_alert};
 pub use self::route::{
-    AlertDeps, AlertReply, AlertResult, MAX_ALERT_BYTES, bearer_fits, handle_alert,
+    AlertDeps, AlertReply, AlertResult, MAX_ALERT_BYTES, authorise, bearer_fits, handle_alert,
 };
-pub use self::store::{AlertState, AlertTarget, OpenAlert, alert_state, alert_target};
+pub use self::store::{
+    AlertState, AlertTarget, OpenAlert, alert_state, alert_target, create_alert_secret,
+};
 
 use crate::error::ApiError;
 use crate::forge_io::writer::WriteError;

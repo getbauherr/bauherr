@@ -1,3 +1,5 @@
+use std::fmt::Write;
+
 use bauherr_core::views::stages::TERMINAL_EVENTS;
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::Serialize;
@@ -6,7 +8,7 @@ use ts_rs::TS;
 
 use super::AlertError;
 use crate::config::{Keys, Secret};
-use crate::secrets::decrypt;
+use crate::secrets::{SecretError, decrypt, seal};
 
 /// A Product that may receive alerts: its Workspace, whether intake is on, and the secret a sender must bring.
 #[derive(Debug, Clone)]
@@ -76,6 +78,28 @@ pub async fn alert_state(
         enabled: enabled == Some(true),
         has_secret,
     })
+}
+
+/// Replaces the Product's alert secret by 32 random bytes as hex and returns it: the only time it is shown.
+pub async fn create_alert_secret(
+    db: impl PgExecutor<'_>,
+    keys: &Keys,
+    workspace: i64,
+    product: i64,
+) -> Result<Secret, AlertError> {
+    let mut bytes = [0_u8; 32];
+    getrandom::fill(&mut bytes).map_err(|_| SecretError::NoRandom)?;
+    let mut plain = String::with_capacity(64);
+    for byte in bytes {
+        let _ = write!(plain, "{byte:02x}");
+    }
+    sqlx::query("UPDATE products SET incident_secret = $3 WHERE id = $1 AND workspace_id = $2")
+        .bind(product)
+        .bind(workspace)
+        .bind(seal(keys, &plain)?)
+        .execute(db)
+        .await?;
+    Ok(Secret::new(plain))
 }
 
 /// The newest Ticket of the alert whose log does not end in a closing event.

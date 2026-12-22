@@ -26,7 +26,6 @@ fn storm_of(alert: &Alert) -> Alert {
     }
 }
 
-/// The outcome, or `None` when the hourly cap of new alert Tickets is reached.
 async fn within_cap(
     pool: &PgPool,
     writer: &ForgeWriter,

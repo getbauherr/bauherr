@@ -8,7 +8,7 @@ use bauherr_core::events::{Actor, AppEvent, Closed};
 use bauherr_forge::{ForgeRead, Issue};
 use bauherr_server::alerts::{
     ALERTS_PER_MINUTE, AlertDeps, AlertLimits, AlertReply, AlertResult, MAX_ALERT_BYTES,
-    NEW_TICKETS_PER_HOUR, alert_state, handle_alert,
+    NEW_TICKETS_PER_HOUR, alert_state, authorise, create_alert_secret, handle_alert,
 };
 use bauherr_server::secrets::seal;
 use bauherr_server::store::events::{NewEvent, append_event};
@@ -79,9 +79,10 @@ impl Rig {
             clock: &*app.state.clock,
             limits: &self.limits,
         };
-        handle_alert(&deps, product, authorization, body)
-            .await
-            .unwrap()
+        let Some(target) = authorise(&deps, product, authorization).await.unwrap() else {
+            return AlertReply::NotFound;
+        };
+        handle_alert(&deps, product, &target, body).await.unwrap()
     }
 
     async fn send_raw(&self, body: &Value, authorization: Option<&str>) -> AlertReply {
@@ -491,13 +492,48 @@ async fn the_product_settings_show_whether_alerts_are_on_and_have_a_secret(pool:
         .await
         .unwrap();
     assert!(state.enabled && state.has_secret);
+    let elsewhere = alert_state(pool, world.workspace + 1, world.product)
+        .await
+        .unwrap();
+    assert!(!elsewhere.enabled && !elsewhere.has_secret);
     rig.configure(false, None).await;
     let off = alert_state(pool, world.workspace, world.product)
         .await
         .unwrap();
     assert!(!off.enabled && !off.has_secret);
-    let elsewhere = alert_state(pool, world.workspace + 1, world.product)
+}
+
+#[sqlx::test]
+async fn a_created_secret_is_stored_encrypted_and_opens_the_route(pool: PgPool) {
+    let rig = Rig::new(pool).await;
+    let world = rig.bench.world;
+    let app = &rig.bench.app;
+    let secret = create_alert_secret(&app.pool, &app.state.keys, world.workspace, world.product)
         .await
         .unwrap();
-    assert!(!elsewhere.enabled && !elsewhere.has_secret);
+    assert_eq!(secret.expose().len(), 64);
+    let stored: String = sqlx::query_scalar("SELECT incident_secret FROM products WHERE id = $1")
+        .bind(world.product)
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert!(stored.starts_with("enc:v1:"));
+    let header = format!("Bearer {}", secret.expose());
+    assert!(matches!(
+        rig.send_raw(&generic(&json!({})), Some(&header)).await,
+        AlertReply::Accepted(_)
+    ));
+    assert_eq!(rig.send(&generic(&json!({}))).await, AlertReply::NotFound);
+    create_alert_secret(
+        &app.pool,
+        &app.state.keys,
+        world.workspace + 1,
+        world.product,
+    )
+    .await
+    .unwrap();
+    assert!(matches!(
+        rig.send_raw(&generic(&json!({})), Some(&header)).await,
+        AlertReply::Accepted(_)
+    ));
 }

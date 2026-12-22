@@ -137,6 +137,10 @@ fn a_generic_alert_is_trimmed_cut_and_checked() {
         Value::Null,
         json!({ "alerts": [] }),
         json!({ "alerts": [{ "labels": { "a": 1 } }] }),
+        json!({ "alerts": [null] }),
+        json!({ "alerts": [5] }),
+        json!({ "alerts": ["x"] }),
+        json!({ "alerts": [[]] }),
     ] {
         assert_eq!(parse_alerts(&broken), None, "{broken}");
     }

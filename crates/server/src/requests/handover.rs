@@ -37,10 +37,20 @@ async fn record_delivery(
     Ok(())
 }
 
+/// Waits for every comment being written: an event insert holds a share lock on the record row.
+async fn wait_for_writers(db: &mut PgConnection, record_id: i64) -> sqlx::Result<()> {
+    sqlx::query("SELECT id FROM records WHERE id = $1 FOR UPDATE")
+        .bind(record_id)
+        .fetch_optional(db)
+        .await?;
+    Ok(())
+}
+
 /// Reads the unseen comments and records them as given to the run, in one locked transaction: two runs never
 /// get the same comment.
 pub async fn hand_over(pool: &PgPool, record_id: i64, run_id: i64) -> Result<Vec<RequestComment>> {
     db::with_record_lock(pool, record_id, async |conn: &mut PgConnection| {
+        wait_for_writers(conn, record_id).await?;
         let comments = unseen_comments(conn, record_id).await?;
         record_delivery(conn, record_id, run_id, &comments).await?;
         Ok(comments)
@@ -56,6 +66,7 @@ pub async fn mark_delivered(
     comments: &[RequestComment],
 ) -> Result<()> {
     db::with_record_lock(pool, record_id, async |conn: &mut PgConnection| {
+        wait_for_writers(conn, record_id).await?;
         record_delivery(conn, record_id, run_id, comments).await
     })
     .await

@@ -56,7 +56,6 @@ async fn say(pool: &PgPool, draft: &Draft, text: &str) -> Result<()> {
     Ok(())
 }
 
-/// Offers the open request the person may mean instead; true when one was offered and the turn ends.
 async fn offer_similar(pool: &PgPool, draft: &Draft) -> Result<bool> {
     let said: Vec<String> = turns_of(pool, draft.conversation_id)
         .await?

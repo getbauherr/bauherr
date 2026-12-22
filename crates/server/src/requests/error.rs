@@ -30,6 +30,14 @@ pub enum RequestsError {
     Skill(#[from] std::io::Error),
 }
 
+/// Whether the writer refused for a reason the person can read, as opposed to a failure of ours.
+pub fn is_forge_refusal(error: &WriteError) -> bool {
+    !matches!(
+        error,
+        WriteError::Connect(_) | WriteError::Store(_) | WriteError::Db(_)
+    )
+}
+
 /// `RequestError` and a refused comment answer 400, the model and the forge 502, a refused upload its own
 /// status.
 impl From<RequestsError> for ApiError {
@@ -40,7 +48,7 @@ impl From<RequestsError> for ApiError {
             RequestsError::Model(failure) => {
                 Self::Refused(StatusCode::BAD_GATEWAY, failure.to_string())
             }
-            RequestsError::Write(failure) => {
+            RequestsError::Write(failure) if is_forge_refusal(&failure) => {
                 Self::Refused(StatusCode::BAD_GATEWAY, failure.to_string())
             }
             RequestsError::Api(api) => api,

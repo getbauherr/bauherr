@@ -39,7 +39,6 @@ async fn files_of_message(deps: &CommentDeps<'_>, message_id: i64) -> sqlx::Resu
         .collect())
 }
 
-/// The first picture of the latest plan or ready step of the request's story.
 async fn picture_of(deps: &CommentDeps<'_>, comment: &NewComment) -> Result<Option<Link>> {
     let mut conn = deps.pool.acquire().await?;
     let story = request_story(

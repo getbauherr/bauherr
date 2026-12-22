@@ -4,12 +4,12 @@
 mod common;
 mod writer_support;
 
-use bauherr_core::events::{AppEvent, CommentRole};
+use bauherr_core::events::{Actor, AppEvent, CommentRole};
 use bauherr_core::requests::RequestComment;
 use bauherr_server::requests::{
     NewComment, hand_over, mark_delivered, post_comment, request_conversation, unseen_comments,
 };
-use bauherr_server::store::events::read_events;
+use bauherr_server::store::events::{NewEvent, append_event, read_events};
 use sqlx::PgPool;
 use writer_support::Bench;
 
@@ -152,4 +152,40 @@ async fn marking_delivered_takes_the_comments_out_of_the_unseen_and_an_empty_lis
     mark_delivered(pool, s.record, 5, &seen).await.unwrap();
     assert_eq!(s.delivered().await.len(), 1);
     assert!(s.handed(6).await.is_empty());
+}
+
+#[sqlx::test]
+async fn a_hand_over_waits_for_a_comment_still_being_written(pool: PgPool) {
+    let s = Scene::new(pool).await;
+    let pool = s.bench.app.pool.clone();
+    let mut writing = pool.begin().await.unwrap();
+    append_event(
+        &mut *writing,
+        s.record,
+        &NewEvent {
+            event: AppEvent::RequestCommented {
+                message_id: 1,
+                author: "maria".to_owned(),
+                role: CommentRole::ProductOwner,
+                text: "still being written".to_owned(),
+                files: 0,
+            },
+            actor: Actor::Owner,
+            actor_id: Some("maria".to_owned()),
+        },
+    )
+    .await
+    .unwrap();
+    s.comment("written and committed").await;
+    let record = s.record;
+    let handing = tokio::spawn(async move { hand_over(&pool, record, 1).await.unwrap() });
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!handing.is_finished());
+    writing.commit().await.unwrap();
+    let handed = handing.await.unwrap();
+    assert_eq!(
+        texts(&handed),
+        ["still being written", "written and committed"]
+    );
+    assert!(s.handed(2).await.is_empty());
 }
