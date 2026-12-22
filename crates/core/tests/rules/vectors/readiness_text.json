@@ -1,0 +1,400 @@
+[
+ {
+  "agents": [
+   {
+    "text": "Run `pnpm test` before a push.",
+    "out": true
+   },
+   {
+    "text": "```bash\npnpm test\n```",
+    "out": true
+   },
+   {
+    "text": "We test a lot.\n```bash\npnpm build\n```",
+    "out": false
+   },
+   {
+    "text": "",
+    "out": false
+   },
+   {
+    "text": "no test span `build` and `lint`",
+    "out": false
+   },
+   {
+    "text": "`a` `TEST` `b`",
+    "out": true
+   },
+   {
+    "text": "one ` tick test",
+    "out": false
+   },
+   {
+    "text": "test `",
+    "out": false
+   },
+   {
+    "text": "x\n   ```\nTest it\n```\nTest again",
+    "out": true
+   },
+   {
+    "text": "  ```js\n  npm run build\n  ```\n tests",
+    "out": false
+   },
+   {
+    "text": "``test``",
+    "out": true
+   },
+   {
+    "text": "`a\\`test`",
+    "out": true
+   },
+   {
+    "text": "```\nnothing\n```\n`Test`",
+    "out": true
+   },
+   {
+    "text": "`` test",
+    "out": false
+   },
+   {
+    "text": "text `a` `b test c` x",
+    "out": true
+   },
+   {
+    "text": "`te`st`",
+    "out": false
+   },
+   {
+    "text": "TEsT in prose",
+    "out": false
+   },
+   {
+    "text": "~~~\ntest\n~~~",
+    "out": false
+   }
+  ]
+ },
+ {
+  "settings": [
+   {
+    "change": {
+     "setting": "required-checks",
+     "names": [
+      "lint",
+      "test"
+     ]
+    },
+    "target": {
+     "pathSets": {},
+     "riskAreas": []
+    },
+    "out": {
+     "requiredChecks": "lint, test"
+    },
+    "described": "lint, test"
+   },
+   {
+    "change": {
+     "setting": "required-checks",
+     "names": [
+      "lint",
+      "test"
+     ]
+    },
+    "target": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ]
+     },
+     "riskAreas": []
+    },
+    "out": {
+     "requiredChecks": "lint, test"
+    },
+    "described": "lint, test"
+   },
+   {
+    "change": {
+     "setting": "required-checks",
+     "names": [
+      "lint",
+      "test"
+     ]
+    },
+    "target": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ],
+      "zed": []
+     },
+     "riskAreas": [
+      "zed",
+      "auth",
+      "zed"
+     ]
+    },
+    "out": {
+     "requiredChecks": "lint, test"
+    },
+    "described": "lint, test"
+   },
+   {
+    "change": {
+     "setting": "required-checks",
+     "names": []
+    },
+    "target": {
+     "pathSets": {},
+     "riskAreas": []
+    },
+    "out": {
+     "requiredChecks": ""
+    },
+    "described": ""
+   },
+   {
+    "change": {
+     "setting": "required-checks",
+     "names": []
+    },
+    "target": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ]
+     },
+     "riskAreas": []
+    },
+    "out": {
+     "requiredChecks": ""
+    },
+    "described": ""
+   },
+   {
+    "change": {
+     "setting": "required-checks",
+     "names": []
+    },
+    "target": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ],
+      "zed": []
+     },
+     "riskAreas": [
+      "zed",
+      "auth",
+      "zed"
+     ]
+    },
+    "out": {
+     "requiredChecks": ""
+    },
+    "described": ""
+   },
+   {
+    "change": {
+     "setting": "risk-areas",
+     "sets": [
+      {
+       "name": "auth",
+       "paths": [
+        "src/auth/**"
+       ]
+      },
+      {
+       "name": "infra",
+       "paths": [
+        "infra/**"
+       ]
+      }
+     ]
+    },
+    "target": {
+     "pathSets": {},
+     "riskAreas": []
+    },
+    "out": {
+     "pathSets": {
+      "auth": [
+       "src/auth/**"
+      ],
+      "infra": [
+       "infra/**"
+      ]
+     },
+     "riskAreas": [
+      "auth",
+      "infra"
+     ]
+    },
+    "described": "auth: src/auth/**\ninfra: infra/**"
+   },
+   {
+    "change": {
+     "setting": "risk-areas",
+     "sets": [
+      {
+       "name": "auth",
+       "paths": [
+        "src/auth/**"
+       ]
+      },
+      {
+       "name": "infra",
+       "paths": [
+        "infra/**"
+       ]
+      }
+     ]
+    },
+    "target": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ]
+     },
+     "riskAreas": []
+    },
+    "out": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ],
+      "infra": [
+       "infra/**"
+      ]
+     },
+     "riskAreas": [
+      "auth",
+      "infra"
+     ]
+    },
+    "described": "auth: src/auth/**\ninfra: infra/**"
+   },
+   {
+    "change": {
+     "setting": "risk-areas",
+     "sets": [
+      {
+       "name": "auth",
+       "paths": [
+        "src/auth/**"
+       ]
+      },
+      {
+       "name": "infra",
+       "paths": [
+        "infra/**"
+       ]
+      }
+     ]
+    },
+    "target": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ],
+      "zed": []
+     },
+     "riskAreas": [
+      "zed",
+      "auth",
+      "zed"
+     ]
+    },
+    "out": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ],
+      "infra": [
+       "infra/**"
+      ],
+      "zed": []
+     },
+     "riskAreas": [
+      "zed",
+      "auth",
+      "infra"
+     ]
+    },
+    "described": "auth: src/auth/**\ninfra: infra/**"
+   },
+   {
+    "change": {
+     "setting": "risk-areas",
+     "sets": []
+    },
+    "target": {
+     "pathSets": {},
+     "riskAreas": []
+    },
+    "out": {
+     "pathSets": {},
+     "riskAreas": []
+    },
+    "described": ""
+   },
+   {
+    "change": {
+     "setting": "risk-areas",
+     "sets": []
+    },
+    "target": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ]
+     },
+     "riskAreas": []
+    },
+    "out": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ]
+     },
+     "riskAreas": []
+    },
+    "described": ""
+   },
+   {
+    "change": {
+     "setting": "risk-areas",
+     "sets": []
+    },
+    "target": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ],
+      "zed": []
+     },
+     "riskAreas": [
+      "zed",
+      "auth",
+      "zed"
+     ]
+    },
+    "out": {
+     "pathSets": {
+      "auth": [
+       "lib/auth/**"
+      ],
+      "zed": []
+     },
+     "riskAreas": [
+      "zed",
+      "auth"
+     ]
+    },
+    "described": ""
+   }
+  ]
+ }
+]
