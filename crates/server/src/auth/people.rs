@@ -5,6 +5,7 @@ use sqlx::{PgConnection, PgExecutor, PgPool};
 
 use super::access::{Assignment, AssignmentRow};
 use super::accounts::logins_of;
+use super::email;
 use crate::api::extract::{Account, Role};
 use crate::db;
 use crate::error::ApiError;
@@ -19,6 +20,7 @@ pub const PRODUCTS_OF_ANOTHER_WORKSPACE: &str =
 pub const ANOTHER_ADMIN_FIRST: &str = "Add another Admin first";
 pub const EMAIL_TAKEN: &str = "A user with the given email is already registered.";
 pub const VALUE_TAKEN: &str = "Value must be unique";
+pub const EMAIL_INVALID: &str = "Please enter a valid email address.";
 
 const ACCOUNT_LOCK_SPACE: i32 = 144;
 
@@ -53,6 +55,10 @@ pub async fn create(
     new: &NewAccount<'_>,
     now: DateTime<Utc>,
 ) -> Result<Account, ApiError> {
+    let email = new.email.trim().to_lowercase();
+    if !email::valid(&email) {
+        return Err(ApiError::Invalid(EMAIL_INVALID.to_owned()));
+    }
     db::transaction(pool, async |conn: &mut PgConnection| {
         let first_local = new.oidc_subject.is_none()
             && sqlx::query_scalar::<_, bool>("SELECT NOT EXISTS (SELECT 1 FROM accounts)")
@@ -71,7 +77,7 @@ pub async fn create(
              VALUES ($1, $2, $3, $4, CASE WHEN $4::text IS NULL THEN NULL ELSE $5::timestamptz END, $5, $5)
              RETURNING id, email, role, github_login",
         )
-        .bind(new.email.trim().to_lowercase())
+        .bind(&email)
         .bind(role.as_str())
         .bind(&new.password_hash)
         .bind(new.oidc_subject)

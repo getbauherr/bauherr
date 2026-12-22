@@ -7,9 +7,9 @@ use std::time::Duration;
 use bauherr_server::api::extract::{Account, Role};
 use bauherr_server::auth::access::{self, Assignment, AssignmentRow};
 use bauherr_server::auth::people::{
-    self, ACCOUNT_CHANGED, ANOTHER_ADMIN_FIRST, AccountChange, EMAIL_TAKEN, FORGE_LOGIN_TAKEN,
-    NewAccount, ONE_ASSIGNMENT_PER_WORKSPACE, ONLY_PRODUCT_OWNERS_HAVE_ASSIGNMENTS,
-    PRODUCTS_OF_ANOTHER_WORKSPACE, VALUE_TAKEN,
+    self, ACCOUNT_CHANGED, ANOTHER_ADMIN_FIRST, AccountChange, EMAIL_INVALID, EMAIL_TAKEN,
+    FORGE_LOGIN_TAKEN, NewAccount, ONE_ASSIGNMENT_PER_WORKSPACE,
+    ONLY_PRODUCT_OWNERS_HAVE_ASSIGNMENTS, PRODUCTS_OF_ANOTHER_WORKSPACE, VALUE_TAKEN,
 };
 use bauherr_server::auth::{accounts, keys};
 use bauherr_server::error::ApiError;
@@ -141,6 +141,8 @@ async fn the_first_account_becomes_admin_unless_it_comes_from_oidc(pool: PgPool)
             Ok(("second@example.com", Role::ProductOwner)),
         ),
         ("FIRST@example.com", Err(EMAIL_TAKEN)),
+        ("  ", Err(EMAIL_INVALID)),
+        ("third@localhost", Err(EMAIL_INVALID)),
     ];
     for (email, expected) in cases {
         let created = create(&pool, email, Role::ProductOwner, &[], &[]).await;

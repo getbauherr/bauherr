@@ -1,6 +1,7 @@
 pub mod access;
 pub mod accounts;
 pub mod cookies;
+mod email;
 pub mod keys;
 pub mod limiter;
 pub mod login;
