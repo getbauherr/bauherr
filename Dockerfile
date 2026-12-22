@@ -10,18 +10,20 @@ COPY web web
 RUN bun run build
 
 FROM node:24-slim AS claude
-# The CLI the Runner drives; keep in step with the pin of @anthropic-ai/claude-agent-sdk 0.3.312 that the TypeScript image shipped.
+# The CLI the Runner drives (the version of the bundled binary of @anthropic-ai/claude-agent-sdk 0.3.312 that the TypeScript image shipped), pinned by version and by the sha512 of the registry tarball.
 ARG CLAUDE_CODE_VERSION=2.1.312
+ARG CLAUDE_CODE_SHA512_X64=sha512-oj55HL9uasLWzym5eZNgC8xyk0N0H4hw8WdN0DeDuAlquhs2d4hhkQVZcRKvJarBB37IU9bbEGXZwtuhsex6EQ==
+ARG CLAUDE_CODE_SHA512_ARM64=sha512-2BYrAYcr5q9mG/7qD8NN8Mnh8YLvW1cj6O9WjLXHh4OoraA+vjwAYkP7dMyGXQ/nQW/ydw483j8G91dmsMBXPA==
 ARG TARGETARCH
-RUN arch=$([ "$TARGETARCH" = arm64 ] && echo arm64 || echo x64) \
+RUN if [ "$TARGETARCH" = arm64 ]; then arch=arm64; want=$CLAUDE_CODE_SHA512_ARM64; else arch=x64; want=$CLAUDE_CODE_SHA512_X64; fi \
     && mkdir /cc && cd /cc \
     && npm pack --silent "@anthropic-ai/claude-code-linux-$arch@$CLAUDE_CODE_VERSION" \
+    && got="sha512-$(node -e 'process.stdout.write(require("crypto").createHash("sha512").update(require("fs").readFileSync(process.argv[1])).digest("base64"))' ./*.tgz)" \
+    && [ "$got" = "$want" ] || { echo "claude-code tarball hash mismatch: $got"; exit 1; } \
     && tar xzf ./*.tgz \
     && install -m 0755 package/claude /usr/local/bin/claude
 
 FROM rust:1.99-trixie AS build
-# The toolchain of the image is the one the workspace asks for (rust-toolchain.toml would make rustup fetch components).
-ENV RUSTUP_TOOLCHAIN=stable
 WORKDIR /repo
 COPY Cargo.toml Cargo.lock ./
 COPY crates/core/Cargo.toml crates/core/
@@ -41,7 +43,8 @@ RUN find crates -name '*.rs' -exec touch {} + \
 
 
 FROM debian:trixie-slim
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+# procps: the Runner ends a Run with `kill -KILL -1` as the run user. docker-cli and the compose plugin: `bauherr init`, `up`, `down`, `status` and `upgrade` drive the host's Docker (socket mounted) when run from this image.
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates procps docker-cli docker-compose && rm -rf /var/lib/apt/lists/*
 # Each concurrent Run drops to its own user of this pool (uid = gid = FIRST_RUN_UID + slot, 32 slots) for the agent, its git and its proof commands.
 RUN for i in $(seq 0 31); do groupadd --gid $((10001+i)) runner$i && useradd --uid $((10001+i)) --gid $((10001+i)) --no-create-home --shell /usr/sbin/nologin runner$i; done
 COPY --from=claude /usr/local/bin/claude /usr/local/bin/claude

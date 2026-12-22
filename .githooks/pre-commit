@@ -5,4 +5,5 @@ if [ -n "$(git diff --cached --name-only --diff-filter=ACMR -- '*.rs')" ]; then
 fi
 if [ -n "$(git diff --cached --name-only --diff-filter=ACMR -- 'web/*.ts' 'web/*.tsx' 'web/*.mts')" ]; then
   bun run typecheck
+  bun run lint
 fi

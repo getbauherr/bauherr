@@ -50,8 +50,13 @@ jobs:
           BAUHERR_FORBIDDEN_NAMES: ${{ secrets.BAUHERR_FORBIDDEN_NAMES }}
         run: |
           [ -n "$BAUHERR_FORBIDDEN_NAMES" ] || { echo "::warning::BAUHERR_FORBIDDEN_NAMES is not set, skipping"; exit 0; }
-          pattern=$(printf '%s' "$BAUHERR_FORBIDDEN_NAMES" | tr ',' '\n' | sed 's/^ *//; s/ *$//' | grep -v '^$' | paste -sd'|')
-          ! git grep -I -i -l -E -e "$pattern" -- . ':!.github'
+          names=$RUNNER_TEMP/forbidden-names
+          printf '%s' "$BAUHERR_FORBIDDEN_NAMES" | tr ',' '\n' | sed 's/^ *//; s/ *$//' | grep -v '^$' > "$names"
+          [ -s "$names" ] || { echo "::error::BAUHERR_FORBIDDEN_NAMES holds no name"; exit 1; }
+          rc=0; git grep -I -i -l -F -f "$names" -- . || rc=$?
+          [ "$rc" = 1 ] || { echo "::error::a forbidden name is in a tracked file, or git grep failed ($rc)"; exit 1; }
+          rc=0; git ls-files | grep -i -F -f "$names" || rc=$?
+          [ "$rc" = 1 ] || { echo "::error::a forbidden name is in a tracked path, or grep failed ($rc)"; exit 1; }
 
   # The five tests that claim real uids need root (INTEGRATION.md): a root container, not the unprivileged runner user.
   runner-root:
@@ -115,8 +120,6 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     needs: build-image
-    env:
-      ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
@@ -139,28 +142,31 @@ jobs:
           curl --silent --show-error http://localhost:3000/api/health; echo
           curl --fail --silent --show-error http://localhost:3000/ | grep -qi '<!doctype html'
       - name: The release image has no fake forge (the seed subcommand exists only in a test build)
-        run: "! docker compose run --rm --no-deps app bauherr seed e2e"
+        run: |
+          out=$(docker run --rm ghcr.io/getbauherr/bauherr:dev bauherr seed e2e 2>&1) && { echo "$out"; exit 1; }
+          echo "$out" | grep -q "unrecognized subcommand"
+      - name: The image carries what the Runner and the installer call
+        run: docker run --rm ghcr.io/getbauherr/bauherr:dev sh -c 'test -x /usr/bin/kill && git --version && claude --version && docker --version && docker compose version'
       - name: Pack lint inside the image
         run: docker compose run --rm --no-deps app bauherr pack lint
       - if: failure()
         run: docker compose logs --no-color
       - if: always()
         run: docker compose down --volumes
-      - name: Toolchain of rust-toolchain.toml
-        run: rustup toolchain install stable --profile minimal
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-
-      - name: Installer init, status (the binary of this checkout)
+      - name: Installer from the image (init, status), the way a user runs it
+        run: |
+          docker tag ghcr.io/getbauherr/bauherr:dev ghcr.io/getbauherr/bauherr:ci
+          dir=$RUNNER_TEMP/smoke
+          mkdir -p "$dir"
+          cli() {
+            docker run --rm --network host -e BAUHERR_VERSION=ci -v /var/run/docker.sock:/var/run/docker.sock -v "$dir:$dir" \
+              ghcr.io/getbauherr/bauherr:ci bauherr "$@" --dir "$dir"
+          }
+          cli init --yes --port 3010
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-connrefused -o /dev/null http://localhost:3010/
+          cli status
+      - if: always()
         run: |
           dir=$RUNNER_TEMP/smoke
-          BAUHERR_VERSION=dev cargo run --locked --quiet -p bauherr-server -- init --yes --dir "$dir" --port 3010
-          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-connrefused -o /dev/null http://localhost:3010/
-          cargo run --locked --quiet -p bauherr-server -- status --dir "$dir"
-      - if: always()
-        run: cargo run --locked --quiet -p bauherr-server -- down --volumes --dir "$RUNNER_TEMP/smoke"
+          [ -d "$dir" ] && docker run --rm -e BAUHERR_VERSION=ci -v /var/run/docker.sock:/var/run/docker.sock -v "$dir:$dir" \
+            ghcr.io/getbauherr/bauherr:ci bauherr down --volumes --dir "$dir" || true
