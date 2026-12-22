@@ -8,7 +8,6 @@ publish.workspace = true
 
 [dependencies]
 chrono.workspace = true
-fancy-regex.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 sha2.workspace = true

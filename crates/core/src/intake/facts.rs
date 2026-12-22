@@ -1,28 +1,13 @@
-use std::sync::LazyLock;
-
 use chrono::{DateTime, Utc};
-use fancy_regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
+use super::lines::{heading, label};
 use crate::limits::{is_js_space, js_trim};
 use crate::record::schema::RecordType;
 use crate::stages::Question;
 
 pub const SIMILAR_LIMIT: usize = 5;
 pub const QUESTIONS_HEADING_PREFIX: &str = "Questions, round ";
-
-const SPACE: &str =
-    "[\\t-\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]";
-const ANY: &str = "[^\\n\\r\\u2028\\u2029]";
-
-static HEADING: LazyLock<Option<Regex>> =
-    LazyLock::new(|| Regex::new(&format!("^#{{1,6}}{SPACE}*({ANY}+?){SPACE}*#*$")).ok());
-static LABEL: LazyLock<Option<Regex>> = LazyLock::new(|| {
-    Regex::new(&format!(
-        "^(?:[-*]{SPACE}*)?\\**([^:*\\n]{{2,40}}?)\\**{SPACE}*:{SPACE}*\\**{SPACE}*({ANY}*)$"
-    ))
-    .ok()
-});
 
 /// The section names a Ticket body must have, lower case, per type.
 pub const fn required_fields(kind: RecordType) -> &'static [&'static str] {
@@ -38,11 +23,6 @@ pub const fn required_fields(kind: RecordType) -> &'static [&'static str] {
     }
 }
 
-fn capture(pattern: &LazyLock<Option<Regex>>, line: &str, group: usize) -> Option<String> {
-    let found = pattern.as_ref()?.captures(line).ok().flatten()?;
-    found.get(group).map(|text| text.as_str().to_owned())
-}
-
 fn set(sections: &mut Vec<(String, String)>, name: &str, text: String) {
     match sections.iter_mut().find(|(known, _)| known == name) {
         Some(section) => section.1 = text,
@@ -56,13 +36,16 @@ pub fn sections_of(body: &str) -> Vec<(String, String)> {
     let mut current: Option<String> = None;
     for line in body.split('\n') {
         let line_trimmed = js_trim(line);
-        if let Some(name) = capture(&HEADING, line_trimmed, 1) {
+        if let Some(name) = heading(line_trimmed) {
             let name = name.to_lowercase();
             set(&mut sections, &name, String::new());
             current = Some(name);
-        } else if let Some(name) = capture(&LABEL, line_trimmed, 1) {
-            let value = capture(&LABEL, line_trimmed, 2).unwrap_or_default();
-            set(&mut sections, js_trim(&name.to_lowercase()), value);
+        } else if let Some((name, value)) = label(line_trimmed) {
+            set(
+                &mut sections,
+                js_trim(&name.to_lowercase()),
+                value.to_owned(),
+            );
             current = None;
         } else if let Some(name) = &current {
             let before = sections
@@ -133,14 +116,14 @@ pub struct FactsComment {
     pub created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FactsSimilar {
     pub number: i64,
     pub title: String,
     pub state: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FactsRound {
     pub round: i64,
     pub questions: String,

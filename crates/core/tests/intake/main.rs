@@ -4,6 +4,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::assert_is_empty)]
 
 mod adopt;
+mod eval;
 mod facts;
 mod markdown;
 mod refine_output;

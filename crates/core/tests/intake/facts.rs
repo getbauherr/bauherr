@@ -192,3 +192,24 @@ fn snapshots_the_questions_comment() {
     ];
     insta::assert_snapshot!(questions_body(2, &questions));
 }
+
+#[test]
+fn reads_the_edge_shapes_of_headings_and_labels_like_the_regexes() {
+    for (body, want) in [
+        ("##", vec![("#", "")]),
+        ("#######", vec![("#", "")]),
+        ("# a ##", vec![("a", "")]),
+        ("- x: y", vec![("x", "y")]),
+        ("**Where**:  **here**", vec![("where", "here**")]),
+        ("a: b", vec![]),
+        ("-- foo: bar", vec![("- foo", "bar")]),
+        ("Name : v\rw", vec![]),
+    ] {
+        let got: Vec<(String, String)> = sections_of(body);
+        let want: Vec<(String, String)> = want
+            .into_iter()
+            .map(|(a, b)| (a.to_owned(), b.to_owned()))
+            .collect();
+        assert_eq!(got, want, "{body:?}");
+    }
+}

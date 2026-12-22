@@ -45,6 +45,14 @@ pub struct Link {
     pub url: String,
 }
 
+/// The refusal of a comment on a conversation that is not the request's.
+pub const NOT_THE_REQUESTS_CONVERSATION: &str = "This conversation does not belong to the request.";
+
+/// The title the conversation of a request's comments is stored and found by.
+pub fn comments_title(record_id: i64) -> String {
+    format!("Request {record_id} comments")
+}
+
 /// How many distinct files a comment brings, or why it is refused.
 pub fn check_comment(file_ids: &[i64]) -> Result<usize, CommentRefused> {
     if file_ids.len() > MESSAGE_FILES_MAX {

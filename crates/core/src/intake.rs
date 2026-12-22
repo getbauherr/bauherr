@@ -1,7 +1,9 @@
 //! Intake: which forge issues become Tickets, what to ask the reporter and when to remind.
 
 mod adopt;
+mod eval;
 mod facts;
+mod lines;
 mod timing;
 
 use std::collections::HashMap;
@@ -16,6 +18,10 @@ use crate::record::schema::{RecordSource, SourceForge};
 pub use adopt::{
     AdoptRow, AdoptablePull, Adoption, AdoptionCandidate, LinkedIssue, adopted_source, adoption,
     adoptions, pull_adopted,
+};
+pub use eval::{
+    Asked, Check, EvalCase, Evaluation, REQUIRED_VARIABLES, Settled, THRESHOLD, assert_configured,
+    cases, evaluate, settle_after_fix, settle_first,
 };
 pub use facts::{
     FactsComment, FactsInput, FactsRound, FactsSimilar, IntakeFacts, QUESTIONS_HEADING_PREFIX,

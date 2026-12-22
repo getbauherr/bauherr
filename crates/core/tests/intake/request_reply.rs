@@ -1,4 +1,7 @@
-use bauherr_core::requests::{DraftData, RequestError, context_of, parse_reply};
+use bauherr_core::requests::{
+    CLOSED_TURN, DraftData, NOT_THE_REQUESTS_CONVERSATION, RequestError, comments_title,
+    context_of, empty_draft, parse_reply, system_of,
+};
 use serde_json::Value;
 
 use crate::support::{replay, to_json, vectors};
@@ -57,10 +60,24 @@ fn explains_a_reply_that_does_not_fit_with_the_first_problem() {
     }
 }
 
+/// The `fields` of the vectors are in the order the database stores them (jsonb: shorter keys first), which is how
+/// the TypeScript read the draft back before it wrote it for the model.
 #[test]
 fn writes_the_draft_for_the_model_like_the_typescript() {
     replay("request_context", |row| {
         let data: DraftData = serde_json::from_value(row["args"][0].clone()).unwrap();
         Value::String(context_of(&data))
     });
+}
+
+#[test]
+fn words_the_pinned_sentences_of_the_request_chat() {
+    let system = system_of("SKILL", &empty_draft());
+    assert!(system.starts_with("SKILL\n\n## The draft now\n\n{\"type\":null,"));
+    assert_eq!(comments_title(42), "Request 42 comments");
+    assert_eq!(CLOSED_TURN, "This request is closed: start a new one.");
+    assert_eq!(
+        NOT_THE_REQUESTS_CONVERSATION,
+        "This conversation does not belong to the request."
+    );
 }

@@ -2,11 +2,19 @@ use super::RequestError;
 use super::draft::{DraftData, Similar};
 use super::fields::{Fields, MAX_ROUNDS, field_keys, readiness};
 use super::questions::{accept_round, problem_first, still_missing};
-use super::reply::ModelReply;
+use super::reply::{ModelReply, context_of};
 use crate::limits::js_trim;
 use crate::record::schema::RecordType;
 
 pub const OUT_OF_QUESTIONS: &str = " I have asked all the rounds I may: the card on the right lists what is still missing, and you can add it in your own words.";
+
+/// The refusal of a message in a draft that is no longer open.
+pub const CLOSED_TURN: &str = "This request is closed: start a new one.";
+
+/// The system prompt of a turn: the skill, then the draft as it stands.
+pub fn system_of(skill: &str, data: &DraftData) -> String {
+    format!("{skill}\n\n## The draft now\n\n{}", context_of(data))
+}
 
 /// A reply and whether its questions were dropped because the rounds are used up.
 #[derive(Debug, Clone, PartialEq, Eq)]
