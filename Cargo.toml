@@ -54,6 +54,7 @@ tower-http = { version = "0.7.1", features = ["fs", "set-header", "trace"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }
 ts-rs = { version = "12.0.1", features = ["chrono-impl", "serde-json-impl"] }
+url = "2.5.9"
 wiremock = "0.6.5"
 
 [workspace.lints.rust]
