@@ -4,8 +4,8 @@
 use bauherr_core::limits::{utf16_len, utf16_prefix};
 use bauherr_forge::{FileListing, ForgeRead};
 use chrono::{DateTime, Utc};
-use sqlx::PgConnection;
 use sqlx::types::Json;
+use sqlx::{PgConnection, PgPool};
 
 use super::map::error_text;
 use super::sources::SourceRow;
@@ -257,15 +257,16 @@ async fn save_facts(
 
 /// Reads and stores the facts of the source. A failure keeps the stored facts and comes back as its text.
 pub async fn refresh_facts(
-    conn: &mut PgConnection,
+    pool: &PgPool,
     source: &SourceRow,
     forge: &dyn ForgeRead,
     neighbours: &dyn Neighbours,
     now: DateTime<Utc>,
 ) -> Option<String> {
-    let saved = match read_facts(&source.repo, forge).await {
-        Ok(facts) => save_facts(conn, source, &facts, neighbours, now).await,
-        Err(error) => Err(error),
+    let saved = async {
+        let facts = read_facts(&source.repo, forge).await?;
+        let mut conn = pool.acquire().await?;
+        save_facts(&mut conn, source, &facts, neighbours, now).await
     };
-    saved.err().map(|error| error_text(&error))
+    saved.await.err().map(|error| error_text(&error))
 }

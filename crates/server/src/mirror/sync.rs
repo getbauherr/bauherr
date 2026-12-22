@@ -3,7 +3,7 @@
 use bauherr_core::intake::ItemKind;
 use bauherr_forge::{ForgeRead, Issue, IssueRef};
 use chrono::{DateTime, TimeDelta, Utc};
-use sqlx::{PgConnection, PgPool};
+use sqlx::PgPool;
 
 use super::facts::refresh_facts;
 use super::map::{
@@ -60,20 +60,28 @@ struct StoredIssue {
 }
 
 async fn store_issue(
-    conn: &mut PgConnection,
+    pool: &PgPool,
     context: &mut ItemContext,
     forge: &dyn ForgeRead,
     number: i64,
 ) -> Result<StoredIssue, MirrorError> {
     let issue = forge.get_issue(&context.repo, number).await?;
-    let item = upsert_item(&mut *conn, context, &item_from_issue(&issue)).await?;
-    let since = latest_comment_at(&mut *conn, item).await?;
+    let item = upsert_item(pool, context, &item_from_issue(&issue)).await?;
+    let since = latest_comment_at(pool, item).await?;
     let comments = forge
         .list_issue_comments(&context.repo, number, since)
         .await?;
     let rows: Vec<_> = comments.iter().map(comment_row).collect();
-    upsert_comments(conn, context.workspace, item, &rows).await?;
+    let mut conn = pool.acquire().await?;
+    upsert_comments(&mut conn, context.workspace, item, &rows).await?;
     Ok(StoredIssue { item, issue })
+}
+
+#[derive(Clone, Copy)]
+struct One<'a> {
+    pool: &'a PgPool,
+    forge: &'a dyn ForgeRead,
+    neighbours: &'a dyn Neighbours,
 }
 
 struct Polled {
@@ -83,15 +91,18 @@ struct Polled {
 }
 
 async fn poll_issues(
-    conn: &mut PgConnection,
+    one: One<'_>,
     context: &mut ItemContext,
-    forge: &dyn ForgeRead,
-    neighbours: &dyn Neighbours,
     since: Option<DateTime<Utc>>,
 ) -> Result<Polled, MirrorError> {
+    let One {
+        pool,
+        forge,
+        neighbours,
+    } = one;
     let changes = forge.poll_issues(&context.repo, since).await?;
     let numbers: Vec<i64> = changes.iter().map(|change| change.number).collect();
-    let known = known_items(&mut *conn, context.source, &numbers).await?;
+    let known = known_items(pool, context.source, &numbers).await?;
     let fresh: Vec<&IssueRef> = changes
         .iter()
         .filter(|change| !is_current(known.get(&change.number), change.updated_at))
@@ -99,11 +110,12 @@ async fn poll_issues(
     let (batch, truncated) = take_batch(&fresh, BATCH, |change| change.updated_at);
     let mut stored = Vec::with_capacity(batch.len());
     for change in batch {
-        stored.push(store_issue(conn, context, forge, change.number).await?);
+        stored.push(store_issue(pool, context, forge, change.number).await?);
     }
     for issue in &stored {
+        let mut conn = pool.acquire().await?;
         neighbours
-            .sync_relations(conn, context, issue.item, &issue.issue)
+            .sync_relations(&mut conn, context, issue.item, &issue.issue)
             .await
             .map_err(MirrorError::Outside)?;
     }
@@ -119,14 +131,8 @@ async fn poll_issues(
     })
 }
 
-struct One<'a> {
-    conn: &'a mut PgConnection,
-    forge: &'a dyn ForgeRead,
-    neighbours: &'a dyn Neighbours,
-}
-
 async fn periodic(
-    one: &mut One<'_>,
+    one: One<'_>,
     context: &mut ItemContext,
     source: &SourceRow,
     cursor: Option<DateTime<Utc>>,
@@ -139,13 +145,13 @@ async fn periodic(
         && is_due(source.lookback_at, context.now, LOOKBACK_EVERY)
     {
         let since = Some(lookback_from(cursor, LOOKBACK_HOURS));
-        let late = poll_issues(one.conn, context, one.forge, one.neighbours, since).await?;
+        let late = poll_issues(one, context, since).await?;
         if !late.truncated {
             patch.lookback_at = Some(context.now);
         }
     }
     if is_due(source.reconciled_at, context.now, RECONCILE_EVERY) {
-        reconcile(one.conn, context, one.forge).await?;
+        reconcile(one.pool, context, one.forge).await?;
         patch.reconciled_at = Some(context.now);
     }
     Ok(())
@@ -157,41 +163,34 @@ fn facts_are_due(source: &SourceRow, now: DateTime<Utc>) -> bool {
 }
 
 async fn sync_one(
-    mut one: One<'_>,
+    one: One<'_>,
     source: &SourceRow,
     now: DateTime<Utc>,
 ) -> Result<Vec<i64>, MirrorError> {
     let mut context = context_of(source, now);
-    let polled = poll_issues(
-        one.conn,
-        &mut context,
-        one.forge,
-        one.neighbours,
-        source.cursor,
-    )
-    .await?;
+    let polled = poll_issues(one, &mut context, source.cursor).await?;
     let cursor = later_of(source.cursor, polled.cursor);
     let moved = cursor.filter(|cursor| Some(*cursor) != source.cursor);
     if let Some(cursor) = moved {
-        save_cursor(&mut *one.conn, source.id, cursor).await?;
+        save_cursor(one.pool, source.id, cursor).await?;
     }
     let imported = source.imported_at.is_some();
-    let pulls = sync_pulls(one.conn, &mut context, one.forge, imported).await?;
-    sync_mergeability(one.conn, &mut context, one.forge).await?;
-    sync_deploy_checks(one.conn, &mut context, one.forge, None).await?;
+    let pulls = sync_pulls(one.pool, &mut context, one.forge, imported).await?;
+    sync_mergeability(one.pool, &mut context, one.forge).await?;
+    sync_deploy_checks(one.pool, &mut context, one.forge, None).await?;
     let idle = !polled.truncated && polled.stored == 0 && pulls.fresh == 0;
     let mut patch = SourcePatch {
         cursor: moved,
         ..SourcePatch::default()
     };
-    periodic(&mut one, &mut context, source, cursor, &mut patch).await?;
+    periodic(one, &mut context, source, cursor, &mut patch).await?;
     if facts_are_due(source, now) {
-        patch.error = refresh_facts(one.conn, source, one.forge, one.neighbours, now).await;
+        patch.error = refresh_facts(one.pool, source, one.forge, one.neighbours, now).await;
     }
     if !imported && idle {
         patch.imported_at = Some(now);
     }
-    finish_source(&mut *one.conn, source.id, &patch, now).await?;
+    finish_source(one.pool, source.id, &patch, now).await?;
     Ok(context.touched)
 }
 
@@ -202,15 +201,12 @@ impl Sync<'_> {
         forge: &ForgeReader,
         now: DateTime<Utc>,
     ) -> Result<(), MirrorError> {
-        let stored = {
-            let mut conn = self.pool.acquire().await?;
-            let one = One {
-                conn: &mut conn,
-                forge: forge.as_ref(),
-                neighbours: self.neighbours,
-            };
-            sync_one(one, source, now).await?
+        let one = One {
+            pool: self.pool,
+            forge: forge.as_ref(),
+            neighbours: self.neighbours,
         };
+        let stored = sync_one(one, source, now).await?;
         self.neighbours
             .after_stored(source, &stored)
             .await
@@ -286,13 +282,13 @@ pub async fn refresh_item(
 ) -> Result<Vec<i64>, MirrorError> {
     let forge = reader_for(sync.forges, source.connection).await?;
     let mut context = context_of(source, sync.clock.now());
-    let mut conn = sync.pool.acquire().await?;
     if kind == ItemKind::Pr {
         let pull = forge.get_pull_request(&source.repo, number).await?;
-        store_pull(&mut conn, &mut context, forge.as_ref(), &pull).await?;
-        sync_deploy_checks(&mut conn, &mut context, forge.as_ref(), Some(number)).await?;
+        store_pull(sync.pool, &mut context, forge.as_ref(), &pull).await?;
+        sync_deploy_checks(sync.pool, &mut context, forge.as_ref(), Some(number)).await?;
     } else {
-        let stored = store_issue(&mut conn, &mut context, forge.as_ref(), number).await?;
+        let stored = store_issue(sync.pool, &mut context, forge.as_ref(), number).await?;
+        let mut conn = sync.pool.acquire().await?;
         sync.neighbours
             .sync_relations(&mut conn, &context, stored.item, &stored.issue)
             .await

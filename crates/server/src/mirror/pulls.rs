@@ -7,7 +7,7 @@ use bauherr_core::intake::ItemKind;
 use bauherr_core::lifecycle::deploy::{STAGING_DEPLOYMENT, STAGING_VERSION};
 use bauherr_forge::{DeploymentState, ForgeRead, PullRequest};
 use chrono::{DateTime, SubsecRound, Utc};
-use sqlx::PgConnection;
+use sqlx::PgPool;
 
 use super::MirrorError;
 use super::map::{CheckRow, check_row, item_from_issue, item_from_pull};
@@ -29,12 +29,12 @@ pub fn is_current(known: Option<&KnownItem>, updated_at: DateTime<Utc>) -> bool 
 
 /// Stores the pull request and the checks of its head commit.
 pub async fn store_pull(
-    conn: &mut PgConnection,
+    pool: &PgPool,
     context: &mut ItemContext,
     forge: &dyn ForgeRead,
     pull: &PullRequest,
 ) -> Result<(), MirrorError> {
-    let item = upsert_item(&mut *conn, context, &item_from_pull(pull)).await?;
+    let item = upsert_item(pool, context, &item_from_pull(pull)).await?;
     if pull.head_sha.is_empty() {
         return Ok(());
     }
@@ -43,7 +43,8 @@ pub async fn store_pull(
         .iter()
         .map(|check| check_row(&pull.head_sha, check))
         .collect();
-    upsert_checks(conn, context.workspace, item, &rows).await?;
+    let mut conn = pool.acquire().await?;
+    upsert_checks(&mut conn, context.workspace, item, &rows).await?;
     Ok(())
 }
 
@@ -88,12 +89,12 @@ async fn staging_checks(
 /// Reads the checks of the merge commit of every Ticket that waits for its deployment, and with a staging
 /// address the state of the staging deployment as two more checks; only pull request `number` when given.
 pub async fn sync_deploy_checks(
-    conn: &mut PgConnection,
+    pool: &PgPool,
     context: &mut ItemContext,
     forge: &dyn ForgeRead,
     number: Option<i64>,
 ) -> Result<(), MirrorError> {
-    for pull in pulls_awaiting_deploy(&mut *conn, context.source, number).await? {
+    for pull in pulls_awaiting_deploy(pool, context.source, number).await? {
         let checks = forge.list_checks(&context.repo, &pull.sha).await?;
         let mut rows: Vec<CheckRow> = checks
             .iter()
@@ -103,7 +104,8 @@ pub async fn sync_deploy_checks(
         if !url.is_empty() {
             rows.extend(staging_checks(&context.repo, forge, &pull.sha, url).await?);
         }
-        upsert_checks(&mut *conn, context.workspace, pull.item_id, &rows).await?;
+        let mut conn = pool.acquire().await?;
+        upsert_checks(&mut conn, context.workspace, pull.item_id, &rows).await?;
         context.touch(pull.item_id);
     }
     Ok(())
@@ -114,7 +116,7 @@ fn merge_check_of(head_sha: &str, base_sha: &str) -> String {
 }
 
 async fn read_mergeability(
-    conn: &mut PgConnection,
+    pool: &PgPool,
     context: &mut ItemContext,
     forge: &dyn ForgeRead,
     pull: &AwaitingMerge,
@@ -126,7 +128,7 @@ async fn read_mergeability(
         .map(|_| merge_check_of(&read.head_sha, base_sha));
     let conflicts = read.mergeable == Some(false);
     let conflict_sha = conflicts.then_some(read.head_sha.as_str());
-    save_mergeability(conn, pull.item_id, check.as_deref(), conflict_sha).await?;
+    save_mergeability(pool, pull.item_id, check.as_deref(), conflict_sha).await?;
     if conflicts {
         context.touch(pull.item_id);
     }
@@ -136,12 +138,12 @@ async fn read_mergeability(
 /// Asks the forge whether the pull requests of Tickets at Verify and Ship merge cleanly: once per pair of
 /// head and base commit, again while the forge has no answer.
 pub async fn sync_mergeability(
-    conn: &mut PgConnection,
+    pool: &PgPool,
     context: &mut ItemContext,
     forge: &dyn ForgeRead,
 ) -> Result<(), MirrorError> {
     let mut bases: HashMap<String, Option<String>> = HashMap::new();
-    for pull in pulls_awaiting_mergeability(&mut *conn, context.source).await? {
+    for pull in pulls_awaiting_mergeability(pool, context.source).await? {
         if !bases.contains_key(&pull.base_ref) {
             let branch = forge.get_branch(&context.repo, &pull.base_ref).await?;
             bases.insert(pull.base_ref.clone(), branch.map(|branch| branch.sha));
@@ -153,7 +155,7 @@ pub async fn sync_mergeability(
             continue;
         }
         let base_sha = base_sha.clone();
-        read_mergeability(conn, context, forge, &pull, &base_sha).await?;
+        read_mergeability(pool, context, forge, &pull, &base_sha).await?;
     }
     Ok(())
 }
@@ -167,12 +169,12 @@ pub struct PullsSynced {
 
 /// Stores the open pull requests that changed or whose checks a Ticket waits for, at most [`BATCH`] per call.
 pub async fn sync_pulls(
-    conn: &mut PgConnection,
+    pool: &PgPool,
     context: &mut ItemContext,
     forge: &dyn ForgeRead,
     imported: bool,
 ) -> Result<PullsSynced, MirrorError> {
-    let pending = pulls_awaiting_checks(&mut *conn, context.source).await?;
+    let pending = pulls_awaiting_checks(pool, context.source).await?;
     let mut synced = PullsSynced {
         stored: 0,
         fresh: 0,
@@ -182,14 +184,14 @@ pub async fn sync_pulls(
             .list_open_pull_requests(&context.repo, page, PAGE)
             .await?;
         let numbers: Vec<i64> = pulls.iter().map(|pull| pull.number).collect();
-        let known = known_items(&mut *conn, context.source, &numbers).await?;
+        let known = known_items(pool, context.source, &numbers).await?;
         let current = |pull: &PullRequest| is_current(known.get(&pull.number), pull.updated_at);
         let changed: Vec<&PullRequest> = pulls
             .iter()
             .filter(|pull| pending.contains(&pull.number) || !current(pull))
             .collect();
         for pull in changed.iter().take(BATCH - synced.stored) {
-            store_pull(conn, context, forge, pull).await?;
+            store_pull(pool, context, forge, pull).await?;
             synced.stored += 1;
             if !current(pull) {
                 synced.fresh += 1;
@@ -223,7 +225,7 @@ async fn open_on_forge(forge: &dyn ForgeRead, repo: &str) -> Result<HashSet<i64>
 }
 
 async fn refresh(
-    conn: &mut PgConnection,
+    pool: &PgPool,
     context: &mut ItemContext,
     forge: &dyn ForgeRead,
     kind: ItemKind,
@@ -231,10 +233,10 @@ async fn refresh(
 ) -> Result<(), MirrorError> {
     if kind == ItemKind::Pr {
         let pull = forge.get_pull_request(&context.repo, number).await?;
-        store_pull(conn, context, forge, &pull).await
+        store_pull(pool, context, forge, &pull).await
     } else {
         let issue = forge.get_issue(&context.repo, number).await?;
-        upsert_item(conn, context, &item_from_issue(&issue)).await?;
+        upsert_item(pool, context, &item_from_issue(&issue)).await?;
         Ok(())
     }
 }
@@ -243,23 +245,23 @@ async fn refresh(
 /// an item the Mirror holds open that the forge no longer lists is read again, and marked gone when that read
 /// fails.
 pub async fn reconcile(
-    conn: &mut PgConnection,
+    pool: &PgPool,
     context: &mut ItemContext,
     forge: &dyn ForgeRead,
 ) -> Result<(), MirrorError> {
     let open = open_on_forge(forge, &context.repo).await?;
-    for number in gone_numbers(&mut *conn, context.source).await? {
+    for number in gone_numbers(pool, context.source).await? {
         if open.contains(&number) {
-            clear_gone(&mut *conn, context.source, number).await?;
+            clear_gone(pool, context.source, number).await?;
         }
     }
-    for item in open_items(&mut *conn, context.source).await? {
+    for item in open_items(pool, context.source).await? {
         if open.contains(&item.number) {
             continue;
         }
-        match refresh(conn, context, forge, item.kind, item.number).await {
+        match refresh(pool, context, forge, item.kind, item.number).await {
             Err(MirrorError::Forge(_)) => {
-                set_gone(&mut *conn, context.source, item.number, context.now).await?;
+                set_gone(pool, context.source, item.number, context.now).await?;
             }
             other => other?,
         }
