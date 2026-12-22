@@ -97,7 +97,6 @@ async fn the_pipeline_itself_is_a_check_when_its_jobs_do_not_tell() {
     assert_eq!(summary(&bridged), [("child", "completed", Some("failure"))]);
 }
 
-/// A merge request that turns merged once any PUT happened.
 fn merging_rig() -> (
     Arc<AtomicBool>,
     impl Fn(&str, &str, Option<Value>) -> ResponseTemplate,
@@ -304,7 +303,6 @@ fn train_mr(extra: &Value) -> Value {
     mr
 }
 
-/// A project whose temporary request reads the given statuses one after another, the last one forever.
 fn train(statuses: Vec<Value>, merge: fn() -> ResponseTemplate) -> impl Future<Output = Rig> {
     let polls = AtomicUsize::new(0);
     Rig::new(move |method, path, _| {
@@ -322,6 +320,8 @@ fn train(statuses: Vec<Value>, merge: fn() -> ResponseTemplate) -> impl Future<O
         } else if is("GET", "/merge_requests/300") {
             let at = polls.fetch_add(1, Ordering::SeqCst).min(statuses.len() - 1);
             json(train_mr(&statuses[at]))
+        } else if method == "DELETE" {
+            status(404, "{}")
         } else {
             json(train_mr(&json!({})))
         }
@@ -347,8 +347,12 @@ async fn a_contained_head_needs_no_merge() {
     let rig = Rig::new(|_, path, _| {
         if path.contains("/repository/branches/") {
             json(json!({ "commit": { "id": "tip" } }))
-        } else {
+        } else if path.contains("/repository/merge_base")
+            || path.ends_with(&format!("/repository/commits/{HEAD}"))
+        {
             json(json!({ "id": HEAD }))
+        } else {
+            json(json!({ "id": "tip" }))
         }
     })
     .await;
@@ -359,7 +363,18 @@ async fn a_contained_head_needs_no_merge() {
             .unwrap(),
         BranchMerge::Merged { sha: "tip".into() }
     );
-    assert!(rig.calls().await.iter().all(|c| c.method == "GET"));
+    let paths = rig.paths().await;
+    assert!(paths.iter().all(|(m, _)| m == "GET"));
+    assert!(
+        paths
+            .iter()
+            .any(|(_, p)| p == &format!("{P}/repository/commits/{HEAD}"))
+    );
+    assert!(
+        paths
+            .iter()
+            .any(|(_, p)| p == &format!("{P}/repository/merge_base?refs[]={HEAD}&refs[]=tip"))
+    );
 }
 
 #[tokio::test]

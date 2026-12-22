@@ -7,7 +7,6 @@ use crate::types::{
 
 const HEX: &[u8; 16] = b"0123456789ABCDEF";
 
-/// `encodeURIComponent`: everything but `A-Za-z0-9-_.!~*'()` is percent-encoded.
 pub(super) fn enc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {
@@ -38,7 +37,6 @@ pub(super) fn truthy(v: &Value) -> bool {
     v.as_bool() == Some(true)
 }
 
-/// A string, or `None` for anything else including `null`.
 pub(super) fn maybe_text(v: &Value) -> Option<&str> {
     v.as_str()
 }
@@ -57,7 +55,6 @@ pub(super) fn parse_time(s: &str) -> Option<DateTime<Utc>> {
         .map(|d| d.with_timezone(&Utc))
 }
 
-/// A forge time cut to whole seconds; a missing or unreadable time reads as the epoch.
 pub(super) fn secs(s: &str) -> DateTime<Utc> {
     parse_time(s)
         .and_then(|d| d.with_nanosecond(0))
@@ -146,7 +143,6 @@ pub(super) fn repository(v: &Value) -> Repository {
     }
 }
 
-/// A pipeline job or bridge as a check. Anything not finished reads `in_progress`.
 pub(super) fn check(job: &Value) -> Check {
     let done = |conclusion: &str| Check {
         name: text(&job["name"]).to_owned(),

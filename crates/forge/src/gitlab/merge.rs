@@ -7,9 +7,7 @@ use crate::types::{
     BranchMerge, ForgeError, ForgeKind, NewPullRequest, PullRequest, PullState, Result,
 };
 
-/// Waits between two reads of a merge request that is accepted but not yet merged.
 const MERGE_POLL_MS: [u64; 6] = [500, 1000, 2000, 4000, 8000, 15000];
-/// Waits between two reads of the temporary request of a train merge while GitLab still checks it.
 const TRAIN_STATUS_POLL_MS: [u64; 5] = [0, 500, 1000, 2000, 4000];
 const UNSETTLED_STATUSES: [&str; 3] = ["checking", "unchecked", "preparing"];
 const CONFLICT_STATUSES: [&str; 3] = ["conflict", "broken_status", "cannot_be_merged"];
@@ -50,7 +48,6 @@ fn train_refusal(number: i64, branch: &str, detailed: &str, refused: &ForgeError
 }
 
 impl Gitlab {
-    /// Reads the request until it is no longer open, sleeping through `MERGE_POLL_MS`.
     async fn wait_for_merged(&self, repo: &str, number: i64) -> Result<PullRequest> {
         let mut after = self.get_pull_request(repo, number).await?;
         for ms in MERGE_POLL_MS {
@@ -98,7 +95,6 @@ impl Gitlab {
         })
     }
 
-    /// Reads the temporary request until GitLab has decided whether it merges.
     async fn settled_merge_status(&self, path: &str) -> Result<Value> {
         let mut status = Value::Null;
         for ms in TRAIN_STATUS_POLL_MS {
@@ -118,7 +114,6 @@ impl Gitlab {
         self.delete_branch(repo, branch).await
     }
 
-    /// Merges the temporary request unless it conflicts; `None` is a conflict, cleaned up.
     async fn merge_temporary(
         &self,
         repo: &str,

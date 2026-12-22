@@ -35,7 +35,6 @@ fn state(mr: &Value) -> PullState {
     }
 }
 
-/// The merge commit of a merged request: the merge commit, else the squash commit, else the head.
 fn merge_sha(mr: &Value) -> Option<String> {
     let sha = maybe_text(&mr["merge_commit_sha"])
         .or_else(|| maybe_text(&mr["squash_commit_sha"]))
@@ -43,7 +42,6 @@ fn merge_sha(mr: &Value) -> Option<String> {
     (!sha.is_empty()).then(|| sha.to_owned())
 }
 
-/// The title without a leading draft marker.
 fn without_draft_marker(title: &str) -> &str {
     let t = title.trim_start();
     for prefix in DRAFT_PREFIXES {

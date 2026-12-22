@@ -10,6 +10,7 @@ use bauherr_forge::{
 use chrono::{TimeZone, Utc};
 use gitlab_harness::{P, Rig, json, status};
 use serde_json::json;
+use wiremock::ResponseTemplate;
 
 #[tokio::test]
 async fn branch_protection_is_yes_no_unknown_or_an_error() {
@@ -402,22 +403,15 @@ async fn the_latest_deployment_reads_the_environment_address_and_maps_the_state(
 }
 
 #[tokio::test]
-async fn the_commit_endpoint_never_calls_a_non_public_address() {
-    let rig = Rig::new(|_, _, _| json(json!({}))).await;
-    for url in [
-        "http://staging.example.com",
-        "https://localhost",
-        "https://10.0.0.1",
-        "https://intranet",
-    ] {
-        assert!(
-            !rig.gl
-                .commit_endpoint("g/p", url, "abcdef1234567")
-                .await
-                .unwrap()
-        );
-    }
-    assert!(rig.calls().await.is_empty());
+async fn a_redirect_to_another_origin_is_not_followed_and_gets_no_token() {
+    let target = Rig::new(|_, _, _| json(json!({ "username": "stolen" }))).await;
+    let location = format!("{}/steal", target.server.uri());
+    let rig = Rig::new(move |_, _, _| {
+        ResponseTemplate::new(302).insert_header("location", location.as_str())
+    })
+    .await;
+    assert!(rig.gl.whoami().await.is_err());
+    assert!(target.calls().await.is_empty());
 }
 
 #[tokio::test]

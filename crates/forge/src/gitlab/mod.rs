@@ -102,7 +102,6 @@ impl Gitlab {
         (self.sleep)(Duration::from_millis(ms)).await;
     }
 
-    /// Whether the user has Reporter access or more on the project; asked once per project and user.
     async fn trusted(&self, repo: &str, user: Option<i64>) -> Result<bool> {
         let Some(user) = user else {
             return Ok(false);

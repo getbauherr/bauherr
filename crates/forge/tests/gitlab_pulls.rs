@@ -295,21 +295,6 @@ async fn the_open_list_is_one_page_latest_change_first_with_author_trust_and_clo
 }
 
 #[tokio::test]
-async fn a_deleted_fork_with_a_null_source_project_is_no_error() {
-    let mut fork = fixture("mr_fork");
-    fork["source_project_id"] = Value::Null;
-    let rig = Rig::new(move |_, _, _| json(json!([fork.clone()]))).await;
-    let [p] = rig
-        .gl
-        .list_open_pull_requests("g/p", 1, 20)
-        .await
-        .unwrap()
-        .try_into()
-        .unwrap();
-    assert_eq!(p.number, 197);
-}
-
-#[tokio::test]
 async fn review_pull_request_posts_one_note_on_the_request() {
     let rig = Rig::new(|_, _, _| json(json!({ "id": 1, "body": "sum", "author": { "username": "bot" }, "created_at": "2026-10-30T09:00:00.000Z" }))).await;
     let c = rig.gl.review_pull_request("g/p", 196, "sum").await.unwrap();

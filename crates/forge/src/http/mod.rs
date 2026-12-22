@@ -171,6 +171,21 @@ fn next_link(link: &str) -> Option<&str> {
     None
 }
 
+fn same_origin_redirects() -> reqwest::redirect::Policy {
+    reqwest::redirect::Policy::custom(|attempt| {
+        let same = attempt.previous().last().is_some_and(|from| {
+            from.scheme() == attempt.url().scheme()
+                && from.host_str() == attempt.url().host_str()
+                && from.port_or_known_default() == attempt.url().port_or_known_default()
+        });
+        if same && attempt.previous().len() < 10 {
+            attempt.follow()
+        } else {
+            attempt.stop()
+        }
+    })
+}
+
 impl Http {
     #[must_use]
     pub fn new(dialect: Arc<dyn Dialect>, shared: Arc<Shared>, options: Options) -> Self {
@@ -178,7 +193,10 @@ impl Http {
             dialect,
             shared,
             options,
-            client: reqwest::Client::new(),
+            client: reqwest::Client::builder()
+                .redirect(same_origin_redirects())
+                .build()
+                .unwrap_or_default(),
         }
     }
 

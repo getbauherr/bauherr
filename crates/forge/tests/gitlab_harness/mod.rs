@@ -62,7 +62,6 @@ pub struct Rig {
     pub sleeps: Sleeps,
 }
 
-/// The URL a handler sees: path and query below the API root.
 fn below_api(request: &Request, root: &str) -> String {
     let path = request.url.path();
     let path = path.strip_prefix(root).unwrap_or(path);
@@ -80,7 +79,6 @@ impl Rig {
         Self::with_options("", Options::default(), handler).await
     }
 
-    /// `prefix` is a path below the origin, as a self-hosted instance has; a trailing slash is allowed.
     pub async fn with_options<H>(prefix: &str, options: Options, handler: H) -> Self
     where
         H: Fn(&str, &str, Option<Value>) -> ResponseTemplate + Send + Sync + 'static,
@@ -117,7 +115,6 @@ impl Rig {
         Self { server, gl, sleeps }
     }
 
-    /// The API root of this server, for absolute `Link` headers.
     pub fn api(&self) -> String {
         format!("{}/api/v4", self.server.uri())
     }

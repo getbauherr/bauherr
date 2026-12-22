@@ -31,7 +31,6 @@ impl Gitlab {
         Ok(missing(self.get(&path).await)?.map(|r| release(&r)))
     }
 
-    /// GitLab has no draft: the release is created with a `released_at` a year ahead, which GitLab lists as upcoming.
     pub(super) async fn draft_release(&self, repo: &str, new: &NewRelease) -> Result<Release> {
         if let Some(known) = self.release_by_tag(repo, &new.tag).await? {
             return Ok(known);

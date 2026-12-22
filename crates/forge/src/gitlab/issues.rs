@@ -208,7 +208,6 @@ impl Gitlab {
         self.edit_issue(repo, number, body).await
     }
 
-    /// Reads the description of `number`, lets `change` edit its relations block and writes it back.
     async fn change_relations(
         &self,
         repo: &str,

@@ -52,7 +52,6 @@ impl Gitlab {
         Ok(())
     }
 
-    /// A branch that is already gone is no error.
     pub(super) async fn delete_branch(&self, repo: &str, name: &str) -> Result<()> {
         let path = format!("{}/repository/branches/{}", Self::project(repo), enc(name));
         missing(
@@ -77,7 +76,6 @@ impl Gitlab {
         }
     }
 
-    /// Whether `base` is contained in `head`.
     pub(super) async fn is_ancestor(&self, repo: &str, base: &str, head: &str) -> Result<bool> {
         let project = Self::project(repo);
         let commit = self

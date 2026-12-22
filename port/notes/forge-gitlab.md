@@ -24,6 +24,9 @@ Not ported, per design section 3 (no caller in `apps/`): merge trains (`queueSup
 
 ## Deviations
 
+- Wire answers are read through untyped `serde_json::Value` accessors (`wire.rs`: `text`, `num`, `list`, `truthy`), not private structs: like TS, a missing or mistyped field never fails a read, which typed structs would.
+- The kit client follows redirects only within the same origin (TS followed any redirect, sending `private-token` along). Changed in `http/mod.rs`, so GitHub is covered too; pinned by `a_redirect_to_another_origin_is_not_followed_and_gets_no_token`.
+
 - A missing or unreadable time in an answer reads as the Unix epoch (TS: empty string). `get_commit_date` and a release `created_at` are parsed to `DateTime<Utc>`; the commit date fails with `Unexpected` when unreadable, a release keeps its milliseconds and reads `None` when unreadable.
 - `create_branch` POSTs the body `{}` (TS: no body); the kit has no body-less POST. GitLab reads the query only.
 - `merge_pull_request` without a merge commit fails with `Unexpected` and the text `GitLab PUT merge_requests/{n}/merge -> 0: merge of !{n} left no merge sha (state {state})`, the message TS gave its status-0 `GitlabError`.
