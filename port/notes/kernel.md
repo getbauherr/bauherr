@@ -44,7 +44,15 @@ Ported as they are.
 - `state_table_problems` and `brief_problems` live in `stages/check.rs`. The parts of the brief check that read the database (unknown relation targets, refused relations, the stored mockup) come in as arguments.
 - `stages::apply` takes the texts it cannot build itself through the trait `Texts` (questions comment, review text).
 - Whole numbers are `i64`. A JSON number that is whole but written as a float (`3.0`) is taken as the integer, as in JavaScript.
-- serde_json reads a number literal with more than 17 digits up to one ULP off unless `float_roundtrip` is on. No kernel value is that large; the fingerprint test builds such a float in code.
+- `check_writes` names the refused fields in the order of the record fields, the TypeScript in the order of the patch keys. The sentence differs only when two or more fields are refused; `RecordPatch` is a typed struct without a key order.
+- `conflict_note` (`core/conflict-note.ts`) lives in `fold.rs`, because the fold writes it into the conflict hold. `port/design/modules.md` gives the file to `text/status.rs` (forge-mirror): that slice re-uses `fold::conflict_note` and does not port the text again.
+- `result_gate(open_parts, auto)` is the pure rule of `gateResult` (open parts first, then auto-accept, else the owner is asked). Loading the open parts and the auto-accept facts and storing the acceptance stay with the engine; `auto` is not read while a part is open, so the engine may load it late as the TypeScript does.
+- The parts of the record and the stage results have no derived `Deserialize`. A part with a reader of its own (`Criterion`, `Finding`, `Decision`, `Risk`, `RecordSource`, `VerifyBy`, `DroppedCriterion`, `ProposedRelation`, `DecisionOption`, `StateRow`, `ResultSummary`) deserializes through that reader with every rule of the schema; a stage result is read only by `stages::parse_result`. TypeScript can cast an unchecked object to these types, Rust cannot: the gate tests put the blank evidence pointer of the TypeScript tests on the typed value after reading.
+- `ModuleKey::result_schema()` returns the frozen zod export (`stages/schemas/*.json`), not a schema derived with `schemars`: the results are read by the hand-written reader, so a derived schema would be a second description too. The test `result_schema.rs` ties the two: it walks each schema and probes every limit on both sides, every word list, pattern, required key, default, kind and the unknown-key rule against `parse_result` on full sample results, and fails when a part of a schema is not reached. After the TypeScript is gone the JSON files are edited by hand together with the reader.
+
+## Needs outside the slice
+
+- `serde_json` must read floats exactly as JavaScript does, which needs the feature `float_roundtrip` (the default parser is up to one ULP off for ordinary 16 and 17 digit literals such as `1258.7524670246057`, and reads `0.9999999999999999` as `1`). `crates/core/Cargo.toml` turns it on, which covers every build that links `bauherr-core`. `crates/forge` and `crates/runner` do not link it: set `serde_json = { version = "1.0.157", features = ["float_roundtrip"] }` in the root `[workspace.dependencies]` so that they read the same numbers when built alone.
 
 ## How the tests were made
 
@@ -54,6 +62,11 @@ real bun tests ran (events, fold, gate, next, next-owner, next-review, next-depl
 auto-accept-rules, deploy, back-to-brief, adopted-path, pull-conflict, verify-gate, schema,
 record-diff, fewer-rounds, modules, accepted-done). A second script added edge cases, the whole
 decision table with the events of every answer, and the digests of 400 random event logs made by
-the seeded generator that `machine.rs` repeats. The Rust tests replay 1058 recorded calls and 800
+the seeded generator that `machine.rs` repeats. The Rust tests replay 1063 recorded calls and 800
 digests. The capture scripts were throwaway and are not in the repository; the JSON schemas in
 `crates/core/src/stages/schemas/` come from `z.toJSONSchema(resultSchema, {io: 'input'})`.
+
+Floats are pinned as text, not through the vector files: both sides of a vector comparison are read
+by the same JSON parser, so a misread float would compare equal. The fingerprint and record tests
+read literals such as `0.9999999999999999` and `1258.7524670246057` from JSON text and compare with
+the digest and the text the TypeScript gives.

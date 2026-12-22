@@ -178,8 +178,6 @@ fn registers_the_five_modules_with_their_writes_and_gates() {
             "{key}"
         );
         assert_eq!(module_key(stage, role), Some(key));
-        let schema: Value = serde_json::from_str(key.result_schema()).unwrap();
-        assert!(schema.get("$schema").is_some(), "{key}");
     }
     assert_eq!(
         module_key(Stage::Build, Role::Reviewer),

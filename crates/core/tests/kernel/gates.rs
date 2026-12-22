@@ -1,15 +1,15 @@
 use bauherr_core::events::AppEvent;
 use bauherr_core::lifecycle::auto_accept::{
     AutoAcceptFacts, History, ResultGate, auto_accepted_of, is_early_blocked, is_outsider,
-    waiting_for_parts,
+    result_gate,
 };
 use bauherr_core::lifecycle::deploy::{
     commit_checks_url, deploy_overdue, names_of, starts_deploy_wait,
 };
 use bauherr_core::lifecycle::gate::{GateFacts, gate, review_gate};
 use bauherr_core::lifecycle::pairs::{Pair, Shot, pair_problems, pairs_of, screen_of};
-use bauherr_core::record::schema::{Door, TicketRecord};
-use bauherr_core::stages::{Problem, ReviewResult, VerifyResult};
+use bauherr_core::record::schema::{Door, Finding, TicketRecord};
+use bauherr_core::stages::{ModuleKey, Problem, StageResult, parse_result};
 use bauherr_core::state::Checks;
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
@@ -24,19 +24,57 @@ fn outcome(refusals: &[Problem]) -> Value {
     }
 }
 
+/// The TypeScript tests hand the gate a blank evidence pointer, which no read result holds: the
+/// result is read with a stand-in and the blank is put back on the typed findings.
+fn read_keeping_blank_pointers(key: ModuleKey, mut raw: Value) -> (StageResult, Vec<Finding>) {
+    let mut blanks = Vec::new();
+    for (index, finding) in raw["findings"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .enumerate()
+    {
+        let pointer = &mut finding["evidence"]["pointer"];
+        if pointer.as_str().unwrap().trim().is_empty() {
+            blanks.push((index, pointer.as_str().unwrap().to_owned()));
+            *pointer = json!("stand-in");
+        }
+    }
+    let result = parse_result(key, &raw).unwrap();
+    let mut findings = match &result {
+        StageResult::Verify(result) => result.findings.clone(),
+        StageResult::Review(result) => result.findings.clone(),
+        other => panic!("{other:?}"),
+    };
+    for (index, blank) in blanks {
+        findings[index].evidence.pointer = blank;
+    }
+    (result, findings)
+}
+
 #[test]
 fn gates_verdicts_with_the_same_refusals() {
     let part = |row: &Value, key: &str| row["args"][0][key].clone();
     replay("gate", |row| {
-        let result: VerifyResult = serde_json::from_value(part(row, "result")).unwrap();
         let record: TicketRecord = serde_json::from_value(part(row, "record")).unwrap();
         let facts: GateFacts = serde_json::from_value(part(row, "facts")).unwrap();
-        outcome(&gate(&result, &record, &facts))
+        match read_keeping_blank_pointers(ModuleKey::Verify, part(row, "result")) {
+            (StageResult::Verify(mut result), findings) => {
+                result.findings = findings;
+                outcome(&gate(&result, &record, &facts))
+            }
+            other => panic!("{other:?}"),
+        }
     });
     replay("reviewGate", |row| {
-        let result: ReviewResult = serde_json::from_value(part(row, "result")).unwrap();
         let facts: GateFacts = serde_json::from_value(part(row, "facts")).unwrap();
-        outcome(&review_gate(&result, &facts))
+        match read_keeping_blank_pointers(ModuleKey::Review, part(row, "result")) {
+            (StageResult::Review(mut result), findings) => {
+                result.findings = findings;
+                outcome(&review_gate(&result, &facts))
+            }
+            other => panic!("{other:?}"),
+        }
     });
 }
 
@@ -122,14 +160,24 @@ fn accepts_a_result_alone_only_on_the_facts_typescript_accepts() {
 }
 
 #[test]
-fn words_the_result_gate_and_knows_an_outsider() {
-    assert_eq!(waiting_for_parts(&[4, 9]), "Waiting for parts #4, #9");
-    assert_ne!(
-        ResultGate::Parts {
-            reason: waiting_for_parts(&[4])
-        },
-        ResultGate::Raise
-    );
+fn holds_a_result_for_open_parts_before_it_accepts_or_asks() {
+    let auto = auto_accepted_of(&facts(&vectors("autoAcceptedOf")[0]["args"][0])).unwrap();
+    let waiting = |reason: &str| ResultGate::Parts {
+        reason: reason.to_owned(),
+    };
+    let table = [
+        (vec![4, 9], Some(&auto), waiting("Waiting for parts #4, #9")),
+        (vec![4], None, waiting("Waiting for parts #4")),
+        (vec![], Some(&auto), ResultGate::Accepted),
+        (vec![], None, ResultGate::Raise),
+    ];
+    for (open, auto, want) in table {
+        assert_eq!(result_gate(&open, auto), want, "{open:?}");
+    }
+}
+
+#[test]
+fn knows_an_outsider() {
     let record = briefed();
     let mut source = record.source;
     assert!(!is_outsider(&source));

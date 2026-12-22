@@ -1,12 +1,17 @@
 use std::collections::HashSet;
 
+use serde::Deserialize;
 use serde_json::Value;
 
 use super::parts::{
-    criterion, decision, dropped, line, lines, or_default, read_finding, read_relation, read_risk,
-    read_state_row, result, source, text, up_to,
+    criterion, decision, dropped, line, lines, option, or_default, read_finding, read_relation,
+    read_risk, read_state_row, read_verify_by, result, source, text, up_to,
 };
-use super::{Plan, RecordType, SHAPE_MAX, TicketRecord};
+use super::{
+    Criterion, Decision, DecisionOption, DroppedCriterion, Finding, Plan, ProposedRelation,
+    RecordSource, RecordType, ResultSummary, Risk, SHAPE_MAX, StateRow, TicketRecord, VerifyBy,
+    describe_issue,
+};
 use crate::limits::read::{Issue, Reader};
 
 fn kind(r: &mut Reader, value: Option<&Value>) -> Option<RecordType> {
@@ -135,4 +140,41 @@ pub fn parse_record(value: &Value) -> Result<TicketRecord, Vec<Issue>> {
 /// A record whose Brief can be shown: also a goal, three criteria and a risk.
 pub fn brief_ready(value: &Value) -> Result<TicketRecord, Vec<Issue>> {
     read(value, true)
+}
+
+impl<'de> Deserialize<'de> for TicketRecord {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let stored = Value::deserialize(deserializer)?;
+        parse_record(&stored).map_err(|issues| serde::de::Error::custom(describe_issue(&issues)))
+    }
+}
+
+/// Deserializing a part of the record runs the same checks as reading the whole record.
+macro_rules! checked_parts {
+    ($($part:ty => $read:path),+ $(,)?) => {$(
+        impl<'de> Deserialize<'de> for $part {
+            fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                let stored = Value::deserialize(deserializer)?;
+                let mut reader = Reader::new();
+                let read = $read(&mut reader, Some(&stored));
+                reader
+                    .finish(read)
+                    .map_err(|issues| serde::de::Error::custom(describe_issue(&issues)))
+            }
+        }
+    )+};
+}
+
+checked_parts! {
+    RecordSource => source,
+    VerifyBy => read_verify_by,
+    Criterion => criterion,
+    DroppedCriterion => dropped,
+    Risk => read_risk,
+    ProposedRelation => read_relation,
+    DecisionOption => option,
+    Decision => decision,
+    Finding => read_finding,
+    StateRow => read_state_row,
+    ResultSummary => result,
 }

@@ -1,6 +1,6 @@
 mod patch;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::limits::read::{Bound, Fields, Issue, Reader, Text, words};
@@ -64,13 +64,13 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Question {
     pub text: String,
     pub suggested: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IntakeResult {
     pub outcome: IntakeOutcome,
@@ -130,20 +130,20 @@ pub(super) fn intake(raw: &Value) -> Result<IntakeResult, Vec<Issue>> {
     whole(raw, read).0
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BriefCriterion {
     pub text: String,
     pub verify: VerifyBy,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BriefDecision {
     pub question: String,
     pub options: Vec<DecisionOption>,
     pub recommended: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BriefResult {
     pub goal: String,

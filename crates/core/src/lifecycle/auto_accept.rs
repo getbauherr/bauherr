@@ -108,7 +108,20 @@ pub enum ResultGate {
     Parts { reason: String },
 }
 
-pub fn waiting_for_parts(open: &[i64]) -> String {
-    let named: Vec<String> = open.iter().map(|number| format!("#{number}")).collect();
-    format!("Waiting for parts {}", named.join(", "))
+/// Open parts hold the Result back before anything else; `auto` is not looked at then, so the
+/// caller may load it only when no part is open.
+pub fn result_gate(open_parts: &[i64], auto: Option<&AutoAccepted>) -> ResultGate {
+    if !open_parts.is_empty() {
+        let named: Vec<String> = open_parts
+            .iter()
+            .map(|number| format!("#{number}"))
+            .collect();
+        return ResultGate::Parts {
+            reason: format!("Waiting for parts {}", named.join(", ")),
+        };
+    }
+    match auto {
+        Some(_) => ResultGate::Accepted,
+        None => ResultGate::Raise,
+    }
 }

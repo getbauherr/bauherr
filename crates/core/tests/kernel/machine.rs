@@ -1,6 +1,6 @@
 use bauherr_core::decisions::verify_rounds_options;
 use bauherr_core::events::AppEvent;
-use bauherr_core::fingerprint::fingerprint;
+use bauherr_core::fingerprint::{canonical_json, fingerprint};
 use bauherr_core::fold::fold;
 use bauherr_core::lifecycle::{Step, blocked_reason, brief_gate, can_archive, can_go_back, next};
 use bauherr_core::record::schema::TicketRecord;
@@ -72,6 +72,26 @@ fn fingerprints_like_javascript() {
         fingerprint(&json!("x")),
         "ba2df4903a2c14e86dc3bcca58911b44ac1d2514b7227bf6eb08cfb978f55a1b"
     );
+}
+
+#[test]
+fn fingerprints_floats_read_from_json_text_like_javascript() {
+    let texts = [
+        (
+            "{\"n\":[0.9999999999999999,-14891.793562144507,1258.7524670246057,33.33333333333333,\
+             66.66666666666667,14.285714285714286,0.30000000000000004,8.333333333333334]}",
+            "69beb473f2ff89ef74657bb4cfd19aa1c05878e1e8a009f041ed725d2de966ed",
+        ),
+        (
+            "{\"sendBackPercent\":14.285714285714286,\"usd\":1258.7524670246057}",
+            "e45c9e0af12c2fb4b8278022caf1d4a0ef10f29483db255dcc676bf82daa8639",
+        ),
+    ];
+    for (text, digest) in texts {
+        let value: Value = serde_json::from_str(text).unwrap();
+        assert_eq!(canonical_json(&value), text);
+        assert_eq!(fingerprint(&value), digest);
+    }
 }
 
 #[test]

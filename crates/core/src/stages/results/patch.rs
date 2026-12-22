@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 use super::{POSITIVE, line, lines, or_default, whole, word};
@@ -8,14 +8,14 @@ use crate::record::schema::{
     text,
 };
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SelfCheck {
     pub criterion: String,
     pub status: CriterionStatus,
     pub pointer: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Built {
     pub pr: i64,
@@ -27,13 +27,13 @@ pub struct Built {
 }
 
 /// The pull request or Ticket that already covers the work, as `#<number>`, and the evidence for it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DoneElsewhere {
     pub by: String,
     pub evidence: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub enum BuildResult {
     Built(Built),
@@ -136,7 +136,7 @@ pub(in crate::stages) fn build(raw: &Value) -> Result<BuildResult, Vec<Issue>> {
     branches.swap_remove(chosen).0
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewResult {
     pub head_sha: String,
@@ -168,14 +168,14 @@ words! {
 }
 
 /// What the verifier found for one criterion; `waived` is not for it to say.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct VerifiedCriterion {
     pub id: String,
     pub status: CriterionStatus,
     pub proof: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VerifyResult {
     pub head_sha: String,

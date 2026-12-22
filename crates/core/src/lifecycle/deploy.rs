@@ -30,7 +30,10 @@ pub fn starts_deploy_wait(event: &AppEvent) -> bool {
 }
 
 fn cut_at_number(url: &str, marker: &str, tail: &str) -> String {
-    let numbered = |at: &usize| url[at + marker.len()..].starts_with(|c: char| c.is_ascii_digit());
+    let numbered = |at: &usize| {
+        url[at + marker.len()..].starts_with(|c: char| c.is_ascii_digit())
+            && !url[*at..].contains(['\n', '\r', '\u{2028}', '\u{2029}'])
+    };
     match url.match_indices(marker).map(|(at, _)| at).find(numbered) {
         Some(at) => format!("{}{tail}", &url[..at]),
         None => url.to_owned(),

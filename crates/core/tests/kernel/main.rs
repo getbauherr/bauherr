@@ -8,5 +8,6 @@ mod events;
 mod gates;
 mod machine;
 mod record;
+mod result_schema;
 mod stages;
 mod support;
