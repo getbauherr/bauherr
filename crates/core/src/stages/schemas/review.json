@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "headSha": {
+      "type": "string",
+      "minLength": 1
+    },
+    "patchId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "findings": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^f[1-9][0-9]*$"
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "spec",
+              "standards",
+              "security"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "test",
+                  "repro"
+                ]
+              },
+              "pointer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "kind",
+              "pointer"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixing",
+              "fixed",
+              "invalid"
+            ]
+          },
+          "followUp": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "axis",
+          "text",
+          "evidence",
+          "status"
+        ]
+      }
+    }
+  },
+  "required": [
+    "headSha",
+    "patchId",
+    "findings"
+  ]
+}
