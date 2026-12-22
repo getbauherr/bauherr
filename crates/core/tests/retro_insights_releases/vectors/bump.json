@@ -1,0 +1,87 @@
+[
+ {
+  "input": [],
+  "bump": "patch"
+ },
+ {
+  "input": [
+   {
+    "bug": false,
+    "tags": [
+     "visible"
+    ],
+    "breaking": false
+   }
+  ],
+  "bump": "minor"
+ },
+ {
+  "input": [
+   {
+    "bug": false,
+    "tags": [
+     "visible"
+    ],
+    "breaking": false
+   },
+   {
+    "bug": false,
+    "tags": [
+     "internal"
+    ],
+    "breaking": true
+   }
+  ],
+  "bump": "major"
+ },
+ {
+  "input": [
+   {
+    "bug": false,
+    "tags": [
+     "visible"
+    ],
+    "breaking": false
+   },
+   {
+    "bug": true,
+    "tags": [
+     "internal"
+    ],
+    "breaking": false
+   }
+  ],
+  "bump": "minor"
+ },
+ {
+  "input": [
+   {
+    "bug": true,
+    "tags": [
+     "visible"
+    ],
+    "breaking": false
+   },
+   {
+    "bug": false,
+    "tags": [
+     "internal"
+    ],
+    "breaking": false
+   }
+  ],
+  "bump": "patch"
+ },
+ {
+  "input": [
+   {
+    "bug": false,
+    "tags": [
+     "behaviour"
+    ],
+    "breaking": false
+   }
+  ],
+  "bump": "patch"
+ }
+]

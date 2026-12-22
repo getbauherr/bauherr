@@ -1,0 +1,49 @@
+[
+ {
+  "input": [],
+  "area": "Factory"
+ },
+ {
+  "input": [
+   "nothing here"
+  ],
+  "area": "Factory"
+ },
+ {
+  "input": [
+   "A Memory thing"
+  ],
+  "area": "Memory"
+ },
+ {
+  "input": [
+   "product page",
+   "release"
+  ],
+  "area": "Products"
+ },
+ {
+  "input": [
+   "SIGN-IN broken"
+  ],
+  "area": "Settings"
+ },
+ {
+  "input": [
+   "model gateway"
+  ],
+  "area": "Settings"
+ },
+ {
+  "input": [
+   "the chat request"
+  ],
+  "area": "Requests"
+ },
+ {
+  "input": [
+   "plans and tickets"
+  ],
+  "area": "Tickets"
+ }
+]

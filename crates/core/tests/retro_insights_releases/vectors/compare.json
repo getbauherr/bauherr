@@ -1,0 +1,57 @@
+[
+ {
+  "a": "1.2.3",
+  "b": "v1.2.3",
+  "order": 0
+ },
+ {
+  "a": "v1.0.0",
+  "b": "v1.0.0-rc.1",
+  "order": 1
+ },
+ {
+  "a": "v1.0.0-rc.2",
+  "b": "v1.0.0-rc.10",
+  "order": -1
+ },
+ {
+  "a": "v1.0.0-rc.1",
+  "b": "v1.0.0-rc.1.1",
+  "order": -1
+ },
+ {
+  "a": "v1.0.0-alpha",
+  "b": "v1.0.0-beta",
+  "order": -1
+ },
+ {
+  "a": "v1.0.0-1",
+  "b": "v1.0.0-alpha",
+  "order": -1
+ },
+ {
+  "a": "v0.9.0",
+  "b": "v0.10.0",
+  "order": -1
+ },
+ {
+  "a": "v1.2.3",
+  "b": "nightly",
+  "error": "not a version tag: nightly"
+ },
+ {
+  "a": "nightly",
+  "b": "v1.2.3",
+  "error": "not a version tag: nightly"
+ },
+ {
+  "a": "v1.0.0-rc..1",
+  "b": "v1.0.0-rc.1",
+  "order": -1
+ },
+ {
+  "a": "v1.0.0+b",
+  "b": "v1.0.0",
+  "error": "not a version tag: v1.0.0+b"
+ }
+]

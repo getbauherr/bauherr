@@ -1,0 +1,632 @@
+[
+ {
+  "body": "",
+  "change": {
+   "section": "Brief",
+   "remove": "- A visible change gets a mockup.",
+   "add": "- New."
+  },
+  "result": "## Brief\n- New.\n"
+ },
+ {
+  "body": "",
+  "change": {
+   "section": "Brief",
+   "remove": null,
+   "add": "- Added."
+  },
+  "result": "## Brief\n- Added.\n"
+ },
+ {
+  "body": "",
+  "change": {
+   "section": "Verify",
+   "remove": null,
+   "add": "- V."
+  },
+  "result": "## Verify\n- V.\n"
+ },
+ {
+  "body": "",
+  "change": {
+   "section": "Build",
+   "remove": "gone",
+   "add": "- B."
+  },
+  "result": "## Build\n- B.\n"
+ },
+ {
+  "body": "",
+  "change": {
+   "section": "Build",
+   "remove": "  - x ",
+   "add": "multi\nline"
+  },
+  "result": "## Build\nmulti\nline\n"
+ },
+ {
+  "body": "",
+  "change": {
+   "section": "All stages",
+   "remove": null,
+   "add": "- first"
+  },
+  "result": "## All stages\n- first\n"
+ },
+ {
+  "body": "",
+  "change": {
+   "section": "Review",
+   "remove": "",
+   "add": "- empty remove"
+  },
+  "result": "## Review\n- empty remove\n"
+ },
+ {
+  "body": "## All stages\n- One.\n\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\n",
+  "change": {
+   "section": "Brief",
+   "remove": "- A visible change gets a mockup.",
+   "add": "- New."
+  },
+  "result": "## All stages\n- One.\n\n## Brief\n- New.\n\n## Build\n- Two.\n"
+ },
+ {
+  "body": "## All stages\n- One.\n\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\n",
+  "change": {
+   "section": "Brief",
+   "remove": null,
+   "add": "- Added."
+  },
+  "result": "## All stages\n- One.\n\n## Brief\n- A visible change gets a mockup.\n- Added.\n\n## Build\n- Two.\n"
+ },
+ {
+  "body": "## All stages\n- One.\n\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\n",
+  "change": {
+   "section": "Verify",
+   "remove": null,
+   "add": "- V."
+  },
+  "result": "## All stages\n- One.\n\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\n\n## Verify\n- V.\n"
+ },
+ {
+  "body": "## All stages\n- One.\n\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\n",
+  "change": {
+   "section": "Build",
+   "remove": "gone",
+   "add": "- B."
+  },
+  "result": "## All stages\n- One.\n\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\n- B.\n"
+ },
+ {
+  "body": "## All stages\n- One.\n\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\n",
+  "change": {
+   "section": "Build",
+   "remove": "  - x ",
+   "add": "multi\nline"
+  },
+  "result": "## All stages\n- One.\n\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\nmulti\nline\n"
+ },
+ {
+  "body": "## All stages\n- One.\n\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\n",
+  "change": {
+   "section": "All stages",
+   "remove": null,
+   "add": "- first"
+  },
+  "result": "## All stages\n- One.\n- first\n\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\n"
+ },
+ {
+  "body": "## All stages\n- One.\n\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\n",
+  "change": {
+   "section": "Review",
+   "remove": "",
+   "add": "- empty remove"
+  },
+  "result": "## All stages\n- One.\n- empty remove\n## Brief\n- A visible change gets a mockup.\n\n## Build\n- Two.\n"
+ },
+ {
+  "body": "## Build\n- B.\n",
+  "change": {
+   "section": "Brief",
+   "remove": "- A visible change gets a mockup.",
+   "add": "- New."
+  },
+  "result": "## Build\n- B.\n\n## Brief\n- New.\n"
+ },
+ {
+  "body": "## Build\n- B.\n",
+  "change": {
+   "section": "Brief",
+   "remove": null,
+   "add": "- Added."
+  },
+  "result": "## Build\n- B.\n\n## Brief\n- Added.\n"
+ },
+ {
+  "body": "## Build\n- B.\n",
+  "change": {
+   "section": "Verify",
+   "remove": null,
+   "add": "- V."
+  },
+  "result": "## Build\n- B.\n\n## Verify\n- V.\n"
+ },
+ {
+  "body": "## Build\n- B.\n",
+  "change": {
+   "section": "Build",
+   "remove": "gone",
+   "add": "- B."
+  },
+  "result": "## Build\n- B.\n- B.\n"
+ },
+ {
+  "body": "## Build\n- B.\n",
+  "change": {
+   "section": "Build",
+   "remove": "  - x ",
+   "add": "multi\nline"
+  },
+  "result": "## Build\n- B.\nmulti\nline\n"
+ },
+ {
+  "body": "## Build\n- B.\n",
+  "change": {
+   "section": "All stages",
+   "remove": null,
+   "add": "- first"
+  },
+  "result": "## Build\n- B.\n\n## All stages\n- first\n"
+ },
+ {
+  "body": "## Build\n- B.\n",
+  "change": {
+   "section": "Review",
+   "remove": "",
+   "add": "- empty remove"
+  },
+  "result": "## Build\n- B.\n\n## Review\n- empty remove\n"
+ },
+ {
+  "body": "## Brief\n\n\n## Build\n- B.",
+  "change": {
+   "section": "Brief",
+   "remove": "- A visible change gets a mockup.",
+   "add": "- New."
+  },
+  "result": "## Brief\n- New.\n\n\n## Build\n- B.\n"
+ },
+ {
+  "body": "## Brief\n\n\n## Build\n- B.",
+  "change": {
+   "section": "Brief",
+   "remove": null,
+   "add": "- Added."
+  },
+  "result": "## Brief\n- Added.\n\n\n## Build\n- B.\n"
+ },
+ {
+  "body": "## Brief\n\n\n## Build\n- B.",
+  "change": {
+   "section": "Verify",
+   "remove": null,
+   "add": "- V."
+  },
+  "result": "## Brief\n\n\n## Build\n- B.\n\n## Verify\n- V.\n"
+ },
+ {
+  "body": "## Brief\n\n\n## Build\n- B.",
+  "change": {
+   "section": "Build",
+   "remove": "gone",
+   "add": "- B."
+  },
+  "result": "## Brief\n\n\n## Build\n- B.\n- B.\n"
+ },
+ {
+  "body": "## Brief\n\n\n## Build\n- B.",
+  "change": {
+   "section": "Build",
+   "remove": "  - x ",
+   "add": "multi\nline"
+  },
+  "result": "## Brief\n\n\n## Build\n- B.\nmulti\nline\n"
+ },
+ {
+  "body": "## Brief\n\n\n## Build\n- B.",
+  "change": {
+   "section": "All stages",
+   "remove": null,
+   "add": "- first"
+  },
+  "result": "## Brief\n\n\n## Build\n- B.\n\n## All stages\n- first\n"
+ },
+ {
+  "body": "## Brief\n\n\n## Build\n- B.",
+  "change": {
+   "section": "Review",
+   "remove": "",
+   "add": "- empty remove"
+  },
+  "result": "## Brief\n- empty remove\n\n## Build\n- B.\n"
+ },
+ {
+  "body": "## Brief\n- a\n\n\n\n## Build\n- B.\n\n",
+  "change": {
+   "section": "Brief",
+   "remove": "- A visible change gets a mockup.",
+   "add": "- New."
+  },
+  "result": "## Brief\n- a\n- New.\n\n\n\n## Build\n- B.\n"
+ },
+ {
+  "body": "## Brief\n- a\n\n\n\n## Build\n- B.\n\n",
+  "change": {
+   "section": "Brief",
+   "remove": null,
+   "add": "- Added."
+  },
+  "result": "## Brief\n- a\n- Added.\n\n\n\n## Build\n- B.\n"
+ },
+ {
+  "body": "## Brief\n- a\n\n\n\n## Build\n- B.\n\n",
+  "change": {
+   "section": "Verify",
+   "remove": null,
+   "add": "- V."
+  },
+  "result": "## Brief\n- a\n\n\n\n## Build\n- B.\n\n## Verify\n- V.\n"
+ },
+ {
+  "body": "## Brief\n- a\n\n\n\n## Build\n- B.\n\n",
+  "change": {
+   "section": "Build",
+   "remove": "gone",
+   "add": "- B."
+  },
+  "result": "## Brief\n- a\n\n\n\n## Build\n- B.\n- B.\n"
+ },
+ {
+  "body": "## Brief\n- a\n\n\n\n## Build\n- B.\n\n",
+  "change": {
+   "section": "Build",
+   "remove": "  - x ",
+   "add": "multi\nline"
+  },
+  "result": "## Brief\n- a\n\n\n\n## Build\n- B.\nmulti\nline\n"
+ },
+ {
+  "body": "## Brief\n- a\n\n\n\n## Build\n- B.\n\n",
+  "change": {
+   "section": "All stages",
+   "remove": null,
+   "add": "- first"
+  },
+  "result": "## Brief\n- a\n\n\n\n## Build\n- B.\n\n## All stages\n- first\n"
+ },
+ {
+  "body": "## Brief\n- a\n\n\n\n## Build\n- B.\n\n",
+  "change": {
+   "section": "Review",
+   "remove": "",
+   "add": "- empty remove"
+  },
+  "result": "## Brief\n- a\n- empty remove\n\n\n## Build\n- B.\n"
+ },
+ {
+  "body": "no heading\n- loose\n",
+  "change": {
+   "section": "Brief",
+   "remove": "- A visible change gets a mockup.",
+   "add": "- New."
+  },
+  "result": "no heading\n- loose\n\n## Brief\n- New.\n"
+ },
+ {
+  "body": "no heading\n- loose\n",
+  "change": {
+   "section": "Brief",
+   "remove": null,
+   "add": "- Added."
+  },
+  "result": "no heading\n- loose\n\n## Brief\n- Added.\n"
+ },
+ {
+  "body": "no heading\n- loose\n",
+  "change": {
+   "section": "Verify",
+   "remove": null,
+   "add": "- V."
+  },
+  "result": "no heading\n- loose\n\n## Verify\n- V.\n"
+ },
+ {
+  "body": "no heading\n- loose\n",
+  "change": {
+   "section": "Build",
+   "remove": "gone",
+   "add": "- B."
+  },
+  "result": "no heading\n- loose\n\n## Build\n- B.\n"
+ },
+ {
+  "body": "no heading\n- loose\n",
+  "change": {
+   "section": "Build",
+   "remove": "  - x ",
+   "add": "multi\nline"
+  },
+  "result": "no heading\n- loose\n\n## Build\nmulti\nline\n"
+ },
+ {
+  "body": "no heading\n- loose\n",
+  "change": {
+   "section": "All stages",
+   "remove": null,
+   "add": "- first"
+  },
+  "result": "no heading\n- loose\n\n## All stages\n- first\n"
+ },
+ {
+  "body": "no heading\n- loose\n",
+  "change": {
+   "section": "Review",
+   "remove": "",
+   "add": "- empty remove"
+  },
+  "result": "no heading\n- loose\n\n## Review\n- empty remove\n"
+ },
+ {
+  "body": "  ## Build  \n- x\n",
+  "change": {
+   "section": "Brief",
+   "remove": "- A visible change gets a mockup.",
+   "add": "- New."
+  },
+  "result": "  ## Build  \n- x\n\n## Brief\n- New.\n"
+ },
+ {
+  "body": "  ## Build  \n- x\n",
+  "change": {
+   "section": "Brief",
+   "remove": null,
+   "add": "- Added."
+  },
+  "result": "  ## Build  \n- x\n\n## Brief\n- Added.\n"
+ },
+ {
+  "body": "  ## Build  \n- x\n",
+  "change": {
+   "section": "Verify",
+   "remove": null,
+   "add": "- V."
+  },
+  "result": "  ## Build  \n- x\n\n## Verify\n- V.\n"
+ },
+ {
+  "body": "  ## Build  \n- x\n",
+  "change": {
+   "section": "Build",
+   "remove": "gone",
+   "add": "- B."
+  },
+  "result": "  ## Build  \n- x\n- B.\n"
+ },
+ {
+  "body": "  ## Build  \n- x\n",
+  "change": {
+   "section": "Build",
+   "remove": "  - x ",
+   "add": "multi\nline"
+  },
+  "result": "  ## Build  \nmulti\nline\n"
+ },
+ {
+  "body": "  ## Build  \n- x\n",
+  "change": {
+   "section": "All stages",
+   "remove": null,
+   "add": "- first"
+  },
+  "result": "  ## Build  \n- x\n\n## All stages\n- first\n"
+ },
+ {
+  "body": "  ## Build  \n- x\n",
+  "change": {
+   "section": "Review",
+   "remove": "",
+   "add": "- empty remove"
+  },
+  "result": "  ## Build  \n- x\n\n## Review\n- empty remove\n"
+ },
+ {
+  "body": "## Build\n",
+  "change": {
+   "section": "Brief",
+   "remove": "- A visible change gets a mockup.",
+   "add": "- New."
+  },
+  "result": "## Build\n\n## Brief\n- New.\n"
+ },
+ {
+  "body": "## Build\n",
+  "change": {
+   "section": "Brief",
+   "remove": null,
+   "add": "- Added."
+  },
+  "result": "## Build\n\n## Brief\n- Added.\n"
+ },
+ {
+  "body": "## Build\n",
+  "change": {
+   "section": "Verify",
+   "remove": null,
+   "add": "- V."
+  },
+  "result": "## Build\n\n## Verify\n- V.\n"
+ },
+ {
+  "body": "## Build\n",
+  "change": {
+   "section": "Build",
+   "remove": "gone",
+   "add": "- B."
+  },
+  "result": "## Build\n- B.\n"
+ },
+ {
+  "body": "## Build\n",
+  "change": {
+   "section": "Build",
+   "remove": "  - x ",
+   "add": "multi\nline"
+  },
+  "result": "## Build\nmulti\nline\n"
+ },
+ {
+  "body": "## Build\n",
+  "change": {
+   "section": "All stages",
+   "remove": null,
+   "add": "- first"
+  },
+  "result": "## Build\n\n## All stages\n- first\n"
+ },
+ {
+  "body": "## Build\n",
+  "change": {
+   "section": "Review",
+   "remove": "",
+   "add": "- empty remove"
+  },
+  "result": "## Build\n\n## Review\n- empty remove\n"
+ },
+ {
+  "body": "\n\n",
+  "change": {
+   "section": "Brief",
+   "remove": "- A visible change gets a mockup.",
+   "add": "- New."
+  },
+  "result": "\n\n## Brief\n- New.\n"
+ },
+ {
+  "body": "\n\n",
+  "change": {
+   "section": "Brief",
+   "remove": null,
+   "add": "- Added."
+  },
+  "result": "\n\n## Brief\n- Added.\n"
+ },
+ {
+  "body": "\n\n",
+  "change": {
+   "section": "Verify",
+   "remove": null,
+   "add": "- V."
+  },
+  "result": "\n\n## Verify\n- V.\n"
+ },
+ {
+  "body": "\n\n",
+  "change": {
+   "section": "Build",
+   "remove": "gone",
+   "add": "- B."
+  },
+  "result": "\n\n## Build\n- B.\n"
+ },
+ {
+  "body": "\n\n",
+  "change": {
+   "section": "Build",
+   "remove": "  - x ",
+   "add": "multi\nline"
+  },
+  "result": "\n\n## Build\nmulti\nline\n"
+ },
+ {
+  "body": "\n\n",
+  "change": {
+   "section": "All stages",
+   "remove": null,
+   "add": "- first"
+  },
+  "result": "\n\n## All stages\n- first\n"
+ },
+ {
+  "body": "\n\n",
+  "change": {
+   "section": "Review",
+   "remove": "",
+   "add": "- empty remove"
+  },
+  "result": "- empty remove\n"
+ },
+ {
+  "body": "## Build\n- x\n## Verify\n- y\n",
+  "change": {
+   "section": "Brief",
+   "remove": "- A visible change gets a mockup.",
+   "add": "- New."
+  },
+  "result": "## Build\n- x\n## Verify\n- y\n\n## Brief\n- New.\n"
+ },
+ {
+  "body": "## Build\n- x\n## Verify\n- y\n",
+  "change": {
+   "section": "Brief",
+   "remove": null,
+   "add": "- Added."
+  },
+  "result": "## Build\n- x\n## Verify\n- y\n\n## Brief\n- Added.\n"
+ },
+ {
+  "body": "## Build\n- x\n## Verify\n- y\n",
+  "change": {
+   "section": "Verify",
+   "remove": null,
+   "add": "- V."
+  },
+  "result": "## Build\n- x\n## Verify\n- y\n- V.\n"
+ },
+ {
+  "body": "## Build\n- x\n## Verify\n- y\n",
+  "change": {
+   "section": "Build",
+   "remove": "gone",
+   "add": "- B."
+  },
+  "result": "## Build\n- x\n- B.\n## Verify\n- y\n"
+ },
+ {
+  "body": "## Build\n- x\n## Verify\n- y\n",
+  "change": {
+   "section": "Build",
+   "remove": "  - x ",
+   "add": "multi\nline"
+  },
+  "result": "## Build\nmulti\nline\n## Verify\n- y\n"
+ },
+ {
+  "body": "## Build\n- x\n## Verify\n- y\n",
+  "change": {
+   "section": "All stages",
+   "remove": null,
+   "add": "- first"
+  },
+  "result": "## Build\n- x\n## Verify\n- y\n\n## All stages\n- first\n"
+ },
+ {
+  "body": "## Build\n- x\n## Verify\n- y\n",
+  "change": {
+   "section": "Review",
+   "remove": "",
+   "add": "- empty remove"
+  },
+  "result": "## Build\n- x\n## Verify\n- y\n\n## Review\n- empty remove\n"
+ }
+]

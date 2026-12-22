@@ -1,0 +1,138 @@
+[
+ {
+  "raw": "Here you go: {\"message\":\"Hi\",\"proposals\":[{\"id\":\"p\",\"level\":\"product\",\"title\":\"t\",\"change\":{\"section\":\"Build\",\"add\":\"- x\"}}]} done",
+  "reply": {
+   "message": "Hi",
+   "proposals": [
+    {
+     "id": "p",
+     "level": "product",
+     "title": "t",
+     "cause": "",
+     "evidence": [],
+     "confidence": "medium",
+     "change": {
+      "section": "Build",
+      "remove": null,
+      "add": "- x"
+     }
+    }
+   ],
+   "agreed": []
+  }
+ },
+ {
+  "raw": "no json here",
+  "error": "The factory answered in a form I could not read."
+ },
+ {
+  "raw": "{\"message\":\"m\",\"proposals\":[{\"id\":\"p\",\"level\":\"product\",\"title\":\"t\"}]}",
+  "error": "The factory answered in a form I could not read."
+ },
+ {
+  "raw": "{\"message\":\"  trimmed  \",\"agreed\":[\" a \",\"b\"]}",
+  "reply": {
+   "message": "trimmed",
+   "proposals": [],
+   "agreed": [
+    "a",
+    "b"
+   ]
+  }
+ },
+ {
+  "raw": "{\"message\":\"   \"}",
+  "error": "The factory answered in a form I could not read."
+ },
+ {
+  "raw": "{\"message\":\"m\",\"proposals\":[{\"id\":\"t\",\"level\":\"ticket\",\"title\":\"T\",\"ticket\":{\"title\":\"a\",\"body\":\"b\",\"repo\":\"factory\"}}]}",
+  "reply": {
+   "message": "m",
+   "proposals": [
+    {
+     "id": "t",
+     "level": "ticket",
+     "title": "T",
+     "cause": "",
+     "evidence": [],
+     "confidence": "medium",
+     "ticket": {
+      "title": "a",
+      "body": "b",
+      "repo": "factory"
+     }
+    }
+   ],
+   "agreed": []
+  }
+ },
+ {
+  "raw": "{\"message\":\"m\",\"proposals\":[{\"id\":\"t\",\"level\":\"ticket\",\"title\":\"T\",\"change\":{\"section\":\"Build\",\"add\":\"x\"}}]}",
+  "error": "The factory answered in a form I could not read."
+ },
+ {
+  "raw": "{\"message\":\"m\",\"proposals\":[{\"id\":\"p\",\"level\":\"factory\",\"title\":\"t\",\"evidence\":[1,2.0],\"confidence\":\"high\",\"cause\":\"c\",\"change\":{\"section\":\"Review\",\"remove\":null,\"add\":\"- y\"}}]}",
+  "reply": {
+   "message": "m",
+   "proposals": [
+    {
+     "id": "p",
+     "level": "factory",
+     "title": "t",
+     "cause": "c",
+     "evidence": [
+      1,
+      2
+     ],
+     "confidence": "high",
+     "change": {
+      "section": "Review",
+      "remove": null,
+      "add": "- y"
+     }
+    }
+   ],
+   "agreed": []
+  }
+ },
+ {
+  "raw": "{\"message\":\"m\",\"proposals\":[{\"id\":\"p\",\"level\":\"factory\",\"title\":\"t\",\"evidence\":[1.5],\"change\":{\"section\":\"Review\",\"add\":\"- y\"}}]}",
+  "error": "The factory answered in a form I could not read."
+ },
+ {
+  "raw": "{\"message\":\"m\",\"proposals\":[{\"id\":\"p\",\"level\":\"nope\",\"title\":\"t\",\"change\":{\"section\":\"Review\",\"add\":\"- y\"}}]}",
+  "error": "The factory answered in a form I could not read."
+ },
+ {
+  "raw": "{\"message\":\"m\",\"proposals\":[{\"id\":\"p\",\"level\":\"product\",\"title\":\"t\",\"change\":{\"section\":\"Other\",\"add\":\"- y\"}}]}",
+  "error": "The factory answered in a form I could not read."
+ },
+ {
+  "raw": "{\"message\":\"m\",\"proposals\":[{\"id\":\"p\",\"level\":\"product\",\"title\":\"t\",\"change\":null}]}",
+  "error": "The factory answered in a form I could not read."
+ },
+ {
+  "raw": "{\"message\":\"m\",\"extra\":1,\"proposals\":[]}",
+  "reply": {
+   "message": "m",
+   "proposals": [],
+   "agreed": []
+  }
+ },
+ {
+  "raw": "[1,2]",
+  "error": "The factory answered in a form I could not read."
+ },
+ {
+  "raw": "} {",
+  "error": "The factory answered in a form I could not read."
+ },
+ {
+  "raw": "{\"message\":\"a\"} and {\"message\":\"b\"}",
+  "error": "The factory answered in a form I could not read."
+ },
+ {
+  "raw": "{broken",
+  "error": "The factory answered in a form I could not read."
+ }
+]
