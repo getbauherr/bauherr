@@ -15,7 +15,7 @@ use bauherr_server::error::ApiError;
 use bauherr_server::mirror::sources::SourceRow;
 use bauherr_server::mirror::store::ItemContext;
 use bauherr_server::mirror::{
-    BoxError, Engine, Neighbours, Sync, SyncResult, react_to_items, sync_sources,
+    BoxError, Engine, LiveNeighbours, Neighbours, Sync, SyncResult, react_to_items, sync_sources,
 };
 use bauherr_server::state::Forges;
 use bauherr_server::store::events::{NewEvent, append_event};
@@ -131,8 +131,8 @@ impl Forges for OneForge {
     }
 }
 
-/// One Workspace with the ticket source `REPO`, a fake forge acting as `jo` and the Mirror's neighbours
-/// recorded.
+/// One Workspace with the ticket source `REPO`, the fake forge of the app acting as `jo` and the Mirror's
+/// neighbours recorded.
 pub struct Mirror {
     pub app: TestApp,
     pub world: World,
@@ -152,8 +152,8 @@ impl Mirror {
 
     pub async fn with_forge(pool: PgPool, options: FakeOptions) -> Self {
         let world = World::seed(&pool, "alpha").await;
-        let app = TestApp::new(pool.clone());
-        let forge = Arc::new(FakeForge::new(options));
+        let app = TestApp::with_forge(pool.clone(), options);
+        let forge = app.forge.clone();
         let neighbours = RecordingNeighbours {
             pool,
             clock: app.clock.clone(),
@@ -186,6 +186,13 @@ impl Mirror {
 
     pub async fn sync(&self) -> SyncResult {
         sync_sources(&self.deps()).await.unwrap()
+    }
+
+    /// A sync as the worker runs it: relations are stored and the Tickets react through the engine of the
+    /// app, which writes to the fake forge.
+    pub async fn sync_live(&self) -> SyncResult {
+        let neighbours = LiveNeighbours::new(self.app.state.clone());
+        sync_sources(&neighbours.sync()).await.unwrap()
     }
 
     /// Syncs until every source finished its first import.

@@ -3,7 +3,9 @@
 
 pub mod facts;
 pub mod hooks;
+pub mod live;
 pub mod map;
+pub mod own_writes;
 pub mod pulls;
 pub mod react;
 pub mod react_run;
@@ -22,6 +24,8 @@ use crate::store::StoreError;
 use sources::SourceRow;
 use store::ItemContext;
 
+pub use live::LiveNeighbours;
+pub use own_writes::OwnWrites;
 pub use react_run::{Engine, react_to_items, react_to_open_records, react_to_records};
 pub use search::{ItemFilter, ItemHit, search_items, similar_items};
 pub use sync::{Sync, SyncResult, refresh_item, sync_sources};

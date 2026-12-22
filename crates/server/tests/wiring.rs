@@ -188,16 +188,18 @@ async fn the_worker_names_what_it_cannot_run_and_ends_cleanly_on_a_signal(pool: 
             .find(|line| line.contains("schedules and job kinds without a handler"))
             .unwrap();
         assert!(
-            open.contains("sync-mirror") && open.contains("mirror-item"),
+            open.contains("intake-sweep") && open.contains("check-readiness"),
             "{open}"
         );
-        assert!(!open.contains("reclaim-jobs"), "{open}");
+        assert!(
+            !open.contains("sync-mirror") && !open.contains("mirror-item"),
+            "{open}"
+        );
     }
 }
 
-#[sqlx::test]
-async fn a_live_state_reads_real_connections_and_refuses_to_merge(pool: PgPool) {
-    let config = Config::try_parse_from([
+fn live_config() -> Config {
+    Config::try_parse_from([
         "bauherr",
         "--database-url",
         "postgres://unused",
@@ -207,9 +209,12 @@ async fn a_live_state_reads_real_connections_and_refuses_to_merge(pool: PgPool) 
         "k",
     ])
     .unwrap()
-    .normalized();
+    .normalized()
+}
 
-    let state = AppState::live(config, pool).unwrap();
+#[sqlx::test]
+async fn a_live_state_reads_real_connections_and_merges_through_the_forge_writer(pool: PgPool) {
+    let state = AppState::live(live_config(), pool).unwrap();
 
     assert!(matches!(
         state.forges.forge(404).await,
@@ -225,10 +230,25 @@ async fn a_live_state_reads_real_connections_and_refuses_to_merge(pool: PgPool) 
     assert_eq!(
         refused,
         MergeError::NotReady(
-            "Pull request acme/app#7 cannot be merged: this build has no forge writer.".to_owned()
+            "Pull request acme/app#7 is not in the mirror yet: wait for the next sync.".to_owned()
         )
     );
     assert!(!state.gateway.enabled());
+}
+
+#[tokio::test]
+async fn a_live_state_needs_a_pool_of_two_connections() {
+    let pool = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .connect_lazy("postgres://unused")
+        .unwrap();
+    let Err(error) = AppState::live(live_config(), pool) else {
+        panic!("a state on a pool of one");
+    };
+    assert_eq!(
+        error.to_string(),
+        "DATABASE_POOL_MAX is 1, but a Ticket advances on two connections: set it to 2 or more"
+    );
 }
 
 #[tokio::test]

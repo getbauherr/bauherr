@@ -14,12 +14,11 @@ use axum::http::{HeaderMap, Request, StatusCode};
 use bauherr_forge::Forge;
 use bauherr_forge::fake::{FakeForge, FakeOptions};
 use bauherr_server::api;
-use bauherr_server::clock::{Clock, FixedClock};
+use bauherr_server::clock::FixedClock;
 use bauherr_server::config::Config;
 use bauherr_server::error::ApiError;
-use bauherr_server::gateway::Gateway;
 use bauherr_server::state::{
-    AppState, ChatTurn, Forges, Llm, LlmError, Merge, MergeError, MergeTarget, Tier,
+    AppState, ChatTurn, Forges, Llm, LlmError, Merge, MergeError, MergeTarget, Seams, Tier,
 };
 use chrono::{DateTime, Utc};
 use clap::Parser;
@@ -36,7 +35,8 @@ pub fn at(iso: &str) -> DateTime<Utc> {
 }
 
 /// The server with every outside dependency replaced: clock fixed at `NOW`, fake forge, scripted model,
-/// recording merge. Build it from the pool `#[sqlx::test]` hands the test.
+/// recording merge. The state is joined as a running server joins it: its engine writes to the fake forge
+/// and into the Mirror. Build it from the pool `#[sqlx::test]` hands the test.
 pub struct TestApp {
     pub pool: PgPool,
     pub state: AppState,
@@ -53,6 +53,21 @@ impl TestApp {
 
     /// `flags` are command line settings of `Config`, for example `["--web-dist", dir]`.
     pub fn with_flags(pool: PgPool, flags: &[&str]) -> Self {
+        Self::build(pool, flags, FakeOptions::default(), false)
+    }
+
+    /// As `new`, with a fake forge of the given options.
+    pub fn with_forge(pool: PgPool, forge: FakeOptions) -> Self {
+        Self::build(pool, &[], forge, false)
+    }
+
+    /// As `new`, but a pull request is merged by the forge writer on the fake forge, as a running server
+    /// does; `merge` then records nothing.
+    pub fn merging(pool: PgPool) -> Self {
+        Self::build(pool, &[], FakeOptions::default(), true)
+    }
+
+    fn build(pool: PgPool, flags: &[&str], forge: FakeOptions, forge_merge: bool) -> Self {
         let required = [
             "bauherr",
             "--database-url",
@@ -68,20 +83,17 @@ impl TestApp {
             .unwrap()
             .normalized();
         let clock = Arc::new(FixedClock::new(at(NOW)));
-        let forge = Arc::new(FakeForge::new(FakeOptions::default()));
+        let forge = Arc::new(FakeForge::new(forge));
         let llm = Arc::new(ScriptedLlm::default());
         let merge = Arc::new(RecordingMerge::default());
-        let state = AppState {
-            pool: pool.clone(),
-            keys: Arc::new(config.keys().unwrap()),
+        let seams = Seams {
             clock: clock.clone(),
             forges: Arc::new(OneForge(forge.clone())),
             llm: llm.clone(),
-            merge: merge.clone(),
-            gateway: Arc::new(Gateway::new(&config.gateway)),
-            started_at: clock.now(),
-            config: Arc::new(config),
+            merge: (!forge_merge).then(|| -> Arc<dyn Merge> { merge.clone() }),
         };
+        let keys = Arc::new(config.keys().unwrap());
+        let state = AppState::with(config, keys, pool.clone(), seams);
         Self {
             pool,
             state,
