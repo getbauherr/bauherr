@@ -1,11 +1,11 @@
 import { sql } from '@payloadcms/db-postgres'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
 import { insightsPage } from '../../src/core/views/insights-page'
 import { modelCostView } from '../../src/core/views/model-cost-view'
 import { openCoreDb, type CoreDb } from './db'
 
-const gatewayRequests = vi.hoisted(() => vi.fn())
-vi.mock('../../src/lib/gateway-usage', () => ({ gatewayRequests, pruneRequestLogs: gatewayRequests }))
+const gatewayRequests = mock()
+void mock.module('../../src/lib/gateway-usage', () => ({ gatewayRequests, pruneRequestLogs: gatewayRequests }))
 
 let db: CoreDb
 const DAY = 86_400_000
