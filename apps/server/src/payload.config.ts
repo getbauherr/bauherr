@@ -5,6 +5,7 @@ import { bauherrOnly, collections, isAdmin } from './collections'
 import { TASKS, syncJobEnums } from './jobs'
 import { migrations } from './migrations'
 import { poolOptions } from './lib/db-pool'
+import { syncManagedConfig } from './lib/gateway'
 import { loginLimits } from './lib/login-lock'
 import { secret } from './lib/secrets'
 
@@ -49,6 +50,7 @@ export default buildConfig({
   collections,
   onInit: async (payload) => {
     await syncJobEnums(payload)
+    await syncManagedConfig().catch((err) => payload.logger.warn({ err }, 'gateway config sync failed'))
   },
   plugins: [
     multiTenantPlugin({
