@@ -2,6 +2,8 @@ use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+use tokio::io::AsyncWriteExt as _;
+
 use super::providers::SecretExt;
 
 /// Where the gateway reads the key of Connection `conn` of Workspace `workspace`.
@@ -18,8 +20,17 @@ pub async fn write_private(path: &Path, value: &str) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         tokio::fs::create_dir_all(parent).await?;
     }
-    tokio::fs::write(path, value).await?;
-    tokio::fs::set_permissions(path, std::os::unix::fs::PermissionsExt::from_mode(0o600)).await?;
+    let mut file = tokio::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(path)
+        .await?;
+    file.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o600))
+        .await?;
+    file.write_all(value.as_bytes()).await?;
+    file.flush().await?;
     if let Some(owner) = match path.parent() {
         Some(parent) => tokio::fs::metadata(parent).await.ok(),
         None => None,

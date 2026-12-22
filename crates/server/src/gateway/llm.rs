@@ -159,14 +159,14 @@ impl Llm for GatewayLlm {
                 LlmError::ModelNotConnected("This Workspace has no gateway key yet.".to_owned())
             })?;
         let key = decrypt(&self.keys, stored).map_err(|_| {
-            LlmError::ModelNotConnected(
+            LlmError::ModelUnavailable(
                 "The gateway key of this Workspace cannot be read.".to_owned(),
             )
         })?;
         let models = tier_models(&self.pool, workspace_id)
             .await
             .map_err(|error| match error {
-                TierModelsError::NoConnection(sentence) => LlmError::ModelNotConnected(sentence),
+                TierModelsError::NoConnection(sentence) => LlmError::ModelUnavailable(sentence),
                 TierModelsError::Db(_) => unavailable(),
             })?;
         let answer = self

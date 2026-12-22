@@ -27,7 +27,6 @@ mod yaml;
 pub use admin::{BudgetStatus, KeyWorkspace};
 pub use llm::{GatewayLlm, TierModels};
 
-/// `bytes` random bytes as lowercase hex.
 pub(crate) fn random_hex(bytes: usize) -> Result<String, GatewayError> {
     use std::fmt::Write;
     let mut raw = vec![0_u8; bytes];
@@ -38,7 +37,6 @@ pub(crate) fn random_hex(bytes: usize) -> Result<String, GatewayError> {
     }))
 }
 
-/// A time the way JavaScript wrote it into the stored documents: `2026-11-19T10:00:00.000Z`.
 pub(crate) fn iso(at: chrono::DateTime<chrono::Utc>) -> String {
     at.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }

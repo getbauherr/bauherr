@@ -55,22 +55,12 @@ struct Resource {
 struct ResourceValue {
     key: Option<String>,
     metadata: Option<Metadata>,
-    budgets: Option<Vec<Budget>>,
+    budgets: Option<Value>,
 }
 
 #[derive(Debug, Deserialize)]
 struct Metadata {
     name: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct Budget {
-    limit: Limit,
-}
-
-#[derive(Debug, Deserialize)]
-struct Limit {
-    amount: f64,
 }
 
 /// `sk-bauherr-` and 48 hex digits.
@@ -121,8 +111,6 @@ impl Gateway {
             .ok_or(GatewayError::Off)
     }
 
-    /// One admin API call: up to four attempts, waiting `retry_base * 2^n` before attempt `n`, retrying
-    /// network errors and 5xx answers and giving up at once on anything below 500.
     async fn call(
         &self,
         method: Method,
@@ -320,7 +308,7 @@ impl Gateway {
             found
                 .value
                 .budgets
-                .and_then(|budgets| budgets.first().map(|b| b.limit.amount))
+                .and_then(|budgets| budgets.get(0)?.get("limit")?.get("amount")?.as_f64())
         });
         let status = BudgetStatus {
             spent_usd: spent,

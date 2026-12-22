@@ -229,7 +229,7 @@ async fn a_gateway_that_cannot_be_reached_is_unavailable_not_a_crash(pool: PgPoo
 }
 
 #[sqlx::test]
-async fn what_is_missing_before_a_call_is_a_model_that_is_not_connected(pool: PgPool) {
+async fn what_is_missing_before_a_call_is_reported_as_not_connected_or_unavailable(pool: PgPool) {
     let no_key = fixture(&pool, &tiers(), false).await;
     assert_eq!(
         no_key
@@ -270,7 +270,7 @@ async fn what_is_missing_before_a_call_is_a_model_that_is_not_connected(pool: Pg
             .llm
             .complete(no_key.workspace, Tier::Cheap, "s", &turns())
             .await,
-        Err(LlmError::ModelNotConnected(
+        Err(LlmError::ModelUnavailable(
             "Workspace acme has no LLM provider Connection for tier \"cheap\"".to_owned()
         ))
     );

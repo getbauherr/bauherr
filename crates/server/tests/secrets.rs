@@ -56,6 +56,11 @@ fn a_value_that_does_not_open_is_an_error_not_garbage() {
     let sealed = encrypt(&with_keys("one", "unused"), "plain").unwrap();
     let other_key = with_keys("two", "unused");
     let flipped = format!("{}A", &sealed[..sealed.len() - 1]);
+    let tampered = format!("{}B", &sealed[..sealed.len() - 1]);
+    assert_eq!(
+        decrypt(&with_keys("one", "unused"), &tampered),
+        Err(SecretError::Undecryptable)
+    );
     for stored in [
         sealed.as_str(),
         flipped.as_str(),
@@ -124,6 +129,6 @@ fn a_link_token_fits_only_its_own_ids_and_key() {
 fn secret_keys_at_and_beyond_the_hmac_block_size_sign_like_the_typescript() {
     let long = with_keys("unused", &"k".repeat(100));
     let token = file_token(&long, 1, 2);
-    assert_eq!(token.len(), 43);
+    assert_eq!(token, "4O9QUT66SNK9upJObPcOFAgditydrRta1RmwdKRZ6CE");
     assert!(file_token_fits(&long, 1, 2, &token));
 }

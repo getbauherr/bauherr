@@ -39,7 +39,9 @@ pub fn down_message(up: bool, migration: Option<i64>) -> Option<String> {
     })
 }
 
-fn ready_url(gateway_url: &str) -> Option<Url> {
+/// The readiness probe of a gateway URL: its host on port 15021, path `/healthz/ready`.
+#[must_use]
+pub fn ready_url(gateway_url: &str) -> Option<Url> {
     let mut url = Url::parse(gateway_url).ok()?.join("/healthz/ready").ok()?;
     url.set_port(Some(READY_PORT)).ok()?;
     Some(url)

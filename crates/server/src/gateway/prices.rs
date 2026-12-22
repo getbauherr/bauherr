@@ -61,7 +61,6 @@ fn is_fresh(before: &PriceStatus, now: DateTime<Utc>) -> bool {
     DateTime::parse_from_rfc3339(stamp).is_ok_and(|at| now - at.to_utc() < within)
 }
 
-/// `claude-opus-5-5` for `ws-acme/anthropic/claude-opus-5-5[1m]`.
 fn model_name(model: &str) -> String {
     let trimmed = match (model.find('['), model.ends_with(']')) {
         (Some(open), true) => &model[..open],
@@ -101,7 +100,6 @@ impl Gateway {
         }
     }
 
-    /// Model names the live Workspaces map their tiers to.
     async fn models_in_use(pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
         let rows: Vec<(i64, Json<serde_json::Value>)> = sqlx::query_as(
             "SELECT id, model_by_tier FROM workspaces WHERE archived_at IS NULL ORDER BY id",

@@ -3,7 +3,9 @@
 mod gateway_support;
 
 use bauherr_server::gateway::GatewayError;
-use bauherr_server::gateway::health::{GatewayHealth, KNOWN_REQUEST_LOG_MIGRATION, down_message};
+use bauherr_server::gateway::health::{
+    GatewayHealth, KNOWN_REQUEST_LOG_MIGRATION, down_message, ready_url,
+};
 use bauherr_server::gateway::instance_state::get_state;
 use bauherr_server::gateway::usage::{RequestLog, RequestQuery};
 use chrono::{DateTime, Utc};
@@ -327,4 +329,25 @@ async fn a_check_probes_readiness_on_port_15021_and_stores_what_it_found(pool: P
             .unwrap();
     assert_eq!(raw["checkedAt"], "2026-11-19T10:01:00.000Z");
     assert_eq!(raw["up"], false);
+}
+
+#[test]
+fn the_readiness_probe_is_the_gateway_host_on_port_15021() {
+    for (gateway_url, probe) in [
+        (
+            "http://gateway:4000/ignored/path",
+            Some("http://gateway:15021/healthz/ready"),
+        ),
+        (
+            "https://gw.example.com",
+            Some("https://gw.example.com:15021/healthz/ready"),
+        ),
+        ("not a url", None),
+    ] {
+        assert_eq!(
+            ready_url(gateway_url).map(|url| url.to_string()).as_deref(),
+            probe,
+            "{gateway_url}"
+        );
+    }
 }
