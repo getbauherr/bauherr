@@ -46,6 +46,8 @@ pub fn missing(config: &Config) -> Option<&'static str> {
         Some("OIDC_CLIENT_ID")
     } else if !matches!(oidc.client_secret(), Ok(Some(_))) {
         Some("OIDC_CLIENT_SECRET")
+    } else if !config.public_url_is_set() {
+        Some("PUBLIC_URL")
     } else {
         None
     }
@@ -82,7 +84,7 @@ pub fn display_name(oidc: &OidcConfig) -> String {
 }
 
 pub fn redirect_uri(config: &Config) -> String {
-    format!("{}/auth/oidc/callback", config.public_url)
+    format!("{}/auth/oidc/callback", config.public_url())
 }
 
 #[cfg(test)]
@@ -101,10 +103,11 @@ mod tests {
     const ISSUER: [&str; 2] = ["--oidc-issuer", "https://idp.test/realms/x"];
     const CLIENT: [&str; 2] = ["--oidc-client-id", "bauherr"];
     const SECRET: [&str; 2] = ["--oidc-client-secret", "s"];
+    const PUBLIC: [&str; 2] = ["--public-url", "https://bauherr.test"];
 
     #[test]
     fn oidc_names_the_first_missing_setting() {
-        let cases: [(Vec<&str>, Option<&str>); 6] = [
+        let cases: [(Vec<&str>, Option<&str>); 7] = [
             (vec![], Some("OIDC_ISSUER")),
             (
                 [CLIENT, SECRET, ["--oidc-issuer", "not a url"]].concat(),
@@ -116,7 +119,8 @@ mod tests {
             ),
             ([ISSUER, SECRET].concat(), Some("OIDC_CLIENT_ID")),
             ([ISSUER, CLIENT].concat(), Some("OIDC_CLIENT_SECRET")),
-            ([ISSUER, CLIENT, SECRET].concat(), None),
+            ([ISSUER, CLIENT, SECRET].concat(), Some("PUBLIC_URL")),
+            ([ISSUER, CLIENT, SECRET, PUBLIC].concat(), None),
         ];
         for (flags, setting) in cases {
             assert_eq!(missing(&config(&flags)), setting, "{flags:?}");
@@ -128,7 +132,7 @@ mod tests {
     fn an_http_issuer_is_accepted_only_with_the_test_flag() {
         let flags = [CLIENT, SECRET, ["--oidc-issuer", "http://localhost:4010"]].concat();
         assert_eq!(missing(&config(&flags)), Some("OIDC_ISSUER"));
-        let insecure = [flags, vec!["--e2e-oidc-insecure"]].concat();
+        let insecure = [flags, PUBLIC.to_vec(), vec!["--e2e-oidc-insecure"]].concat();
         assert_eq!(missing(&config(&insecure)), None);
     }
 

@@ -1,13 +1,23 @@
+use std::future::Future;
+use std::io::Read;
+use std::net::Ipv4Addr;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use anyhow::{Context, bail};
-use bauherr_server::api::health;
+use bauherr_runner::guards::{self, Policy};
+use bauherr_server::api::{self, health};
 use bauherr_server::cli;
 use bauherr_server::config::{self, Config, DatabaseConfig, Secret};
 use bauherr_server::db;
 use bauherr_server::import;
+use bauherr_server::jobs::{Handlers, Worker};
+use bauherr_server::state::AppState;
 use clap::{Parser, Subcommand};
 use sqlx::{Connection, PgConnection};
+use tokio::net::TcpListener;
+use tokio::signal::unix::{SignalKind, signal};
+use tracing_subscriber::EnvFilter;
 
 #[derive(Parser)]
 #[command(name = "bauherr", version, about = "The Bauherr software factory")]
@@ -76,7 +86,15 @@ enum Command {
 #[derive(Subcommand)]
 enum Hook {
     /// Decides whether the agent may make the tool call read from stdin.
-    PreToolUse,
+    PreToolUse {
+        /// What the run may do, as JSON: `cwd`, `owned`, `gateway_host`.
+        #[arg(long, value_parser = policy)]
+        policy: Policy,
+    },
+}
+
+fn policy(json: &str) -> Result<Policy, serde_json::Error> {
+    serde_json::from_str(json)
 }
 
 #[derive(Subcommand)]
@@ -105,8 +123,8 @@ async fn main() -> anyhow::Result<()> {
                 bail!("the server is not healthy")
             }
         }
-        Command::Serve(_) => not_implemented("serve"),
-        Command::Worker(_) => not_implemented("worker"),
+        Command::Serve(config) => serve(config.normalized()).await,
+        Command::Worker(config) => work(config.normalized()).await,
         Command::Import {
             from,
             encryption_key,
@@ -130,7 +148,16 @@ async fn main() -> anyhow::Result<()> {
         }
         #[cfg(feature = "fake-forge")]
         Command::Seed { .. } => not_implemented("seed"),
-        Command::Hook { .. } => not_implemented("hook"),
+        Command::Hook {
+            hook: Hook::PreToolUse { policy },
+        } => {
+            let mut input = String::new();
+            if std::io::stdin().read_to_string(&mut input).is_err() {
+                input.clear();
+            }
+            println!("{}", guards::pre_tool_use(&input, &policy));
+            Ok(())
+        }
         Command::Init(args) => cli::finish(cli::init(&args)),
         Command::Up(args) => cli::finish(cli::up(&args)),
         Command::Down(args) => cli::finish(cli::down(&args)),
@@ -142,6 +169,72 @@ async fn main() -> anyhow::Result<()> {
     }
 }
 
+#[cfg(feature = "fake-forge")]
 fn not_implemented(command: &str) -> anyhow::Result<()> {
     bail!("bauherr {command} is not implemented")
+}
+
+async fn start(config: Config) -> anyhow::Result<AppState> {
+    let level = EnvFilter::try_new(&config.log_level).unwrap_or_else(|_| EnvFilter::new("info"));
+    tracing_subscriber::fmt()
+        .json()
+        .with_env_filter(level)
+        .init();
+    let pool = db::connect(&config.database)
+        .await
+        .context("cannot connect to the database")?;
+    AppState::live(config, pool)
+}
+
+fn stop_signal() -> anyhow::Result<impl Future<Output = ()>> {
+    let mut terminate = signal(SignalKind::terminate())?;
+    let mut interrupt = signal(SignalKind::interrupt())?;
+    Ok(async move {
+        tokio::select! {
+            _ = terminate.recv() => {}
+            _ = interrupt.recv() => {}
+        }
+    })
+}
+
+async fn serve(config: Config) -> anyhow::Result<()> {
+    let stop = stop_signal()?;
+    let state = start(config).await?;
+    if state.config.trusted_proxy_hops == 0 {
+        tracing::warn!(
+            "TRUSTED_PROXY_HOPS=0: x-forwarded-for is ignored, \
+             so the per-IP sign-in limit is off (the per-account cap still applies)"
+        );
+    }
+    let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, state.config.port))
+        .await
+        .with_context(|| format!("cannot listen on port {}", state.config.port))?;
+    tracing::info!(
+        port = listener.local_addr()?.port(),
+        "bauherr serve is listening"
+    );
+    axum::serve(listener, api::router(state))
+        .with_graceful_shutdown(stop)
+        .await?;
+    Ok(())
+}
+
+async fn work(config: Config) -> anyhow::Result<()> {
+    let stop = stop_signal()?;
+    let state = start(config).await?;
+    let handlers = Handlers::standard();
+    let open = handlers.open();
+    if !open.is_empty() {
+        tracing::warn!(?open, "schedules and job kinds without a handler");
+    }
+    let worker = Arc::new(Worker::new(state, handlers));
+    let running = tokio::spawn({
+        let worker = worker.clone();
+        async move { worker.run().await }
+    });
+    tracing::info!("bauherr worker is running");
+    stop.await;
+    worker.stop();
+    running.await?;
+    Ok(())
 }

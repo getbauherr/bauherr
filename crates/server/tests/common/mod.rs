@@ -17,6 +17,7 @@ use bauherr_server::api;
 use bauherr_server::clock::{Clock, FixedClock};
 use bauherr_server::config::Config;
 use bauherr_server::error::ApiError;
+use bauherr_server::gateway::Gateway;
 use bauherr_server::state::{
     AppState, ChatTurn, Forges, Llm, LlmError, Merge, MergeError, MergeTarget, Tier,
 };
@@ -73,12 +74,13 @@ impl TestApp {
         let state = AppState {
             pool: pool.clone(),
             keys: Arc::new(config.keys().unwrap()),
-            config: Arc::new(config),
             clock: clock.clone(),
             forges: Arc::new(OneForge(forge.clone())),
             llm: llm.clone(),
             merge: merge.clone(),
+            gateway: Arc::new(Gateway::new(&config.gateway)),
             started_at: clock.now(),
+            config: Arc::new(config),
         };
         Self {
             pool,

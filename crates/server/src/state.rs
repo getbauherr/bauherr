@@ -6,9 +6,11 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
-use crate::clock::Clock;
+use crate::clock::{Clock, SystemClock};
 use crate::config::{Config, Keys};
 use crate::error::ApiError;
+use crate::forge_io::connect::Connector;
+use crate::gateway::{Gateway, GatewayLlm};
 
 /// What every handler and job gets. The trait objects are the seams tests replace.
 #[derive(Clone)]
@@ -20,8 +22,35 @@ pub struct AppState {
     pub forges: Arc<dyn Forges>,
     pub llm: Arc<dyn Llm>,
     pub merge: Arc<dyn Merge>,
+    pub gateway: Arc<Gateway>,
     /// When this process started.
     pub started_at: DateTime<Utc>,
+}
+
+impl AppState {
+    /// The state of a running process: the system clock, the forge of each Connection, the models behind
+    /// the gateway.
+    pub fn live(config: Config, pool: PgPool) -> anyhow::Result<Self> {
+        #[cfg(feature = "fake-forge")]
+        if config.e2e_fake_forge {
+            anyhow::bail!(
+                "BAUHERR_E2E_FAKE_FORGE is set, but the fake forge is not wired into this build"
+            );
+        }
+        let keys = Arc::new(config.keys()?);
+        let clock = SystemClock;
+        Ok(Self {
+            forges: Arc::new(Connector::new(pool.clone(), keys.clone())),
+            llm: Arc::new(GatewayLlm::new(pool.clone(), keys.clone(), &config.gateway)),
+            merge: Arc::new(MergeNotWired),
+            gateway: Arc::new(Gateway::new(&config.gateway)),
+            started_at: clock.now(),
+            clock: Arc::new(clock),
+            pool,
+            keys,
+            config: Arc::new(config),
+        })
+    }
 }
 
 #[async_trait]
@@ -95,4 +124,16 @@ pub enum MergeError {
 pub trait Merge: Send + Sync {
     /// Merges the pull request while its head is still `head_sha`; returns the merge commit.
     async fn merge(&self, target: &MergeTarget) -> Result<String, MergeError>;
+}
+
+struct MergeNotWired;
+
+#[async_trait]
+impl Merge for MergeNotWired {
+    async fn merge(&self, target: &MergeTarget) -> Result<String, MergeError> {
+        Err(MergeError::NotReady(format!(
+            "Pull request {}#{} cannot be merged: this build has no forge writer.",
+            target.repo, target.pr
+        )))
+    }
 }

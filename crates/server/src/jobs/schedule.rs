@@ -1,6 +1,9 @@
+use std::collections::HashMap;
+use std::str::FromStr;
+
 use chrono::{DateTime, TimeDelta, Utc};
-use serde_json::Value;
-use sqlx::{FromRow, PgExecutor};
+use croner::Cron;
+use sqlx::PgExecutor;
 
 /// A task the worker starts by the clock. `cron` has six fields: second, minute, hour, day, month, weekday.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,16 +50,37 @@ impl Schedule {
             floor
         }
     }
+
+    /// Whether the schedule has a start time after `since` that is not after `now`.
+    pub fn is_due(&self, since: DateTime<Utc>, now: DateTime<Utc>) -> bool {
+        Cron::from_str(self.cron)
+            .ok()
+            .and_then(|cron| cron.find_next_occurrence(&since, false).ok())
+            .is_some_and(|next| next <= now)
+    }
 }
 
-/// Marks the start of a run of schedule `name`.
+/// When each schedule last started.
+pub async fn last_starts(
+    db: impl PgExecutor<'_>,
+) -> Result<HashMap<String, DateTime<Utc>>, sqlx::Error> {
+    let rows: Vec<(String, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT name, last_started_at FROM schedules WHERE last_started_at IS NOT NULL",
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().collect())
+}
+
+/// Marks the start of a run of schedule `name`. The first start ever also counts as the schedule's last sign
+/// of life, so a schedule that never completes turns stale.
 pub async fn start_schedule(
     db: impl PgExecutor<'_>,
     name: &str,
     now: DateTime<Utc>,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO schedules (name, last_started_at) VALUES ($1, $2)
+        "INSERT INTO schedules (name, last_started_at, last_finished_at) VALUES ($1, $2, $2)
          ON CONFLICT (name) DO UPDATE SET last_started_at = excluded.last_started_at",
     )
     .bind(name)
@@ -107,98 +131,6 @@ pub async fn stale_schedules(
         .collect())
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct NewJob<'a> {
-    pub kind: &'a str,
-    pub payload: Value,
-    /// A queued job with the same key is replaced by this one.
-    pub supersede_key: Option<&'a str>,
-    pub run_at: DateTime<Utc>,
-}
-
-/// A claimed job. `attempts` proves the claim: it changes with every claim.
-#[derive(Debug, Clone, PartialEq, FromRow)]
-pub struct Job {
-    pub id: i64,
-    pub kind: String,
-    pub payload: Value,
-    pub supersede_key: Option<String>,
-    pub attempts: i32,
-    pub locked_until: DateTime<Utc>,
-}
-
-/// Queues a job and returns its id. With a `supersede_key` the latest wins: a job still queued under the key
-/// takes over kind, payload and `run_at`; a running one is left alone and a new job is queued next to it.
-pub async fn enqueue(db: impl PgExecutor<'_>, job: &NewJob<'_>) -> Result<i64, sqlx::Error> {
-    sqlx::query_scalar(
-        "INSERT INTO jobs (kind, payload, supersede_key, run_at) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (supersede_key) WHERE status = 'queued' DO UPDATE
-         SET kind = excluded.kind, payload = excluded.payload, run_at = excluded.run_at, updated_at = now()
-         RETURNING id",
-    )
-    .bind(job.kind)
-    .bind(&job.payload)
-    .bind(job.supersede_key)
-    .bind(job.run_at)
-    .fetch_one(db)
-    .await
-}
-
-/// Claims the job that is due longest, for `lease`. A running job whose lease ran out is due again, so the
-/// work of a dead worker is picked up. Two callers never get the same job.
-pub async fn claim(
-    db: impl PgExecutor<'_>,
-    now: DateTime<Utc>,
-    lease: TimeDelta,
-) -> Result<Option<Job>, sqlx::Error> {
-    sqlx::query_as(
-        "UPDATE jobs SET status = 'running', attempts = attempts + 1, locked_until = $2, updated_at = $1
-         WHERE id = (
-           SELECT id FROM jobs
-           WHERE (status = 'queued' AND run_at <= $1) OR (status = 'running' AND locked_until < $1)
-           ORDER BY run_at, id
-           FOR UPDATE SKIP LOCKED
-           LIMIT 1
-         )
-         RETURNING id, kind, payload, supersede_key, attempts, locked_until",
-    )
-    .bind(now)
-    .bind(now + lease)
-    .fetch_optional(db)
-    .await
-}
-
-/// Removes a finished job. `false` when the claim was lost to another worker.
-pub async fn complete(db: impl PgExecutor<'_>, job: &Job) -> Result<bool, sqlx::Error> {
-    let done =
-        sqlx::query("DELETE FROM jobs WHERE id = $1 AND status = 'running' AND attempts = $2")
-            .bind(job.id)
-            .bind(job.attempts)
-            .execute(db)
-            .await?;
-    Ok(done.rows_affected() == 1)
-}
-
-/// Keeps a job as failed with its error. `false` when the claim was lost to another worker.
-pub async fn fail(
-    db: impl PgExecutor<'_>,
-    job: &Job,
-    error: &str,
-    now: DateTime<Utc>,
-) -> Result<bool, sqlx::Error> {
-    let done = sqlx::query(
-        "UPDATE jobs SET status = 'failed', locked_until = NULL, last_error = $3, updated_at = $4
-         WHERE id = $1 AND status = 'running' AND attempts = $2",
-    )
-    .bind(job.id)
-    .bind(job.attempts)
-    .bind(error)
-    .bind(now)
-    .execute(db)
-    .await?;
-    Ok(done.rows_affected() == 1)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,6 +143,94 @@ mod tests {
         assert_eq!(gap("0 */1 * * * *"), TimeDelta::minutes(5));
         assert_eq!(gap("0 0 * * * *"), TimeDelta::minutes(150));
         assert_eq!(gap("0 30 3 * * *"), TimeDelta::hours(26));
+    }
+
+    #[test]
+    fn a_schedule_is_due_once_its_next_start_time_has_come() {
+        let at = |text: &str| DateTime::parse_from_rfc3339(text).unwrap().to_utc();
+        let cases = [
+            (
+                "0 * * * * *",
+                "2026-11-19T10:00:00Z",
+                "2026-11-19T10:00:59Z",
+                false,
+            ),
+            (
+                "0 * * * * *",
+                "2026-11-19T10:00:00Z",
+                "2026-11-19T10:01:00Z",
+                true,
+            ),
+            (
+                "0 * * * * *",
+                "2026-11-19T10:00:03Z",
+                "2026-11-19T10:01:02Z",
+                true,
+            ),
+            (
+                "0 7 * * * *",
+                "2026-11-19T10:00:00Z",
+                "2026-11-19T10:06:59Z",
+                false,
+            ),
+            (
+                "0 7 * * * *",
+                "2026-11-19T10:00:00Z",
+                "2026-11-19T10:07:00Z",
+                true,
+            ),
+            (
+                "0 */5 * * * *",
+                "2026-11-19T10:05:00Z",
+                "2026-11-19T10:09:59Z",
+                false,
+            ),
+            (
+                "0 */5 * * * *",
+                "2026-11-19T10:05:00Z",
+                "2026-11-19T10:10:00Z",
+                true,
+            ),
+            (
+                "0 0 4 * * *",
+                "2026-11-19T10:00:00Z",
+                "2026-11-20T03:59:59Z",
+                false,
+            ),
+            (
+                "0 0 4 * * *",
+                "2026-11-19T10:00:00Z",
+                "2026-11-20T04:00:00Z",
+                true,
+            ),
+            (
+                "0 0 4 * * *",
+                "2026-11-17T04:00:00Z",
+                "2026-11-19T10:00:00Z",
+                true,
+            ),
+            (
+                "not a cron",
+                "2026-11-19T10:00:00Z",
+                "2027-11-19T10:00:00Z",
+                false,
+            ),
+        ];
+        for (cron, since, now, due) in cases {
+            let schedule = Schedule::new("x", cron);
+            assert_eq!(
+                schedule.is_due(at(since), at(now)),
+                due,
+                "{cron} {since} {now}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_schedule_has_a_cron_that_parses() {
+        for schedule in SCHEDULES {
+            assert!(Cron::from_str(schedule.cron).is_ok(), "{}", schedule.name);
+        }
     }
 
     #[test]

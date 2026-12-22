@@ -343,6 +343,7 @@ dependencies = [
  "croner",
  "fancy-regex",
  "futures-core",
+ "futures-util",
  "getrandom 0.4.4",
  "hmac 0.13.0",
  "insta",

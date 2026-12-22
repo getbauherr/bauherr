@@ -46,7 +46,8 @@ pub async fn get(State(state): State<AppState>) -> Result<Response> {
     Ok((status, Json(body)).into_response())
 }
 
-/// Asks the server on this machine for its health: `true` when it answers 200.
+/// Asks the server on this machine for its health: `true` when it answers at all. A stale schedule answers
+/// 503 and is the worker's trouble, not a reason to restart the server.
 pub fn probe(port: u16) -> std::io::Result<bool> {
     let address = SocketAddr::from(([127, 0, 0, 1], port));
     let mut stream = TcpStream::connect_timeout(&address, PROBE_TIMEOUT)?;
@@ -56,5 +57,5 @@ pub fn probe(port: u16) -> std::io::Result<bool> {
         .write_all(b"GET /api/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")?;
     let mut status_line = String::new();
     BufReader::new(stream).read_line(&mut status_line)?;
-    Ok(status_line.split_whitespace().nth(1) == Some("200"))
+    Ok(status_line.starts_with("HTTP/"))
 }

@@ -84,7 +84,7 @@ async fn health_answers_503_with_the_stale_schedules_and_still_the_version(pool:
 }
 
 #[sqlx::test]
-async fn the_health_probe_tells_a_healthy_server_from_a_stale_or_absent_one(pool: PgPool) {
+async fn the_health_probe_takes_any_answer_as_alive_and_fails_without_a_server(pool: PgPool) {
     let app = TestApp::new(pool);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
@@ -101,7 +101,11 @@ async fn the_health_probe_tells_a_healthy_server_from_a_stale_or_absent_one(pool
     jobs::start_schedule(&app.pool, "refresh-prices", long_ago)
         .await
         .unwrap();
-    assert!(!probe().await.unwrap());
+    assert_eq!(
+        app.get("/api/health").await.status,
+        StatusCode::SERVICE_UNAVAILABLE
+    );
+    assert!(probe().await.unwrap());
 
     server.abort();
     let _ = server.await;

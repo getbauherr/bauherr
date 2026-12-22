@@ -8,9 +8,11 @@ pub mod insights;
 pub mod refs;
 pub mod requests;
 pub mod settings;
+pub mod shell;
 pub mod tickets;
 
 use std::path::Path;
+use std::sync::Arc;
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
@@ -60,6 +62,7 @@ fn session_routes() -> Router<AppState> {
         .merge(requests::routes())
         .merge(insights::routes())
         .merge(settings::routes())
+        .merge(shell::routes(Arc::new(shell::EmptySidebar)))
 }
 
 /// Routes that authenticate by token, signature or bearer key, or not at all.
