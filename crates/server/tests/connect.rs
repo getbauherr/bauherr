@@ -367,3 +367,23 @@ async fn the_hook_route_refuses_what_is_too_long_or_not_signed_for_its_connectio
     let queued = site.m.rows("SELECT to_jsonb(kind) FROM jobs").await;
     assert_eq!(queued, [json!("mirror-item")]);
 }
+
+#[sqlx::test]
+async fn the_hook_route_takes_a_delivery_longer_than_other_routes_take(pool: PgPool) {
+    let site = Site::new(pool).await;
+    let own = site.m.world.connection.to_string();
+    let mut body = about_issue(1).to_string().into_bytes();
+    body.resize(1024 * 1024 + 1, b' ');
+    let longest = {
+        let mut longest = body.clone();
+        longest.resize(MAX_BODY_BYTES, b' ');
+        longest
+    };
+
+    for body in [body, longest] {
+        let status = site.post(&own, &sign(&body), body).await;
+        assert_eq!(status, StatusCode::ACCEPTED);
+    }
+    let queued = site.m.rows("SELECT to_jsonb(kind) FROM jobs").await;
+    assert_eq!(queued, [json!("mirror-item")]);
+}
