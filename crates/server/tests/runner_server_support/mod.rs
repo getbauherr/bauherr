@@ -51,6 +51,16 @@ impl Neighbours for Tools {
     }
 }
 
+fn parts_of(rig: &Rig, tools: &Arc<Tools>) -> Parts {
+    let state = &rig.bench.app.state;
+    Parts {
+        engine: rig.engine.clone(),
+        mirror: rig.bench.mirror.clone(),
+        connector: Arc::new(Connector::new(state.pool.clone(), state.keys.clone())),
+        neighbours: tools.clone(),
+    }
+}
+
 /// The Runner server over the engine rig: the Product is worked by the Runner, the Workspace has its
 /// gateway key and models, the Connection its token.
 pub struct Desk {
@@ -83,14 +93,13 @@ impl Desk {
             .await
             .unwrap();
         let tools = Arc::new(Tools::default());
-        let parts = Parts {
-            engine: rig.engine.clone(),
-            mirror: rig.bench.mirror.clone(),
-            connector: Arc::new(Connector::new(state.pool.clone(), state.keys.clone())),
-            neighbours: tools.clone(),
-        };
-        let server = RunnerServer::new(state, parts);
+        let server = RunnerServer::new(state, parts_of(&rig, &tools));
         Self { rig, server, tools }
+    }
+
+    /// The parts `server` was built from, for a second server or the pool.
+    pub fn parts(&self) -> Parts {
+        parts_of(&self.rig, &self.tools)
     }
 
     pub fn pool(&self) -> &PgPool {

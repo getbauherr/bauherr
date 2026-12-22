@@ -6,13 +6,19 @@ mod engine_support;
 mod runner_server_support;
 mod writer_support;
 
+use std::time::Duration;
+
+use bauherr_forge::fake::Op;
+use bauherr_forge::{ForgeError, ForgeKind};
 use bauherr_runner::{Beat, Lease, Proof, ProofKind, RunnerError, Server};
+use bauherr_server::runs::runner::start;
 use bauherr_server::store::runs::RunStatus;
 use chrono::TimeDelta;
 use common::{NOW, at};
 use runner_server_support::{Desk, GIT_TOKEN, wrong_token};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use writer_support::failing;
 
 fn lost(result: Result<impl std::fmt::Debug, RunnerError>) -> String {
     match result {
@@ -236,4 +242,71 @@ async fn a_released_run_goes_back_to_the_queue(pool: PgPool) {
     let again: Lease = desk.claim().await.lease;
     assert_ne!(again.run_id, lease.run_id);
     assert_eq!(desk.run(&again).await.record_id, record);
+}
+
+#[sqlx::test]
+async fn a_used_up_rate_limit_at_the_start_holds_the_connection_and_gives_the_run_back(
+    pool: PgPool,
+) {
+    let desk = Desk::new(pool).await;
+    let record = desk.rig.fresh().await;
+    let queued = desk.last_run(record).await;
+    let reset = at(NOW) + TimeDelta::minutes(30);
+    let limited = ForgeError::rate_limited(ForgeKind::Github, "GET", "/repos/x", 403, 0, reset);
+    let forge = &desk.rig.bench.app.forge;
+    forge.fail(failing(Op::GetRepository, limited, Some(1)));
+
+    assert!(desk.server.claim().await.unwrap().is_none());
+    let view = desk.rig.view(record).await;
+    assert_eq!(
+        (view.count("run.released"), view.count("run.failed")),
+        (1, 0)
+    );
+    let run = bauherr_server::store::runs::read_run(desk.pool(), queued.id)
+        .await
+        .unwrap();
+    assert_eq!(run.status, RunStatus::Released);
+    let paused: Option<String> =
+        sqlx::query_scalar("SELECT forge_limits->>'pausedUntil' FROM connections WHERE id = $1")
+            .bind(desk.rig.bench.world.connection)
+            .fetch_one(desk.pool())
+            .await
+            .unwrap();
+    assert_eq!(paused.as_deref(), Some("2026-11-19T10:30:00.000Z"));
+    assert_eq!(
+        desk.parked(record).await.as_deref(),
+        Some("GitHub limit reached, resumes at 10:30 UTC")
+    );
+    assert!(
+        desk.server.claim().await.unwrap().is_none(),
+        "nothing runs while the Connection is on hold"
+    );
+}
+
+#[sqlx::test]
+async fn the_pool_of_the_worker_takes_the_runs_of_the_queue_until_it_is_stopped(pool: PgPool) {
+    let desk = Desk::new(pool).await;
+    let record = desk.rig.fresh().await;
+    *desk.tools.pack_error.lock().unwrap() = Some("the pack could not be read".to_owned());
+    let runs = start(&desk.rig.bench.app.state, desk.parts()).unwrap();
+    let mut errors: Vec<Option<String>> = Vec::new();
+    for _ in 0..500 {
+        errors = sqlx::query_scalar(
+            "SELECT error FROM stage_runs WHERE record_id = $1 AND status = 'failed'",
+        )
+        .bind(record)
+        .fetch_all(desk.pool())
+        .await
+        .unwrap();
+        if !errors.is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    runs.stop().await;
+    assert_eq!(
+        errors.first(),
+        Some(&Some("the pack could not be read".to_owned())),
+        "the pool asked the queue at its start"
+    );
 }

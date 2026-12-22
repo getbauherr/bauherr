@@ -6,12 +6,15 @@ mod engine_support;
 mod runner_server_support;
 mod writer_support;
 
+use std::sync::Arc;
+
 use bauherr_runner::{Checkout, Server, Work};
+use bauherr_server::runs::runner::RunnerServer;
 use bauherr_server::store::runs::RunStatus;
 use chrono::TimeDelta;
 use common::{NOW, REPO, at};
 use engine_support::{REVIEWER, VERIFIER, review, verify};
-use runner_server_support::{Desk, GATEWAY_KEY};
+use runner_server_support::{Desk, GATEWAY_KEY, GIT_TOKEN};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -191,6 +194,52 @@ async fn a_build_that_was_sent_back_starts_from_its_pull_request_and_pushes_ther
     );
 }
 
+async fn on_gitlab(desk: &Desk) {
+    sqlx::query("UPDATE connections SET kind = 'gitlab', config = $2 WHERE id = $1")
+        .bind(desk.rig.bench.world.connection)
+        .bind(json!({ "baseUrl": "https://gitlab.example.com/git/" }))
+        .execute(desk.pool())
+        .await
+        .unwrap();
+}
+
+fn address(work: &Work) -> (&str, &str) {
+    (work.checkout.remote.as_str(), work.checkout.user.as_str())
+}
+
+#[sqlx::test]
+async fn a_gitlab_repository_is_cloned_from_the_address_of_its_connection_as_oauth2(pool: PgPool) {
+    let desk = Desk::new(pool).await;
+    desk.rig.fresh().await;
+    on_gitlab(&desk).await;
+    let work = desk.claim().await;
+    assert_eq!(
+        address(&work),
+        ("https://gitlab.example.com/git/acme/app.git", "oauth2")
+    );
+    assert_eq!(
+        desk.server.git_token(&work.lease).await.as_deref(),
+        Ok(GIT_TOKEN)
+    );
+}
+
+#[sqlx::test]
+async fn the_git_base_url_of_the_config_replaces_the_address_of_the_forge(pool: PgPool) {
+    let desk = Desk::new(pool).await;
+    desk.rig.fresh().await;
+    on_gitlab(&desk).await;
+    let mut state = desk.rig.bench.app.state.clone();
+    let mut config = (*state.config).clone();
+    config.git_base_url = Some("http://127.0.0.1:8418".to_owned());
+    state.config = Arc::new(config);
+    let server = RunnerServer::new(&state, desk.parts());
+    let work = server.claim().await.unwrap().unwrap();
+    assert_eq!(
+        address(&work),
+        ("http://127.0.0.1:8418/acme/app.git", "oauth2")
+    );
+}
+
 async fn failed_start(desk: &Desk, record: i64) -> String {
     assert!(desk.server.claim().await.unwrap().is_none());
     let failed: (String, Option<String>) = sqlx::query_as(
@@ -215,6 +264,21 @@ async fn a_run_whose_pack_cannot_be_read_fails_with_the_reason(pool: PgPool) {
         "the pack could not be read"
     );
     assert_eq!(desk.rig.view(record).await.count("run.failed"), 1);
+}
+
+#[sqlx::test]
+async fn a_verify_run_on_a_record_without_a_patch_fails_with_the_way_out(pool: PgPool) {
+    let desk = Desk::new(pool).await;
+    let record = desk.rig.fresh().await;
+    sqlx::query("UPDATE stage_runs SET stage = 'verify', role = 'reviewer' WHERE record_id = $1")
+        .bind(record)
+        .execute(desk.pool())
+        .await
+        .unwrap();
+    assert_eq!(
+        failed_start(&desk, record).await,
+        "The record has no patch to verify: send it back to Build."
+    );
 }
 
 #[sqlx::test]
