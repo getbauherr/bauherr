@@ -17,7 +17,7 @@ type Query = Record<string, string | number | boolean | null | undefined>
 
 const toLogin = (): Promise<never> => {
   const next = `${window.location.pathname}${window.location.search}`
-  window.location.assign(`/login?next=${encodeURIComponent(next)}`)
+  window.location.assign(next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`)
   return new Promise<never>(() => {})
 }
 
@@ -42,18 +42,23 @@ const parsed = async <T>(res: Response): Promise<T> => {
 
 const base = { credentials: 'same-origin', cache: 'no-store' } as const
 
+const KEEPALIVE_MAX = 16 * 1024
+
 export const api = {
   get: async <T>(path: string, query?: Query, signal?: AbortSignal): Promise<T> =>
     parsed<T>(await fetch(urlOf(path, query), { ...base, signal })),
-  post: async <T>(path: string, body: unknown = {}): Promise<T> =>
-    parsed<T>(
+  post: async <T>(path: string, body: unknown = {}): Promise<T> => {
+    const text = JSON.stringify(body)
+    return parsed<T>(
       await fetch(path, {
         ...base,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: text,
+        keepalive: text.length <= KEEPALIVE_MAX,
       }),
-    ),
+    )
+  },
   upload: async <T>(path: string, file: File): Promise<T> =>
     parsed<T>(
       await fetch(path, {

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { email } from './user'
 import { ticketHref } from './inbox'
+import { expectNotFound } from './not-found'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
 
@@ -48,7 +49,6 @@ test('a Product owner of another product gets not found, with no ticket data', a
   const path = await requestPath(page, 'Brief with a mockup')
   await context.clearCookies()
   await signIn(page, 'owner@example.com')
-  const response = await page.goto(path)
-  expect(response?.status()).toBe(404)
+  await expectNotFound(page, path)
   await expect(page.getByText('Brief with a mockup')).toHaveCount(0)
 })

@@ -9,6 +9,7 @@
     "lint": "eslint web",
     "test": "bun run --filter web test",
     "build": "bun run --filter web build",
+    "e2e": "scripts/e2e.sh",
     "prepare": "[ -z \"$CI\" ] && git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
   },
   "devDependencies": {

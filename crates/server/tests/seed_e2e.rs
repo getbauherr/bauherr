@@ -28,6 +28,7 @@ fn login() -> Login {
     Login {
         email: EMAIL.to_owned(),
         password: Secret::new(PASSWORD),
+        oidc_issuer: "http://localhost:4411".to_owned(),
     }
 }
 
@@ -141,6 +142,12 @@ async fn the_seed_fills_an_empty_database_once(pool: PgPool) {
             "{slug} has no ticket in {stage} waiting on {waiting}"
         );
     }
+    let linked: Option<String> =
+        sqlx::query_scalar("SELECT oidc_subject FROM accounts WHERE email = 'po-oidc@example.com'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(linked.as_deref(), Some("http://localhost:4411|po-oidc"));
     the_account_reads_the_seeded_pages(&app).await;
 
     let refused = seed::e2e(&pool, keys, &login()).await.unwrap_err();

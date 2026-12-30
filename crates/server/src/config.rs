@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use anyhow::{Context, bail};
+#[cfg(feature = "fake-forge")]
+use clap::builder::FalseyValueParser;
 use clap::{Args, Parser};
 
 const DEFAULT_PUBLIC_URL: &str = "http://localhost:3000";
@@ -119,7 +121,8 @@ pub struct OidcConfig {
     #[arg(
         id = "e2e_oidc_insecure",
         long = "e2e-oidc-insecure",
-        env = "BAUHERR_E2E_OIDC_INSECURE"
+        env = "BAUHERR_E2E_OIDC_INSECURE",
+        value_parser = FalseyValueParser::new()
     )]
     pub insecure: bool,
 }
@@ -303,7 +306,7 @@ pub struct Config {
     pub bot_login: Option<String>,
     /// Swaps the forge and the models for fakes. Test builds only.
     #[cfg(feature = "fake-forge")]
-    #[arg(long, env = "BAUHERR_E2E_FAKE_FORGE")]
+    #[arg(long, env = "BAUHERR_E2E_FAKE_FORGE", value_parser = FalseyValueParser::new())]
     pub e2e_fake_forge: bool,
     #[command(flatten)]
     pub oidc: OidcConfig,

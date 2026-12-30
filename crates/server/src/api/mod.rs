@@ -1,6 +1,7 @@
 pub mod alerts;
 pub mod auth;
 pub mod board;
+pub mod changes;
 pub mod csrf;
 pub mod extract;
 #[cfg(feature = "fake-forge")]
@@ -66,6 +67,7 @@ fn session_routes() -> Router<AppState> {
     Router::new()
         .merge(auth::routes())
         .merge(board::routes())
+        .merge(changes::routes())
         .merge(refs::routes())
         .merge(releases::routes())
         .merge(tickets::routes())

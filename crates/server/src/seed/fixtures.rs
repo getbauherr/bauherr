@@ -19,6 +19,9 @@ pub struct FixtureArgs {
     /// A file that holds its password.
     #[arg(long, env = "E2E_PASSWORD_FILE")]
     password_file: PathBuf,
+    /// The issuer the seeded OIDC account is linked to.
+    #[arg(long, env = "OIDC_ISSUER", default_value = "http://localhost:4010")]
+    oidc_issuer: String,
     /// Seals the secrets of the seeded Connections.
     #[arg(long, env = "ENCRYPTION_KEY", hide_env_values = true)]
     encryption_key: Option<Secret>,
@@ -33,6 +36,8 @@ pub struct FixtureArgs {
 pub struct Login {
     pub email: String,
     pub password: Secret,
+    /// The issuer the seeded OIDC account is linked to.
+    pub oidc_issuer: String,
 }
 
 /// `bauherr seed e2e` and `bauherr seed bulk`: fills a migrated, empty database.
@@ -48,6 +53,7 @@ pub(super) async fn run(name: &str, args: FixtureArgs) -> anyhow::Result<()> {
     let login = Login {
         email: args.email,
         password: Secret::new(password.trim()),
+        oidc_issuer: args.oidc_issuer,
     };
     let keys = Arc::new(Keys {
         secret_key: Secret::new(""),
@@ -90,7 +96,7 @@ pub async fn e2e(pool: &PgPool, keys: Arc<Keys>, login: &Login) -> anyhow::Resul
     let db = db::Db::new(pool.clone(), keys, password::hash(login.password.expose())?);
     let email = login.email.trim().to_lowercase();
     let acme = workspaces::accounts_and_settings(&db, &email).await?;
-    scenario::factory(&db).await?;
+    scenario::factory(&db, &login.oidc_issuer).await?;
     tickets::seed(&db).await?;
     scenario::request_list(&db).await?;
     workspaces::connect(&db).await?;

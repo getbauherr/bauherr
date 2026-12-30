@@ -37,6 +37,13 @@ describe('the API client', () => {
     expect(calls[0]?.init?.body).toBe('{}')
   })
 
+  it('lets a small post outlive the page, so a decision sent while leaving arrives', async () => {
+    const calls = answer(() => Response.json({}))
+    await api.post('/api/tickets/9/decide', { choice: 'approve' })
+    await api.post('/api/memory/document', { text: 'x'.repeat(20_000) })
+    expect(calls.map((call) => call.init?.keepalive)).toEqual([true, false])
+  })
+
   it('turns a 404 into NotFound and another failure into the sentence of the server', async () => {
     answer(() => Response.json({ error: 'Not found' }, { status: 404 }))
     expect(api.get('/api/tickets/9')).rejects.toBeInstanceOf(NotFound)
@@ -52,6 +59,15 @@ describe('the API client', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     window.history.pushState(null, '', '/')
     expect(assign).toHaveBeenCalledWith('/login?next=%2Ftickets%2F9%3Fstage%3Dbrief')
+    assign.mockRestore()
+  })
+
+  it('goes to the bare login page from the start page', async () => {
+    const assign = spyOn(window.location, 'assign').mockImplementation(() => {})
+    answer(() => Response.json({ error: 'Sign in first.' }, { status: 401 }))
+    void api.get('/api/me')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(assign).toHaveBeenCalledWith('/login')
     assign.mockRestore()
   })
 })
