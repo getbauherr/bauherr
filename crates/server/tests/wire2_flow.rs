@@ -18,7 +18,7 @@ use chrono::TimeDelta;
 use common::{NOW, REPO, at};
 use engine_support::{brief, intake};
 use hmac::{Hmac, KeyInit, Mac};
-use mcp_support::{agent_key, call};
+use mcp_support::{agent_key, call, personal_key};
 use mirror_support::Mirror;
 use serde_json::{Value, json};
 use sha2::Sha256;
@@ -113,7 +113,7 @@ async fn work(m: &Mirror, key: &str, session: &str, result: Value) -> String {
 }
 
 #[sqlx::test]
-async fn an_issue_on_the_forge_becomes_a_ticket_an_agent_works_and_the_forge_shows_its_status(
+async fn an_issue_on_the_forge_becomes_a_ticket_an_agent_works_the_owner_approves_and_the_forge_shows_it(
     pool: PgPool,
 ) {
     let (m, worker) = site(pool).await;
@@ -153,6 +153,17 @@ async fn an_issue_on_the_forge_becomes_a_ticket_an_agent_works_and_the_forge_sho
     );
 
     assert_eq!(work(&m, &key, session, brief(false)).await, "brief");
+    assert_eq!(place(&m, record).await, pairs(&[("brief", "owner")])[0]);
+    let card: Value = sqlx::query_scalar("SELECT card FROM records WHERE id = $1")
+        .bind(record)
+        .fetch_one(&m.app.pool)
+        .await
+        .unwrap();
+    let owner = personal_key(&m.app, m.world.account).await;
+    let approve =
+        json!({ "record": record, "ask": card["card"], "choice": "approve", "seq": card["seq"] });
+    call(&m.app, &owner, "decide", approve).await.unwrap();
+
     assert_eq!(place(&m, record).await, pairs(&[("build", "agents")])[0]);
     assert_eq!(
         runs(&m).await,
