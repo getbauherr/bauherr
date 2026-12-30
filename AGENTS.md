@@ -63,7 +63,7 @@ How the processes fit together: [docs/architecture.md](docs/architecture.md). Do
 
 ## The rules are the tools
 
-The lints in `Cargo.toml`, `eslint.config.mjs`, `tsconfig*.json`, `bauherr pack lint` and the tests are the rules.
+The lints in `Cargo.toml`, `eslint.config.mjs`, `web/tsconfig.json`, `bauherr pack lint` and the tests are the rules.
 If one of them fails, the message says what to do instead; do not work around it.
 The comment rule is `pack/rules/no-comments.md`.
 
