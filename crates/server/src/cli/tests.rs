@@ -62,7 +62,7 @@ fn an_upgrade_keeps_the_stored_settings_and_falls_back_to_the_defaults() {
 
 #[test]
 fn seed_mounts_the_key_files_and_runs_the_admin_seed_in_the_app_container() {
-    let command = super::seed_command(&super::SeedArgs {
+    let command = super::seed_command(&super::SeedInstallArgs {
         dir: "bauherr".into(),
         anthropic_key_file: None,
         admin_password_file: Some("/tmp/pw".into()),

@@ -3,6 +3,8 @@
 
 mod admin;
 #[cfg(feature = "fake-forge")]
+mod board;
+#[cfg(feature = "fake-forge")]
 mod bulk;
 #[cfg(feature = "fake-forge")]
 mod db;
@@ -10,6 +12,8 @@ mod db;
 mod engine;
 #[cfg(feature = "fake-forge")]
 pub mod fake;
+#[cfg(feature = "fake-forge")]
+mod features;
 #[cfg(feature = "fake-forge")]
 mod fixtures;
 #[cfg(feature = "fake-forge")]
@@ -41,7 +45,7 @@ pub struct SeedArgs {
     #[command(subcommand)]
     what: Option<What>,
     #[command(flatten)]
-    install: cli::SeedArgs,
+    install: cli::SeedInstallArgs,
 }
 
 #[derive(Debug, Subcommand)]

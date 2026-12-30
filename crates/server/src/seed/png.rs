@@ -7,10 +7,10 @@ use flate2::{Compression, Crc};
 
 type Rect = (usize, usize, usize, usize, [u8; 3]);
 
-fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) -> anyhow::Result<()> {
+fn chunk(out: &mut Vec<u8>, kind: [u8; 4], data: &[u8]) -> anyhow::Result<()> {
     out.extend(u32::try_from(data.len())?.to_be_bytes());
     let mut crc = Crc::new();
-    crc.update(kind);
+    crc.update(&kind);
     crc.update(data);
     out.extend(kind);
     out.extend(data);
@@ -39,9 +39,9 @@ fn drawn(width: usize, height: usize, rects: &[Rect]) -> anyhow::Result<Vec<u8>>
     header.extend(u32::try_from(height)?.to_be_bytes());
     header.extend([8, 2, 0, 0, 0]);
     let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
-    chunk(&mut out, b"IHDR", &header)?;
-    chunk(&mut out, b"IDAT", &packed.finish()?)?;
-    chunk(&mut out, b"IEND", &[])?;
+    chunk(&mut out, *b"IHDR", &header)?;
+    chunk(&mut out, *b"IDAT", &packed.finish()?)?;
+    chunk(&mut out, *b"IEND", &[])?;
     Ok(out)
 }
 

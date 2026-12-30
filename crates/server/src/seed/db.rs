@@ -293,15 +293,14 @@ impl Db {
         .bind(repo)
         .fetch_optional(&self.pool)
         .await?;
-        let source = match known {
-            Some(source) => source,
-            None => {
-                let connection = self
-                    .connection(workspace, "gh", "github", json!({}), false)
-                    .await?;
-                self.source(workspace, product, connection, repo, None)
-                    .await?
-            }
+        let source = if let Some(source) = known {
+            source
+        } else {
+            let connection = self
+                .connection(workspace, "gh", "github", json!({}), false)
+                .await?;
+            self.source(workspace, product, connection, repo, None)
+                .await?
         };
         Ok(Mirror {
             workspace,

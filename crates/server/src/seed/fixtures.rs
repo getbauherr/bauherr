@@ -7,7 +7,7 @@ use anyhow::{Context, bail};
 use clap::Args;
 use sqlx::PgPool;
 
-use super::{db, history, scenario, tickets, workspaces};
+use super::{board, db, features, history, scenario, tickets, workspaces};
 use crate::auth::password;
 use crate::config::{self, DatabaseConfig, Keys, Secret};
 
@@ -96,17 +96,17 @@ pub async fn e2e(pool: &PgPool, keys: Arc<Keys>, login: &Login) -> anyhow::Resul
     workspaces::connect(&db).await?;
     super::bulk::seed(&db).await?;
     workspaces::someday(&db).await?;
-    scenario::board_relations(&db).await?;
-    scenario::board_lanes(&db).await?;
-    workspaces::memory_editor(&db).await?;
-    workspaces::readiness(&db).await?;
-    workspaces::releases_check(&db).await?;
-    workspaces::requests(&db).await?;
-    workspaces::requests_switch(&db).await?;
-    scenario::handover(&db).await?;
-    scenario::stages(&db).await?;
+    board::board_relations(&db).await?;
+    board::board_lanes(&db).await?;
+    features::memory_editor(&db).await?;
+    features::readiness(&db).await?;
+    features::releases_check(&db).await?;
+    features::requests(&db).await?;
+    features::requests_switch(&db).await?;
+    board::handover(&db).await?;
+    board::stages(&db).await?;
     history::insights(&db).await?;
-    workspaces::ticket_relations(&db).await?;
+    features::ticket_relations(&db).await?;
     history::retro(&db).await?;
     sqlx::query(
         "INSERT INTO human_touches (workspace_id, kind, actor, at)

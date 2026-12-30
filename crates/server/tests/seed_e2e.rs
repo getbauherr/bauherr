@@ -70,7 +70,12 @@ async fn the_account_reads_the_seeded_pages(app: &TestApp) {
             &json!({ "email": EMAIL, "password": PASSWORD }),
         )
         .await;
-    assert_eq!(signed_in.status, StatusCode::NO_CONTENT, "{}", signed_in.text());
+    assert_eq!(
+        signed_in.status,
+        StatusCode::NO_CONTENT,
+        "{}",
+        signed_in.text()
+    );
     let session = signed_in.headers[SET_COOKIE].to_str().unwrap();
     let session = session.split(';').next().unwrap();
     for (slug, path, shows) in [
@@ -131,7 +136,10 @@ async fn the_seed_fills_an_empty_database_once(pool: PgPool) {
         .fetch_one(&pool)
         .await
         .unwrap();
-        assert!(found > 0, "{slug} has no ticket in {stage} waiting on {waiting}");
+        assert!(
+            found > 0,
+            "{slug} has no ticket in {stage} waiting on {waiting}"
+        );
     }
     the_account_reads_the_seeded_pages(&app).await;
 
@@ -186,21 +194,29 @@ async fn an_issue_of_the_fake_forge_reaches_the_mirror_and_the_route(pool: PgPoo
         sync_sources(&neighbours.sync()).await.unwrap();
     }
 
-    let mirrored: i64 =
-        sqlx::query_scalar("SELECT count(*) FROM mirror_items WHERE repo = 'requests/app' AND title = $1")
-            .bind("Driven from the fake")
-            .fetch_one(&pool)
-            .await
-            .unwrap();
+    let mirrored: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM mirror_items WHERE repo = 'requests/app' AND title = $1",
+    )
+    .bind("Driven from the fake")
+    .fetch_one(&pool)
+    .await
+    .unwrap();
     assert_eq!(mirrored, 1);
     let listed = forge_view(&state, "?repo=requests/app").await.json();
     assert_eq!(listed["issues"][0]["title"], "Driven from the fake");
     assert!(listed["calls"].as_u64().unwrap() > 0);
-    let relations = forge_view(&state, &format!("?repo=requests/app&number={}", issue.number)).await;
+    let relations = forge_view(
+        &state,
+        &format!("?repo=requests/app&number={}", issue.number),
+    )
+    .await;
     assert_eq!(relations.json(), json!({ "blockedBy": [] }));
     assert_eq!(
         forge_view(&state, "?repo=rel/app&number=1").await.json(),
         json!({ "blockedBy": ["3"], "parent": "2" })
     );
-    assert_eq!(app.get("/api/fake-forge").await.status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        app.get("/api/fake-forge").await.status,
+        StatusCode::NOT_FOUND
+    );
 }

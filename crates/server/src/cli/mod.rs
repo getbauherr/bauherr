@@ -85,7 +85,7 @@ pub struct DirArgs {
 
 /// The install folder and the key files of `seed`.
 #[derive(Args, Debug, Clone)]
-pub struct SeedArgs {
+pub struct SeedInstallArgs {
     #[arg(long, default_value = "bauherr")]
     pub dir: PathBuf,
     /// A file that holds the Anthropic API key.
@@ -310,14 +310,14 @@ pub fn upgrade(args: &DirArgs) -> Result<()> {
 
 /// Creates the Admin and the first Workspace inside the installed stack. `BAUHERR_ADMIN_EMAIL` and
 /// `GITHUB_TOKEN` are handed through from the caller's environment.
-pub fn seed(args: &SeedArgs) -> Result<()> {
+pub fn seed(args: &SeedInstallArgs) -> Result<()> {
     let dir = absolute(&args.dir)?;
     require_install(&dir, &args.dir)?;
     let run = seed_command(args)?;
     compose(&dir, &run.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
-fn seed_command(args: &SeedArgs) -> Result<Vec<String>> {
+fn seed_command(args: &SeedInstallArgs) -> Result<Vec<String>> {
     let mut run: Vec<String> = ["run", "--rm", "--no-deps", "-T"].map(str::to_owned).into();
     for (file, name, target) in [
         (

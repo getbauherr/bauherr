@@ -105,3 +105,25 @@ fn a_missing_variable_is_named_in_the_order_the_script_asked() {
         assert_eq!(error.to_string(), format!("missing env {missing}"));
     }
 }
+
+#[test]
+fn the_binary_parses_seed_and_both_of_its_forms_refuse_without_their_inputs() {
+    for (args, says) in [
+        (&["seed", "admin"][..], "missing env ANTHROPIC_API_KEY"),
+        (
+            &["seed", "--dir", "/nonexistent"][..],
+            "No Bauherr install in /nonexistent",
+        ),
+    ] {
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_bauherr"));
+        let out = command
+            .args(args)
+            .env_clear()
+            .env("DATABASE_URL", "postgres://unused")
+            .output()
+            .unwrap();
+        assert!(!out.status.success());
+        let shown = String::from_utf8_lossy(&out.stderr);
+        assert!(shown.contains(says), "{args:?}: {shown}");
+    }
+}

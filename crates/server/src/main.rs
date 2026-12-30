@@ -48,7 +48,7 @@ enum Command {
         #[command(flatten)]
         database: DatabaseConfig,
     },
-    /// Creates the Admin user and first Workspace (needs BAUHERR_ADMIN_EMAIL, GITHUB_TOKEN).
+    /// Creates the Admin user and first Workspace.
     Seed(bauherr_server::seed::SeedArgs),
     /// Exits 0 when the server on this machine answers healthy.
     Healthcheck {
