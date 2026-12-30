@@ -89,7 +89,7 @@ mod tests {
         );
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_run_that_ends_at_once_is_not_restarted_before_the_next_tick() {
         let calls = Arc::new(AtomicUsize::new(0));
         let counted = Arc::clone(&calls);
@@ -101,7 +101,10 @@ mod tests {
         });
         tokio::time::sleep(Duration::from_millis(275)).await;
         pool.stop().await;
-        let calls = calls.load(Ordering::SeqCst);
-        assert!((10..=14).contains(&calls), "{calls} calls in 5 ticks of 2");
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            12,
+            "2 calls at the start and at each of 5 ticks"
+        );
     }
 }

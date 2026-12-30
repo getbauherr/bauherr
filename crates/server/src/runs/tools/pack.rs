@@ -16,7 +16,6 @@ use sqlx::PgConnection;
 
 pub use super::context::{PackAgentsFile, PackSimilar, SIMILAR_TICKETS, SimilarRecord};
 use super::context::{context_of, load_agents_file, load_similar};
-use super::handover::{hand_over, unseen};
 pub use super::source::{
     BODY_LIMIT, COMMENT_LIMIT, COMMENTS_LIMIT, PackSource, SourceComment, SourceText,
 };
@@ -24,10 +23,11 @@ use super::{Deps, Result, ToolError, compact, source};
 use crate::conversations::store::comment_files_of;
 use crate::engine::lifecycle_config;
 use crate::engine::pack::{skill_for, tier_for};
+use crate::intake::load_intake_facts;
+use crate::requests::{hand_over, unseen_comments};
 use crate::store::events::read_events;
 use crate::store::records::read_record;
 use crate::store::runs::Run;
-use crate::views::borrowed::load_intake_facts;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct PackModel {
@@ -121,7 +121,7 @@ pub async fn context_pack(deps: &Deps<'_>, run: &Run, deliver: bool) -> Result<C
         drop(conn);
         hand_over(pool, run.record_id, run.id).await?
     } else {
-        unseen(&mut conn, run.record_id).await?
+        unseen_comments(&mut conn, run.record_id).await?
     };
     Ok(ContextPack {
         run_id: run.id,

@@ -12,9 +12,12 @@ use super::cost::RunRules;
 use super::queue::prune_failed;
 use super::schedule::SCHEDULES;
 use crate::gateway::prices::Refresh;
+use crate::intake::{self, Sweep};
 use crate::knowledge::Knowledge;
 use crate::mirror::hooks::{MIRROR_ITEM, run_item_job};
 use crate::mirror::{LiveNeighbours, sync_sources};
+use crate::readiness::{self, refresh_readiness};
+use crate::releases::{ReleaseStates, Releaser};
 use crate::settings::{Services, archive};
 use crate::state::AppState;
 
@@ -60,6 +63,9 @@ impl Handlers {
             .register("prune-request-logs", prune_request_logs)
             .register("expire-runs", expire_runs)
             .register("sync-mirror", sync_mirror)
+            .register("intake-sweep", intake_sweep)
+            .register("check-readiness", check_readiness)
+            .register("advance-releases", advance_releases)
             .register(MIRROR_ITEM, mirror_item)
     }
 
@@ -176,5 +182,45 @@ async fn sync_mirror(state: AppState, _: Value) -> Outcome {
 async fn mirror_item(state: AppState, payload: Value) -> Outcome {
     let neighbours = LiveNeighbours::new(state);
     run_item_job(&neighbours.sync(), &payload).await?;
+    Ok(())
+}
+
+async fn intake_sweep(state: AppState, _: Value) -> Outcome {
+    let sweep = Sweep {
+        pool: &state.pool,
+        engine: &state.engine,
+        reactions: &state.engine,
+        writer: Some(&state.writer),
+    };
+    let entered = intake::sweep(&sweep, state.clock.now()).await?;
+    if entered > 0 {
+        tracing::info!(entered, "intake-sweep");
+    }
+    Ok(())
+}
+
+async fn check_readiness(state: AppState, _: Value) -> Outcome {
+    let neighbours = LiveNeighbours::new(state.clone());
+    let refresh = readiness::Refresh {
+        pool: &state.pool,
+        forges: state.forges.as_ref(),
+        neighbours: &neighbours,
+        release_state: &ReleaseStates(state.pool.clone()),
+        clock: state.clock.as_ref(),
+    };
+    let result = refresh_readiness(&refresh, None).await?;
+    if !result.errors.is_empty() {
+        tracing::warn!(checked = result.checked, errors = ?result.errors, "check-readiness");
+    }
+    Ok(())
+}
+
+async fn advance_releases(state: AppState, _: Value) -> Outcome {
+    let advanced = Releaser::new(&state, state.writer.clone())
+        .advance_running()
+        .await?;
+    if advanced > 0 {
+        tracing::info!(advanced, "advance-releases");
+    }
     Ok(())
 }

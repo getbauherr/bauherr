@@ -17,11 +17,13 @@ use ts_rs::TS;
 
 use super::attachments::{AttachmentView, load_mockups, load_run_mockups};
 use super::rows::{History, RowFilter, TicketRow, load_rows};
-use super::story_loads::{live_version_of, load_comment_files, load_forge_comments, load_product};
+use super::story_loads::{load_forge_comments, load_product};
 
-pub use super::story_loads::LiveVersion;
 use crate::api::iso;
 use crate::attachments::pairs::load_shots;
+pub use crate::releases::LiveVersion;
+use crate::releases::live_version_of;
+use crate::requests::load_comment_files;
 use crate::store::events::{StoredEvent, read_events};
 use crate::store::records::read_record;
 use crate::store::{Result, StoreError};

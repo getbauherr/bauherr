@@ -12,6 +12,7 @@ use bauherr_server::config::{self, Config, DatabaseConfig, Secret};
 use bauherr_server::db;
 use bauherr_server::import;
 use bauherr_server::jobs::{Handlers, Worker};
+use bauherr_server::runs::runner::{self, Parts};
 use bauherr_server::state::AppState;
 use clap::{Parser, Subcommand};
 use sqlx::{Connection, PgConnection};
@@ -210,33 +211,16 @@ async fn serve(config: Config) -> anyhow::Result<()> {
 async fn work(config: Config) -> anyhow::Result<()> {
     let stop = stop_signal()?;
     let state = start(config).await?;
-    let handlers = Handlers::standard();
-    let open = handlers.open();
-    if !open.is_empty() {
-        tracing::warn!(?open, "schedules and job kinds without a handler");
-    }
-    let worker = Arc::new(Worker::new(state.clone(), handlers));
+    let worker = Arc::new(Worker::new(state.clone(), Handlers::standard()));
     let running = tokio::spawn({
         let worker = worker.clone();
         async move { worker.run().await }
     });
-    let parts: Option<bauherr_server::runs::runner::Parts> = None;
-    let runs = parts
-        .map(|parts| bauherr_server::runs::runner::start(&state, parts))
-        .transpose()
-        .context("the Runner pool did not start")?;
-    if runs.is_none() {
-        tracing::warn!(
-            "the Runner pool is not started: \
-             the engine, the Mirror store and the run tools are not wired into the worker"
-        );
-    }
+    let runs = runner::start(&state, Parts::of(&state)).context("the Runner pool did not start")?;
     tracing::info!("bauherr worker is running");
     stop.await;
     worker.stop();
-    if let Some(runs) = runs {
-        runs.stop().await;
-    }
+    runs.stop().await;
     running.await?;
     Ok(())
 }

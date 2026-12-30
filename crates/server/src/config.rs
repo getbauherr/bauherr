@@ -282,6 +282,9 @@ pub struct Config {
     /// Runs the Runner works on at once.
     #[arg(long, env = "BAUHERR_MAX_RUNS", default_value_t = 2, value_parser = clap::value_parser!(u32).range(1..))]
     pub max_runs: u32,
+    /// The `claude` CLI the Runner starts; a bare name is looked up on the path.
+    #[arg(long, env = "BAUHERR_CLAUDE_BIN", default_value = "claude")]
+    pub claude_bin: PathBuf,
     /// Clone address root instead of the forge's own; for a local git server.
     #[arg(long, env = "BAUHERR_GIT_BASE_URL")]
     pub git_base_url: Option<String>,

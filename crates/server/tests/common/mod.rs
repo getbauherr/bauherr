@@ -17,6 +17,7 @@ use bauherr_server::api;
 use bauherr_server::clock::FixedClock;
 use bauherr_server::config::Config;
 use bauherr_server::error::ApiError;
+use bauherr_server::forge_io::connect::Connector;
 use bauherr_server::state::{
     AppState, ChatTurn, Forges, Llm, LlmError, Merge, MergeError, MergeTarget, Seams, Tier,
 };
@@ -86,13 +87,17 @@ impl TestApp {
         let forge = Arc::new(FakeForge::new(forge));
         let llm = Arc::new(ScriptedLlm::default());
         let merge = Arc::new(RecordingMerge::default());
+        let keys = Arc::new(config.keys().unwrap());
+        let connector = Connector::new(pool.clone(), keys.clone());
+        #[cfg(feature = "fake-forge")]
+        let connector = connector.with_fake(forge.clone());
         let seams = Seams {
             clock: clock.clone(),
             forges: Arc::new(OneForge(forge.clone())),
+            connector: Arc::new(connector),
             llm: llm.clone(),
             merge: (!forge_merge).then(|| -> Arc<dyn Merge> { merge.clone() }),
         };
-        let keys = Arc::new(config.keys().unwrap());
         let state = AppState::with(config, keys, pool.clone(), seams);
         Self {
             pool,
