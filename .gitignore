@@ -6,6 +6,8 @@ dist
 .dev-secrets
 web/e2e/results
 apps/server/playwright-report
+web/playwright-report
+web/e2e/app.log
 docs/site/site
 .uv-cache
 .venv

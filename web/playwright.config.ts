@@ -3,7 +3,6 @@ import { defineConfig } from '@playwright/test'
 const env = process.env
 const hasCredentials = Boolean(env.E2E_EMAIL && env.E2E_PASSWORD_FILE)
 const hasFakeForge = Boolean(env.E2E_FAKE_FORGE)
-const hasAdminEnabled = env.E2E_ADMIN_ENABLED === '1'
 const hasOidc = Boolean(env.E2E_OIDC)
 
 const signInSpecs = [
@@ -33,7 +32,6 @@ const testIgnore = [...(hasCredentials ? [] : signInSpecs), timed]
 
 const grepInvert = [
   ...(hasFakeForge ? [] : [/@fake-forge/]),
-  ...(hasAdminEnabled ? [/@admin-disabled/] : [/@admin-enabled/]),
   ...(hasOidc ? [] : [/@oidc/]),
 ]
 

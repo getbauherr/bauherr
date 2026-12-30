@@ -83,60 +83,19 @@ test('a Bauherr gets 404 on the Admin pages, sees only their own groups and no t
   await expect(page.getByRole('button', { name: 'Create agent key' })).toBeVisible()
 })
 
-test(
-  'by default /admin redirects to /settings, also for an Admin, and /api stays up',
-  { tag: '@admin-disabled' },
-  async ({ page }) => {
-    const anon = await page.request.get('/admin', { maxRedirects: 0 })
-    expect(anon.status()).toBe(307)
-    expect(new URL(anon.headers().location!, 'http://x.test').pathname).toBe('/settings')
-    await signIn(page, email)
-    const res = await page.request.get('/admin', { maxRedirects: 0 })
-    expect(res.status()).toBe(307)
-    expect(new URL(res.headers().location!, 'http://x.test').pathname).toBe('/settings')
-    const fn = await page.request.post('/admin', {
-      headers: { 'next-action': '0'.repeat(40), 'content-type': 'text/plain;charset=UTF-8' },
-      data: '[]',
-      maxRedirects: 0,
-    })
-    expect(fn.status()).toBe(307)
-    const anonymousApiProbe = page.request
-    expect((await anonymousApiProbe.get('/api/bauherren/me')).status()).toBe(200)
-  },
-)
-
-test(
-  'with BAUHERR_ENABLE_ADMIN=1 an Admin reaches Payload and a non-Admin does not',
-  { tag: '@admin-enabled' },
-  async ({ page }) => {
-    await signIn(page, email)
-    const res = await page.request.get('/admin')
-    expect(res.status()).toBe(200)
-    expect(await res.text()).toMatch(/serverFunction/)
-    await page.context().clearCookies()
-    await signIn(page, 'member@example.com')
-    await page.goto('/admin')
-    await expect(page.getByText('Unauthorized')).toBeVisible()
-  },
-)
-
-test(
-  'with BAUHERR_ENABLE_ADMIN=1 the /admin sign-in form (REST login) reaches the dashboard',
-  { tag: '@admin-enabled' },
-  async ({ page }) => {
-    await page.goto('/admin/login')
-    await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password').fill(password())
-    await page.getByRole('button', { name: 'Login' }).click()
-    await expect(page).toHaveURL(/\/admin\/?$/)
-    await expect(page.getByRole('heading', { name: 'Collections' })).toBeVisible()
-  },
-)
+test('there is no /admin, also for an Admin, and the API is up', async ({ page }) => {
+  expect((await page.request.get('/api/health')).status()).toBe(200)
+  expect((await page.request.get('/api/me')).status()).toBe(401)
+  await signIn(page, email)
+  expect((await page.request.get('/api/me')).status()).toBe(200)
+  await expectNotFound(page, '/admin')
+})
 
 test('every Settings nav link opens a page whose heading matches, none is an anchor', async ({ page }) => {
   await signIn(page, email)
   await page.goto('/settings/profile')
   const nav = page.getByRole('navigation', { name: 'Settings' })
+  await expect(nav.getByRole('link').first()).toBeVisible()
   const links = await nav
     .getByRole('link')
     .evaluateAll((as) => as.map((a) => [a.textContent!, a.getAttribute('href')!]))

@@ -85,7 +85,7 @@ for (const size of [
       .locator('[data-slot="code-diff"] [data-kind]')
       .evaluateAll((rows) => rows.filter((row) => row.scrollWidth > row.clientWidth).length)
     expect(clipped).toBe(0)
-    const { violations } = await new AxeBuilder({ page }).exclude('nextjs-portal').analyze()
+    const { violations } = await new AxeBuilder({ page }).analyze()
     expect(violations.map((v) => v.id)).toEqual([])
     await shoot(page, 'memory')
     await page.getByRole('tab', { name: 'Preview' }).click()

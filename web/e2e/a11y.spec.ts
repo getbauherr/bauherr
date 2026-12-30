@@ -22,7 +22,7 @@ type AxeNode = { target: unknown[]; failureSummary?: string }
 const describeNode = (n: AxeNode) => `  ${n.target.join(' ')}\n    ${n.failureSummary?.replace(/\n/g, '\n    ')}`
 
 const scan = async (page: Page) => {
-  const { violations, incomplete } = await new AxeBuilder({ page }).withTags(TAGS).exclude('nextjs-portal').analyze()
+  const { violations, incomplete } = await new AxeBuilder({ page }).withTags(TAGS).analyze()
   const review = incomplete
     .filter((v) => v.id === 'color-contrast')
     .map((v) => ({
@@ -188,6 +188,7 @@ type TabStop = { ring: boolean; hidden: boolean; name: string }
 
 const signInWithKeyboard = async (page: Page) => {
   await page.goto('/login')
+  await expect(page.getByLabel('Email')).toBeVisible()
   await page.keyboard.press('Tab')
   await expect(page.getByLabel('Email')).toBeFocused()
   await page.keyboard.type(email)
@@ -200,6 +201,7 @@ const signInWithKeyboard = async (page: Page) => {
 
 const reachMainWithSkipLink = async (page: Page) => {
   await page.goto('/')
+  await expect(page.getByRole('banner')).toBeVisible()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   await page.keyboard.press('Enter')
@@ -244,6 +246,7 @@ test.describe('keyboard', () => {
     await signInWithKeyboard(page)
     await reachMainWithSkipLink(page)
     await page.goto('/settings/profile')
+    await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible()
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     const stops = await tabLap(page)
     expect(stops.length, 'a lap has Tab stops').toBeGreaterThan(5)
