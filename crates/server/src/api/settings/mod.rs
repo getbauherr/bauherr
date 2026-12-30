@@ -1,4 +1,13 @@
-//! The reads of the settings pages: keys, audit, people, Connections, health, models, Products, Workspace.
+//! The settings pages: reads of keys, audit, people, Connections, health, models, Products, Workspace, and
+//! the writes of every former server action.
+
+mod connections;
+mod own;
+mod people;
+mod products;
+pub mod readiness;
+mod support;
+mod workspace;
 
 use std::time::Duration;
 
@@ -36,6 +45,12 @@ const GATEWAY_CHECK_VALID: TimeDelta = TimeDelta::minutes(5);
 
 pub fn routes() -> Router<AppState> {
     Router::new()
+        .merge(own::routes())
+        .merge(workspace::routes())
+        .merge(connections::routes())
+        .merge(people::routes())
+        .merge(products::routes())
+        .merge(readiness::routes())
         .route("/settings/api-key", get(api_key))
         .route("/settings/audit", get(audit))
         .route("/settings/people", get(people))
