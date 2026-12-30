@@ -1,3 +1,4 @@
+pub mod alerts;
 pub mod auth;
 pub mod board;
 pub mod csrf;
@@ -7,8 +8,10 @@ pub mod forms;
 pub mod health;
 pub mod hooks;
 pub mod insights;
+pub mod memory;
 pub mod refs;
 pub mod requests;
+pub mod retro;
 pub mod settings;
 pub mod shell;
 pub mod tickets;
@@ -63,6 +66,8 @@ fn session_routes() -> Router<AppState> {
         .merge(tickets::routes())
         .merge(files::routes())
         .merge(requests::routes())
+        .merge(retro::routes())
+        .merge(memory::routes())
         .merge(insights::routes())
         .merge(settings::routes())
         .merge(shell::routes(Arc::new(shell::ViewsSidebar)))
@@ -74,6 +79,7 @@ fn open_routes() -> Router<AppState> {
         .route("/health", get(health::get))
         .merge(files::token_routes())
         .merge(hooks::routes())
+        .merge(alerts::routes())
 }
 
 fn spa(dist: &Path) -> ServeDir<ServeFile> {
