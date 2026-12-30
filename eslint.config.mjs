@@ -137,7 +137,7 @@ export default tseslint.config(
       '**/.next/**',
       '**/next-env.d.ts',
       'apps/server/src/migrations/index.ts',
-      'apps/server/e2e/results/**',
+      'web/e2e/results/**',
       'apps/server/playwright-report/**',
       'docs/site/site/**',
     ],
@@ -249,7 +249,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/server/e2e/**/*.ts', 'apps/server/playwright.config.ts'],
+    files: ['web/e2e/**/*.ts', 'web/playwright.config.ts'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { parserOptions: { project: null, projectService: false } },
   },
