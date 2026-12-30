@@ -10,7 +10,8 @@ Gaps of the port itself, as seen when this page was written. Remove an entry whe
 - `GATEWAY_UI_URL` is read but nothing links to it.
 - The intake eval has no runner outside its test (`crates/core/tests/intake/eval.rs`), so `cut-rc.yml` has no intake quality gate.
 - No CI step validates the gateway configuration against the real gateway binary.
-- The GitHub workflows of the Rust stack have not run.
+- Only `ci.yml` and `site.yml` have run on GitHub; the release, promotion and deploy workflows of the Rust stack have not.
+- `rust-toolchain.toml` follows `stable`: a new Rust release can fail CI on a new clippy lint (the first run did, 1.101 in CI against 1.99 locally and in the image). Fix: pin the version and raise it on purpose.
 - `crates/server/tests/auth_matrix.rs` does not fail on a route it does not list: each new route adds its row by hand.
 - `tests/wiring.rs` `serve_warns_when_the_sign_in_limit_per_address_is_off` failed once in a 31-file run and passed alone.
 
