@@ -1,4 +1,4 @@
-import type { StageTime, TimeSummary } from '@/core/views/insights'
+import type { StageTime, TimeSummary } from '@/api/types/views'
 import { PARTS } from '@/core/views/time-split'
 import { STAGE_NAMES } from '../../lib/factory'
 import { PART_CLASSES, PART_WORDS, span } from '../../lib/insights'

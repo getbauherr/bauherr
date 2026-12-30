@@ -1,10 +1,12 @@
 import { z } from 'zod'
 import { suggestionSchema, type Stage } from '../events'
 import { type TicketRecord } from './schema'
+import type { WaitingOn } from '@/api/generated/WaitingOn'
+import type { StoredCard } from '@/api/generated/StoredCard'
+
+export type { WaitingOn, StoredCard }
 
 export const WAITING_ON = ['owner', 'agents', 'reporter', 'author', 'nobody'] as const
-
-export type WaitingOn = (typeof WAITING_ON)[number]
 
 export const cardSchema = z.object({
   card: z.enum(['brief', 'result', 'question']),
@@ -14,8 +16,6 @@ export const cardSchema = z.object({
   suggestion: suggestionSchema.optional(),
   seq: z.number().int().min(0),
 })
-
-export type StoredCard = z.infer<typeof cardSchema>
 
 export type StoredRecord = {
   id: number

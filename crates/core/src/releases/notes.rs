@@ -2,6 +2,7 @@
 //! fallback and how a rewrite keeps what the owner edited.
 
 use std::collections::HashSet;
+use ts_rs::TS;
 
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 
@@ -15,7 +16,8 @@ pub const MAX_SENTENCE_WORDS: usize = 20;
 pub const TITLE_MIN_WORDS: usize = 2;
 pub const TITLE_MAX_WORDS: usize = 4;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[ts(export, rename = "NoteKind")]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     New,
@@ -32,7 +34,8 @@ fn non_empty<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Er
     Ok(text)
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct NoteItem {
     #[serde(deserialize_with = "non_empty")]
     pub id: String,

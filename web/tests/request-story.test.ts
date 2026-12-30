@@ -6,7 +6,7 @@ import { RequestTimeline } from '@/components/request/RequestTimeline'
 import { RequestAbout } from '@/components/request/RequestAbout'
 import { chipOf, REQUEST_WORDS } from '@/lib/request-words'
 import { STATUSES } from '@/core/views/status'
-import type { RequestStory, StoryEvent } from '@/core/views/request-story'
+import type { RequestStory, StoryEvent } from '@/api/types/views'
 
 afterEach(cleanup)
 

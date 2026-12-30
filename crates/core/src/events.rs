@@ -5,6 +5,7 @@ mod parts;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 
 use crate::limits::js_number;
 use crate::limits::read::{Issue, words};
@@ -40,10 +41,12 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "CardSuggestion")]
 pub struct Suggestion {
     pub choice: SuggestedChoice,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub criteria: Option<Vec<String>>,
 }
 
@@ -86,7 +89,8 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
 pub struct RefinePin {
     pub n: i64,
     pub attachment: i64,
@@ -96,16 +100,20 @@ pub struct RefinePin {
     pub y: f64,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RefineFrom {
     pub kind: RefineKind,
     pub text: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub decision_id: Option<String>,
     #[serde(rename = "ref", skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub reference: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub pin: Option<RefinePin>,
 }
 
@@ -129,13 +137,15 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, rename = "RefineMark")]
 pub struct Mark {
     pub part: MarkPart,
     #[serde(rename = "ref")]
     pub reference: String,
     pub kind: MarkKind,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub old: Option<String>,
 }
 

@@ -1,6 +1,7 @@
 //! The steps an agent reports while it works, and the criteria it checks off.
 
 use std::collections::BTreeMap;
+use ts_rs::TS;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -46,20 +47,26 @@ words! {
 pub type CriteriaChecks = BTreeMap<String, CheckStatus>;
 
 /// A step as stored in `stage_runs.steps`; steps stored before kinds existed carry only `at` and `text`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "RunStep")]
 #[serde(rename_all = "camelCase")]
 pub struct StoredStep {
     pub at: String,
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub kind: Option<StepKind>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub plan_step: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub output: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub status: Option<StepStatus>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub files: Option<Vec<String>>,
 }
 

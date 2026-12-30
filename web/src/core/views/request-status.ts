@@ -1,15 +1,15 @@
-import type { TicketRow } from './rows'
+import type { TicketRow } from '@/api/types/views'
 import { statusOf, type TicketStatus } from './status'
+export type { RequestBucket } from '@/api/generated/RequestBucket'
+import type { RequestMark } from '@/api/generated/RequestMark'
+import type { RequestTone } from '@/api/generated/RequestTone'
+import type { RequestStatus } from '@/api/generated/RequestStatus'
+export type { RequestFilter } from '@/api/generated/RequestFilter'
+import type { RequestListRow } from '@/api/generated/RequestListRow'
+
+export type { RequestMark, RequestTone, RequestStatus, RequestListRow }
 
 export const REQUEST_BUCKETS = ['open', 'live', 'closed'] as const
-
-export type RequestBucket = (typeof REQUEST_BUCKETS)[number]
-
-export type RequestMark = '!' | '·' | '◐' | '✓' | '×'
-
-export type RequestTone = 'neutral' | 'accent' | 'ok' | 'warn'
-
-export type RequestStatus = { word: string; tone: RequestTone; mark: RequestMark; bucket: RequestBucket }
 
 type Input = Pick<
   TicketRow,
@@ -65,10 +65,6 @@ export const requestStatus = (row: Input, mine: boolean): RequestStatus => {
 }
 
 export const REQUEST_FILTERS = [...REQUEST_BUCKETS, 'mine'] as const
-
-export type RequestFilter = (typeof REQUEST_FILTERS)[number]
-
-export type RequestListRow = { row: TicketRow; status: RequestStatus; mine: boolean }
 
 export type Viewer = { forgeLogins: string[]; sentRecordIds: number[] }
 

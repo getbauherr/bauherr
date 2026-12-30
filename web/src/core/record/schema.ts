@@ -1,5 +1,15 @@
 import { z } from 'zod'
 import { OWN_ANSWER } from '../decisions'
+import type { TicketRecord } from '@/api/generated/TicketRecord'
+import type { RecordSource } from '@/api/generated/RecordSource'
+import type { RecordType } from '@/api/generated/RecordType'
+export type { Criterion } from '@/api/generated/Criterion'
+export type { DroppedCriterion } from '@/api/generated/DroppedCriterion'
+export type { RecordDecision as Decision } from '@/api/generated/RecordDecision'
+export type { ProposedRelation } from '@/api/generated/ProposedRelation'
+export type { RecordFinding as Finding } from '@/api/generated/RecordFinding'
+
+export type { TicketRecord, RecordSource, RecordType }
 
 const text = (max: number) => z.string().trim().min(1).max(max)
 
@@ -156,22 +166,6 @@ export const recordSchema = shape.superRefine((r, ctx) => {
   uniqueIds(r.decisions, 'decisions', ctx)
   uniqueIds(r.findings, 'findings', ctx)
 })
-
-export type TicketRecord = z.infer<typeof recordSchema>
-
-export type RecordSource = TicketRecord['source']
-
-export type RecordType = TicketRecord['type']
-
-export type Criterion = TicketRecord['criteria'][number]
-
-export type DroppedCriterion = TicketRecord['dropped'][number]
-
-export type Decision = TicketRecord['decisions'][number]
-
-export type ProposedRelation = z.infer<typeof relationSchema>
-
-export type Finding = TicketRecord['findings'][number]
 
 export const emptyRecord = (recordSource: RecordSource, type: RecordType): TicketRecord => ({
   v: 1,

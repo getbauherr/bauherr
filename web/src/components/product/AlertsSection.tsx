@@ -1,5 +1,5 @@
 import { usePublicUrl } from '@/lib/shell-context'
-import type { AlertState } from '@/core/alerts/store'
+import type { AlertState } from '@/api/types/pages'
 import { createAlertSecret, saveAlerts } from '@/api/actions/settings'
 import { CopyField, SettingsForm } from '../SettingsForm'
 import { SettingsSection, ToggleRow } from '../SettingsParts'

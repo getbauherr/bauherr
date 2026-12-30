@@ -125,7 +125,8 @@ struct Me {
     public_url: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 struct SelectWorkspaceRequest {
     slug: String,
 }

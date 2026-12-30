@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection, PgExecutor};
+use ts_rs::TS;
 
 /// How long forge work waits after the forge did not answer.
 pub const OUTAGE_PAUSE: TimeDelta = TimeDelta::minutes(2);
@@ -12,7 +13,8 @@ pub const LOW_BUDGET: f64 = 0.2;
 /// Shortest time between two polls of a ticket source on a low budget.
 pub const LOW_BUDGET_POLL: TimeDelta = TimeDelta::minutes(5);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "kebab-case")]
 pub enum PauseReason {
     RateLimit,
@@ -27,14 +29,21 @@ pub struct Hold {
 }
 
 /// What `connections.forge_limits` holds; every key may be missing.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ForgeLimits {
+    #[ts(optional)]
     pub limit: Option<f64>,
+    #[ts(optional)]
     pub remaining: Option<f64>,
+    #[ts(optional = nullable)]
     pub reset_at: Option<DateTime<Utc>>,
+    #[ts(optional)]
     pub observed_at: Option<DateTime<Utc>>,
+    #[ts(optional)]
     pub paused_until: Option<DateTime<Utc>>,
+    #[ts(optional)]
     pub pause_reason: Option<PauseReason>,
 }
 

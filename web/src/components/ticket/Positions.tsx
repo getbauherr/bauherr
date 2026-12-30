@@ -1,5 +1,5 @@
 import Link from '@/components/Link'
-import type { Position, Positions as PositionsView } from '@/core/views/positions'
+import type { Position, Positions as PositionsView } from '@/api/types/views'
 import type { TicketView } from '@/core/views/ticket'
 import { stageHref } from '../../lib/stage'
 import { Section } from './Section'

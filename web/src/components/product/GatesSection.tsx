@@ -1,4 +1,4 @@
-import type { ProductSettings } from '@/core/views/product-settings'
+import type { ProductSettings } from '@/api/types/views'
 import { formatPathSets } from '@/lib/path-sets'
 import { savePathSets } from '@/api/actions/settings'
 import { saveGates } from '@/api/actions/settings'

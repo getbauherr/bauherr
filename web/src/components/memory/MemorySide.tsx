@@ -1,4 +1,4 @@
-import type { InstructionFilesView } from '@/core/views/instruction-files'
+import type { InstructionFilesView } from '@/api/types/views'
 import { RepoFiles } from './RepoFiles'
 import { MemoryVersions, type VersionRow } from './MemoryVersions'
 

@@ -1,31 +1,13 @@
 import type { RefineFrom } from '../events'
-import type { Mark } from './patch'
 import { refLabel } from './refs'
+export type { RefineTurnView } from '@/api/generated/RefineTurnView'
+export type { FailedTurnView } from '@/api/generated/FailedTurnView'
+export type { PinView } from '@/api/generated/PinView'
+import type { RefinementView } from '@/api/generated/RefinementView'
 
-export type RefineTurnView = {
-  id: number
-  at: string
-  owner: { text: string; ref: string | null }
-  reply: string
-  refs: string[]
-  status: 'ask' | 'done' | 'rewrite'
-  changes: string[]
-}
-
-export type FailedTurnView = { id: number; at: string; from: RefineFrom; reason: string; unreachable: boolean }
+export type { RefinementView }
 
 export const isQuestion = (from: RefineFrom): boolean => from.kind === 'own' && from.text.trim().endsWith('?')
-
-export type PinView = { n: number; attachment: number; x: number; y: number; text: string }
-
-export type RefinementView = {
-  turns: RefineTurnView[]
-  failed: FailedTurnView[]
-  topics: string[] | null
-  marks: Mark[]
-  changes: string[]
-  pins: PinView[]
-}
 
 export const NO_REFINEMENT: RefinementView = { turns: [], failed: [], topics: null, marks: [], changes: [], pins: [] }
 

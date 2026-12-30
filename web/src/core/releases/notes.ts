@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { isArea, type AreaName } from './notes-areas'
+import { isArea } from './notes-areas'
+export type { NoteItem } from '@/api/generated/NoteItem'
 
 export const noteItemSchema = z.object({
   id: z.string().min(1),
@@ -12,5 +13,3 @@ export const noteItemSchema = z.object({
   added: z.boolean(),
   removed: z.boolean(),
 })
-
-export type NoteItem = Omit<z.infer<typeof noteItemSchema>, 'area'> & { area: AreaName }

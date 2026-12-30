@@ -1,5 +1,6 @@
 use chrono::SecondsFormat;
 use serde::Serialize;
+use ts_rs::TS;
 
 use crate::events::{Actor, AppEvent, CommentRole};
 use crate::intake::StoredEvent;
@@ -11,7 +12,8 @@ use crate::text::markdown::inert_block;
 pub struct CommentRefused(pub String);
 
 /// A file of a comment.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct CommentFileView {
     pub id: i64,
@@ -28,7 +30,8 @@ pub struct CommentFileRow {
 }
 
 /// A comment on a request; `id` is the id of its event.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct RequestComment {
     pub id: i64,
     pub at: String,

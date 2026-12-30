@@ -1,4 +1,4 @@
-import type { NoAgentHold } from '@/core/views/holds'
+import type { NoAgentHold } from '@/api/types/views'
 import { STAGE_NAMES } from '../../lib/factory'
 import { ConnectHelp } from './ConnectHelp'
 import { MeasuredBar } from './MeasuredBar'

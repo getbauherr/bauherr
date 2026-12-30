@@ -1,5 +1,5 @@
 import type { ThreadMessageLike } from '@assistant-ui/react'
-import type { ConversationMessage } from '@/core/conversations/store'
+import type { ConversationMessage } from '@/api/types/shared'
 import { resolveMention, type TicketRefs } from '@/core/views/refs'
 import type { TicketView } from '@/core/views/ticket'
 import { chipLabels, isQuestion } from '@/core/refine/view'

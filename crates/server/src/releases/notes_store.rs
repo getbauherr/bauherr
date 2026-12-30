@@ -11,6 +11,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgExecutor, PgPool};
+use ts_rs::TS;
 
 use super::ReleaseError;
 use super::merged::MergedTicket;
@@ -27,7 +28,8 @@ pub struct NotesAt<'a> {
     pub version: &'a str,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct StoredNotes {
     pub items: Vec<NoteItem>,

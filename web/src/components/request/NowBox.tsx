@@ -1,4 +1,4 @@
-import type { RequestStory } from '@/core/views/request-story'
+import type { RequestStory } from '@/api/types/views'
 import { NotWhatIAsked } from './NotWhatIAsked'
 import { REQUEST_WORDS, TURN_WORDS } from '../../lib/request-words'
 

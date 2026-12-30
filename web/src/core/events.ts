@@ -1,16 +1,16 @@
 import { z } from 'zod'
 import { markSchema } from './refine/patch'
 import { refSchema } from './refine/refs'
+export type { Stage } from '@/api/generated/Stage'
+export type { Actor } from '@/api/generated/Actor'
+export type { RefineFrom } from '@/api/generated/RefineFrom'
+export type { EventType } from '@/api/generated/EventType'
 
 export const STAGES = ['intake', 'brief', 'build', 'verify', 'ship', 'done'] as const
 
 export const ACTORS = ['owner', 'factory', 'agent', 'reporter'] as const
 
 export const stageSchema = z.enum(STAGES)
-
-export type Stage = z.infer<typeof stageSchema>
-
-export type Actor = (typeof ACTORS)[number]
 
 const id = z.string().trim().min(1)
 
@@ -63,8 +63,6 @@ const refineFrom = z.object({
     })
     .optional(),
 })
-
-export type RefineFrom = z.infer<typeof refineFrom>
 
 export const REFINE_STATUSES = ['ask', 'done', 'rewrite'] as const
 
@@ -173,5 +171,3 @@ const eventSchema = z.discriminatedUnion('type', [
 ])
 
 export type AppEvent = z.infer<typeof eventSchema>
-
-export type EventType = AppEvent['type']

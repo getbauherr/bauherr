@@ -1,4 +1,7 @@
 import type { RecordType } from '../record/schema'
+export type { FactsSimilar } from '@/api/generated/FactsSimilar'
+export type { FactsRound } from '@/api/generated/FactsRound'
+export type { IntakeFacts } from '@/api/generated/IntakeFacts'
 
 export const REQUIRED_FIELDS: Record<RecordType, string[]> = {
   bug: ['what happened', 'what was expected', 'steps to reproduce', 'where'],
@@ -6,9 +9,3 @@ export const REQUIRED_FIELDS: Record<RecordType, string[]> = {
   question: [],
   chore: [],
 }
-
-export type FactsSimilar = { number: number; title: string; state: string }
-
-export type FactsRound = { round: number; questions: string; replies: string[] }
-
-export type IntakeFacts = { missing: string[]; similar: FactsSimilar[]; rounds: FactsRound[] }

@@ -2,7 +2,7 @@
 
 import { TaskCard, type TaskCardState } from '../assistant-ui/elements/task-card'
 import { Button } from '../ui/button'
-import type { DraftView } from '@/core/requests/view'
+import type { DraftView } from '@/api/types/shared'
 import type { RequestAction } from './request-api'
 
 const TYPES = [

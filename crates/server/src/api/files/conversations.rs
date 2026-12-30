@@ -36,15 +36,19 @@ pub struct IdResult {
     pub id: i64,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct NewConversationRequest {
+    #[ts(optional)]
     workspace: Option<i64>,
     title: String,
+    #[ts(optional)]
     record_id: Option<i64>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct NewMessageRequest {
     text: String,

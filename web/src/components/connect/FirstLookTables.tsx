@@ -1,4 +1,4 @@
-import type { FirstLook } from '@/core/views/first-look'
+import type { FirstLook } from '@/api/types/views'
 import { formatCount } from '../product/MirrorState'
 import { Table } from '../ui/table'
 

@@ -7,6 +7,7 @@ use serde::{Serialize, Serializer};
 use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::types::Json;
+use ts_rs::TS;
 
 use super::ProductAt;
 use super::merged::{MergedTicket, merged_tickets};
@@ -24,10 +25,12 @@ fn bump_word<S: Serializer>(bump: &Bump, serializer: S) -> Result<S::Ok, S::Erro
 }
 
 /// The version the next release would get; `None` without a release to count from.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, rename = "VersionProposal")]
 pub struct Proposal {
     pub version: Option<String>,
     #[serde(serialize_with = "bump_word")]
+    #[ts(type = "\"major\" | \"minor\" | \"patch\"")]
     pub bump: Bump,
 }
 

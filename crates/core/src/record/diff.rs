@@ -1,10 +1,12 @@
 //! The shape view of a Brief as diff lines, and how far the built outline drifted from it.
 
 use serde::Serialize;
+use ts_rs::TS;
 
 use crate::limits::js_trim;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub enum DiffMark {
     #[serde(rename = "+")]
     Added,
@@ -14,13 +16,15 @@ pub enum DiffMark {
     Same,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct DiffLine {
     pub mark: DiffMark,
     pub text: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct DriftLine {
     pub mark: DiffMark,

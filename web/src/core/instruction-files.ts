@@ -1,6 +1,7 @@
-export type Reach = 'handed' | 'session' | 'not-loaded'
+import type { Reach } from '@/api/generated/Reach'
+import type { Warning } from '@/api/generated/Warning'
 
-export type Warning = 'long' | 'cut'
+export type { Reach, Warning }
 
 export const REACH_LABEL: Record<Reach, string> = {
   handed: 'Handed by the factory',

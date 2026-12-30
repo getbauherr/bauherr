@@ -1,6 +1,6 @@
 import { RELEASE_CHECK_IDS } from '@/core/readiness/release-checks'
-import type { ReadinessView } from '@/core/readiness/view'
-import type { ProductSettings } from '@/core/views/product-settings'
+import type { ReadinessView } from '@/api/types/shared'
+import type { ProductSettings } from '@/api/types/views'
 import { saveReleaseMode } from '@/api/actions/settings'
 import { SettingsForm } from '../SettingsForm'
 import { RadioCards } from '../SettingsParts'

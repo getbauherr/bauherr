@@ -1,5 +1,5 @@
-import type { MergedTicket } from '@/core/releases/merged'
-import type { ReleasesView } from '@/core/releases/view'
+import type { MergedTicket } from '@/api/types/shared'
+import type { ReleasesView } from '@/api/types/shared'
 import { Check, CircleHelp } from '../icons'
 import { TicketRef } from '../TicketRef'
 import { shortDate } from '../../lib/format'

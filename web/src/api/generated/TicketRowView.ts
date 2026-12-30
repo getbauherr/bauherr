@@ -8,10 +8,11 @@ import type { MoveView } from "./MoveView";
 import type { NoSession } from "./NoSession";
 import type { ProductRef } from "./ProductRef";
 import type { Stage } from "./Stage";
+import type { StoredCard } from "./StoredCard";
 import type { WaitingOn } from "./WaitingOn";
 
 /**
  * A `TicketRow` as the API writes it (api.md `TicketRow`): the Product nested, the type word as `type`,
  * instants as ISO strings.
  */
-export type TicketRowView = { recordId: number, product: ProductRef, repo: string, number: number, stage: Stage, waitingOn: WaitingOn, rank: number, card: import("../../core/record/store").StoredCard | null, parked: string | null, title: string, enteredAt: string, verifyRounds: number, reporterRound: number | null, questionDrafted: boolean, ended: Ended | null, closedAs: Closed | null, criteria: Criteria, adopted: Adopted | null, endedAt: string | null, type: string, reporter: string, createdAt: string, changedAt: string, planSteps: number, moves: Array<MoveView>, run: LiveRun | null, noSession: NoSession | null, };
+export type TicketRowView = { recordId: number, product: ProductRef, repo: string, number: number, stage: Stage, waitingOn: WaitingOn, rank: number, card: StoredCard | null, parked: string | null, title: string, enteredAt: string, verifyRounds: number, reporterRound: number | null, questionDrafted: boolean, ended: Ended | null, closedAs: Closed | null, criteria: Criteria, adopted: Adopted | null, endedAt: string | null, type: string, reporter: string, createdAt: string, changedAt: string, planSteps: number, moves: Array<MoveView>, run: LiveRun | null, noSession: NoSession | null, };

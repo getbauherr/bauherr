@@ -5,6 +5,7 @@ mod parts;
 
 use serde::Serialize;
 use serde_json::Value;
+use ts_rs::TS;
 
 use crate::events::CommentRole;
 use crate::limits::js_number;
@@ -36,12 +37,14 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, rename = "SourceAdopted")]
 pub struct Adopted {
     pub pr: i64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RecordSource {
     pub forge: SourceForge,
@@ -49,14 +52,18 @@ pub struct RecordSource {
     pub number: i64,
     pub reporter: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub reporter_role: Option<CommentRole>,
     pub external: bool,
     pub backlog: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub adopted: Option<Adopted>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub readiness: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub alert: Option<String>,
 }
 
@@ -79,13 +86,15 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct VerifyBy {
     pub kind: VerifyKind,
     pub how: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct Criterion {
     pub id: String,
     pub text: String,
@@ -94,7 +103,8 @@ pub struct Criterion {
     pub proof: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct DroppedCriterion {
     pub id: String,
     pub text: String,
@@ -108,7 +118,8 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct Risk {
     pub door: Door,
     pub areas: Vec<String>,
@@ -122,7 +133,8 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct ProposedRelation {
     #[serde(rename = "type")]
     pub kind: RelationKind,
@@ -130,11 +142,13 @@ pub struct ProposedRelation {
     pub reason: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct DecisionOption {
     pub id: String,
     pub label: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub preview: Option<String>,
 }
 
@@ -146,23 +160,30 @@ words! {
 }
 
 /// An open or answered question of the Brief; `answer`, `by` and `at` come together.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, rename = "RecordDecision")]
 pub struct Decision {
     pub id: String,
     pub question: String,
     pub options: Vec<DecisionOption>,
     pub recommended: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub answer: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub part: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub why: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub by: Option<DecidedBy>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub at: Option<String>,
 }
 
@@ -181,7 +202,8 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct Evidence {
     pub kind: EvidenceKind,
     pub pointer: String,
@@ -196,7 +218,8 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, rename = "RecordFinding")]
 #[serde(rename_all = "camelCase")]
 pub struct Finding {
     pub id: String,
@@ -205,6 +228,7 @@ pub struct Finding {
     pub evidence: Evidence,
     pub status: FindingStatus,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub follow_up: Option<bool>,
 }
 
@@ -225,7 +249,8 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct StateRow {
     pub step: String,
     pub outcome: StateOutcome,
@@ -240,13 +265,15 @@ words! {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, rename = "ResultChange")]
 pub struct Change {
     pub text: String,
     pub tag: ChangeTag,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, TS)]
+#[ts(export, rename = "ResultCost")]
 pub struct Cost {
     #[serde(serialize_with = "js_number")]
     pub usd: f64,
@@ -254,7 +281,8 @@ pub struct Cost {
     pub minutes: i64,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct ResultSummary {
     pub changes: Vec<Change>,
@@ -264,12 +292,14 @@ pub struct ResultSummary {
     pub cost: Cost,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, TS)]
+#[ts(export, rename = "RecordPlan")]
 pub struct Plan {
     pub steps: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct TicketRecord {
     pub v: u8,

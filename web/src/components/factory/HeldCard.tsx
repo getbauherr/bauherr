@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import type { HeldItem } from '@/core/intake/held'
+import type { HeldItem } from '@/api/types/shared'
 import { HELD_SENTENCES } from '../../lib/status-words'
 import { Badge } from '../ui/badge'
 

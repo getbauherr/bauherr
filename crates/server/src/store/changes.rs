@@ -2,6 +2,7 @@
 //! and reloads what it shows when one moves.
 
 use std::collections::BTreeMap;
+use ts_rs::TS;
 
 use serde::Serialize;
 use sqlx::{PgExecutor, Postgres, QueryBuilder, Row};
@@ -9,6 +10,8 @@ use sqlx::{PgExecutor, Postgres, QueryBuilder, Row};
 use super::{Result, words};
 
 words! {
+    #[derive(ts_rs::TS)]
+    #[ts(export)]
     pub enum ChangeTable {
         Records = "records",
         Events = "events",
@@ -40,7 +43,8 @@ impl ChangeTable {
 
 /// `v` is the newest stamp, 0 when nothing was ever written. A stamp is epoch milliseconds, `None` for a
 /// table without rows in the Workspace.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct ChangesView {
     pub v: i64,
     pub stamps: BTreeMap<ChangeTable, Option<i64>>,

@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { afterEach, describe, expect, it } from 'bun:test'
 import { ModelCostTable, ModelKpis } from '@/components/insights/ModelCost'
 import { gatewayAnalyticsUrl } from '@/lib/gateway-ui'
-import type { ModelCostView } from '@/core/views/model-cost-view'
+import type { ModelCostView } from '@/api/types/views'
 
 afterEach(cleanup)
 

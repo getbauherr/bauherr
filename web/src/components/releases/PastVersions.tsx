@@ -1,4 +1,4 @@
-import type { PastVersion } from '@/core/releases/view'
+import type { PastVersion } from '@/api/types/shared'
 import { shortDate } from '../../lib/format'
 import { Table } from '../ui/table'
 

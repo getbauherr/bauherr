@@ -1,13 +1,15 @@
 use bauherr_core::readiness::CheckId;
 use serde::Serialize;
 use sqlx::{FromRow, PgExecutor};
+use ts_rs::TS;
 
 use crate::views::sql::terminal_list;
 
 pub(super) const READINESS_KEY: &str = "readiness-tickets:";
 
 /// The open ticket of a gap: its issue number and, once it entered the factory, its record.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenTicket {
     pub number: i64,

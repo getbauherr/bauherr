@@ -68,7 +68,8 @@ pub struct Timing {
 }
 
 /// A before and after pair of one screen with its mockup.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct ScreenPair {
     #[serde(flatten)]
     pub pair: Pair,
@@ -86,17 +87,14 @@ pub struct TicketView {
     pub no_session: Option<NoSession>,
     pub closed_as: Option<ClosedAs>,
     pub ended: Option<Ended>,
-    #[ts(type = "import(\"../../core/intake/facts\").IntakeFacts | null")]
     pub facts: Option<IntakeFacts>,
     pub version: i32,
     pub stage: Stage,
     pub waiting_on: WaitingOn,
     pub parked: Option<String>,
-    #[ts(type = "import(\"../../core/record/store\").StoredCard | null")]
     pub card: Option<StoredCard>,
     pub decision: Option<DecisionView>,
     pub accepted_unmet: Vec<String>,
-    #[ts(type = "import(\"../../core/record/schema\").TicketRecord")]
     pub record: TicketRecord,
     pub source: Option<TicketSource>,
     pub from_readiness: Option<i64>,
@@ -106,16 +104,11 @@ pub struct TicketView {
     pub failures: Vec<FailureView>,
     pub proofs: Vec<ProofGroup>,
     pub mockups: Vec<AttachmentView>,
-    #[ts(type = "import(\"../../core/refine/view\").RefinementView")]
     pub refinement: RefinementView,
     pub comment_files: Vec<CommentFileView>,
-    #[ts(type = "Array<import(\"../../core/requests/comments\").RequestComment>")]
     pub comments: Vec<RequestComment>,
     pub steering: Vec<SteerView>,
     pub no_mockup: bool,
-    #[ts(
-        type = "Array<import(\"../../core/attachments/pairs\").Pair & { mockup: import(\"./AttachmentView\").AttachmentView }>"
-    )]
     pub pairs: Vec<ScreenPair>,
     pub pull_request: Option<PullView>,
     pub verify_since: Option<String>,

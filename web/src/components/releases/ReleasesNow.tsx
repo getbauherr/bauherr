@@ -1,4 +1,4 @@
-import type { ReleasesView } from '@/core/releases/view'
+import type { ReleasesView } from '@/api/types/shared'
 import { shortDate } from '../../lib/format'
 
 const CHECKS = {

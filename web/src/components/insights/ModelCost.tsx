@@ -1,4 +1,4 @@
-import type { ModelCostRow, ModelCostView } from '@/core/views/model-cost-view'
+import type { ModelCostRow, ModelCostView } from '@/api/types/views'
 import { usd } from '../../lib/format'
 import { percent } from '../../lib/insights'
 import { Table } from '../ui/table'

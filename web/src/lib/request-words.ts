@@ -1,4 +1,4 @@
-import type { RequestStory } from '@/core/views/request-story'
+import type { RequestStory } from '@/api/types/views'
 import type { TicketStatus } from '@/core/views/status'
 import type { StatusWord } from './status-words'
 

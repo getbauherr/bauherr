@@ -1,6 +1,7 @@
 //! Before and after pictures of a visible change, paired per screen and width.
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::limits::js_trim;
 use crate::limits::read::words;
@@ -15,7 +16,8 @@ words! {
 }
 
 /// An uploaded picture; `sha` is the commit it was taken on.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct Shot {
     pub id: i64,
     pub kind: ShotKind,
@@ -24,7 +26,8 @@ pub struct Shot {
     pub sha: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct Pair {
     pub screen: String,
     pub width: i64,

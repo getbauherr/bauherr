@@ -8,6 +8,7 @@ mod release;
 mod semver;
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::limits::read::words;
 
@@ -81,14 +82,16 @@ pub const RECENT_PULLS: usize = 10;
 pub const SESSION_ROLES: [&str; 3] = ["builder", "reviewer", "verifier"];
 
 /// A risk area the repository's directories suggest: a set name and its paths.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct RiskSuggestion {
     pub name: String,
     pub paths: Vec<String>,
 }
 
 /// A setting a gap proposes to change.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "FixChange")]
 #[serde(tag = "setting", rename_all = "kebab-case")]
 pub enum Change {
     RequiredChecks { names: Vec<String> },
@@ -96,7 +99,8 @@ pub enum Change {
 }
 
 /// What a person can do about a gap.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Fix {
     Setting {
@@ -114,7 +118,8 @@ pub enum Fix {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ReadinessFinding")]
 pub struct Finding {
     pub id: CheckId,
     pub status: Status,

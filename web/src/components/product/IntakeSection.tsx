@@ -1,6 +1,6 @@
 import { CAPS } from '@/core/caps'
 import { INTAKE_LABEL } from '@/core/intake/select'
-import type { ProductSettings } from '@/core/views/product-settings'
+import type { ProductSettings } from '@/api/types/views'
 import { saveIntake } from '@/api/actions/settings'
 import { DAYS, LIMIT } from '../../lib/product-sections'
 import { Field, MultiPick, SettingsForm } from '../SettingsForm'

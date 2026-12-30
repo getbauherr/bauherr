@@ -1,6 +1,7 @@
 //! The settings pages as plain row reads: what the Products, Connections, Workspace and health pages show.
 
 use std::collections::{BTreeMap, BTreeSet};
+use ts_rs::TS;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::Serialize;
@@ -19,20 +20,23 @@ use crate::gateway::providers::Preset;
 use crate::gateway::{Gateway, default_model};
 use crate::state::Tier;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, FromRow)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, FromRow, TS)]
+#[ts(export, rename = "Named")]
 pub struct Named {
     pub id: i64,
     pub name: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RepositoryRef {
     pub id: i64,
     pub full_name: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct SourceRow {
     pub id: i64,
     pub repo: String,
@@ -42,15 +46,18 @@ pub struct SourceRow {
     pub polled_at: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct SetupRow {
     pub id: &'static str,
     pub label: &'static str,
     pub word: &'static str,
+    #[ts(type = "\"ok\" | \"warn\" | \"muted\"")]
     pub tone: &'static str,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct Setup {
     pub rows: Vec<SetupRow>,
     pub open: usize,
@@ -79,13 +86,15 @@ pub fn setup_of(repositories: usize, sources: usize, staging_url: &str) -> Setup
     Setup { rows, open }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, rename = "ProductDeploy")]
 pub struct Deploy {
     #[serde(rename = "stagingUrl")]
     pub staging_url: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct ProductRow {
     pub id: i64,
@@ -101,7 +110,8 @@ pub struct ProductRow {
     pub setup: Setup,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct ProductsView {
     pub connections: Vec<Named>,
     pub products: Vec<ProductRow>,
@@ -206,7 +216,8 @@ const CONNECTION_CONFIG_KEYS: [&str; 7] = [
     "azureResource",
 ];
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct ConnectionRow {
     pub in_use: bool,
@@ -215,6 +226,7 @@ pub struct ConnectionRow {
     pub kind: String,
     pub provider: String,
     pub config: BTreeMap<String, String>,
+    #[ts(type = "\"failed\" | \"ok\" | \"none\"")]
     pub status: &'static str,
     pub detail: String,
 }
@@ -272,7 +284,8 @@ pub async fn load_connections(pool: &PgPool, workspace: i64) -> Result<Vec<Conne
         .collect())
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct WebhookState {
     pub has_secret: bool,
@@ -301,7 +314,8 @@ pub async fn webhook_states(pool: &PgPool, workspace: i64) -> Result<BTreeMap<i6
         .collect())
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct PresetInfo {
     pub required: Vec<&'static str>,
     pub hint: &'static str,
@@ -325,7 +339,8 @@ pub fn connection_presets() -> BTreeMap<&'static str, PresetInfo> {
         .collect()
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, rename = "AssignableWorkspace")]
 pub struct Assignable {
     pub id: i64,
     pub name: String,
@@ -361,13 +376,16 @@ pub async fn load_assignable(
         .collect())
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct ForgeHealth {
     pub name: String,
+    #[ts(as = "crate::forge_io::limits::ForgeLimits")]
     pub limits: Value,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct SourceHealth {
     pub repo: String,
     #[serde(rename = "polledAt")]
@@ -375,7 +393,8 @@ pub struct SourceHealth {
     pub error: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct Health {
     pub queued: i64,
@@ -440,7 +459,8 @@ pub async fn load_health(pool: &PgPool, workspace: i64, now: DateTime<Utc>) -> R
 }
 
 /// A model choice of the tier dropdowns: a bare id, or an id with its label.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(untagged)]
 pub enum ModelChoice {
     Id(String),
@@ -512,21 +532,24 @@ pub fn model_options(
     (!all.is_empty()).then_some(all)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct Spend {
     pub spent_usd: f64,
     pub limit_usd: Option<f64>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
 pub struct Placeholders {
     pub cheap: String,
     pub standard: String,
     pub strong: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceSettings {
     pub name: String,

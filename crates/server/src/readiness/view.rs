@@ -5,6 +5,7 @@ use bauherr_core::readiness::{
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use sqlx::PgConnection;
+use ts_rs::TS;
 
 use super::load::{FactsFilter, load_facts};
 use super::tickets::{OpenTicket, open_ticket_of, opened_tickets};
@@ -12,7 +13,8 @@ use crate::store::Result;
 use crate::views::time_load::done_tickets;
 
 /// A finding with the open ticket made for it, when the fix is a ticket.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct ReadinessItem {
     #[serde(flatten)]
     pub finding: Finding,
@@ -21,21 +23,24 @@ pub struct ReadinessItem {
 
 /// Whether the Product can be released: its mode, and when the factory is the one releasing, whether a
 /// release check holds it back.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[ts(export, rename = "ReleaseOffer")]
 pub struct ReleaseState {
     pub mode: ReleaseMode,
     pub blocked: bool,
     pub offered: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, TS)]
+#[ts(export)]
 pub struct HeldView {
     pub tickets: usize,
     pub seconds: f64,
 }
 
 /// What checks and queueing held up in the last 30 days.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, TS)]
+#[ts(export)]
 pub struct HeldUpView {
     pub tickets: usize,
     pub seconds: f64,
@@ -43,7 +48,8 @@ pub struct HeldUpView {
     pub queued: HeldView,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadinessView {
     pub checked_at: Option<String>,

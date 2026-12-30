@@ -41,14 +41,11 @@ pub struct RunView {
     pub role: Role,
     pub status: RunStatus,
     pub leased_by: Option<String>,
-    #[ts(type = "Array<import(\"../../core/run/steps\").RunStep>")]
     pub steps: Vec<StoredStep>,
     pub error: Option<String>,
     pub cost_usd: Option<f64>,
     pub model: Option<String>,
-    #[ts(type = "import(\"../../core/run/steps\").CriteriaChecks")]
     pub criteria_checks: CriteriaChecks,
-    #[ts(type = "import(\"../../core/run/schema\").StoredContext | null")]
     pub context: Option<StoredContext>,
     pub started_at: Option<String>,
     pub finished_at: Option<String>,

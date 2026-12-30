@@ -13,8 +13,9 @@ import {
 } from './ui/dialog'
 import { Input } from './ui/input'
 import { Label } from './ui/label'
+import type { DeleteImpact } from '@/api/types/pages'
 
-type Impact = { products: number; sessions: number; connections: number }
+type Impact = DeleteImpact
 
 function DeleteDetails({ name, until, rows }: { name: string; until: string; rows: [number, string][] }) {
   return (

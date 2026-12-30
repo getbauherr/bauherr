@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'bun:test'
 import { ChecksPanel } from '@/components/ticket/ChecksPanel'
-import type { CheckView } from '@/core/views/ticket-parts'
+import type { CheckView } from '@/api/types/views'
 
 const SINCE = '2026-11-23T14:03:00.000Z'
 const MIN = 60_000

@@ -1,5 +1,5 @@
 import { REACH_LABEL, WARNING_LABEL, type Reach } from '@/core/instruction-files'
-import type { InstructionFilesView } from '@/core/views/instruction-files'
+import type { InstructionFilesView } from '@/api/types/views'
 
 const DOT: Record<Reach, string> = { handed: 'bg-ok', session: 'bg-primary', 'not-loaded': 'bg-warn' }
 

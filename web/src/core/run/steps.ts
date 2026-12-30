@@ -1,4 +1,9 @@
 import { z } from 'zod'
+export type { StepKind } from '@/api/generated/StepKind'
+export type { StepStatus } from '@/api/generated/StepStatus'
+import type { RunStep } from '@/api/generated/RunStep'
+
+export type { RunStep }
 
 export const STEP_KINDS = ['thinking', 'read', 'edit', 'command', 'test', 'error', 'question', 'steer', 'note'] as const
 
@@ -9,10 +14,6 @@ export const STEP_OUTPUT_MAX = 4096
 export const STEP_TEXT_MAX = 500
 
 export const STEP_FILES_MAX = 20
-
-export type StepKind = (typeof STEP_KINDS)[number]
-
-export type StepStatus = (typeof STEP_STATUSES)[number]
 
 const tail = (value: string): string => (value.length > STEP_OUTPUT_MAX ? value.slice(-STEP_OUTPUT_MAX) : value)
 
@@ -34,8 +35,6 @@ export const storedStepSchema = z.object({
   status: fields.status,
   files: z.array(z.string()).optional(),
 })
-
-export type RunStep = z.infer<typeof storedStepSchema>
 
 export const CHECK_STATUSES = ['met', 'open'] as const
 

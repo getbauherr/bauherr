@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import type { Roles } from '../../lib/board-relations'
-import type { CardRelations } from '@/core/views/relations'
+import type { CardRelations } from '@/api/types/views'
 import { GitBranch, Lock, TriangleAlert } from '../icons'
 import { Button } from '../ui/button'
 

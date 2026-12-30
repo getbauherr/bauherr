@@ -1,16 +1,23 @@
 import { z } from 'zod'
+import type { StoredFile } from '@/api/types/results'
+import type { ConversationMessage } from '@/api/types/shared'
 
-const file = z.object({ id: z.number(), name: z.string(), contentType: z.string(), bytes: z.number() })
+const file = z.object({
+  id: z.number(),
+  name: z.string(),
+  contentType: z.string(),
+  bytes: z.number(),
+}) satisfies z.ZodType<ConversationFile>
 const message = z.object({
   id: z.number(),
   role: z.enum(['user', 'assistant']),
   text: z.string(),
   createdAt: z.string(),
   files: z.array(file),
-})
+}) satisfies z.ZodType<ConversationEntry>
 
-export type ConversationFile = z.infer<typeof file>
-export type ConversationEntry = z.infer<typeof message>
+export type ConversationFile = StoredFile
+export type ConversationEntry = ConversationMessage
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>
 
 const failure = z.object({ error: z.string() })

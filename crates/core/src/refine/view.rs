@@ -1,19 +1,22 @@
 use chrono::SecondsFormat;
 use serde::Serialize;
+use ts_rs::TS;
 
 use super::refs::ref_label;
 use crate::events::{AppEvent, EventType, Mark, RefineFrom, RefineKind, RefineStatus};
 use crate::intake::StoredEvent;
 use crate::limits::{js_number, js_trim};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct TurnOwner {
     pub text: String,
     #[serde(rename = "ref")]
     pub reference: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct RefineTurnView {
     pub id: i64,
     pub at: String,
@@ -24,7 +27,8 @@ pub struct RefineTurnView {
     pub changes: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
 pub struct FailedTurnView {
     pub id: i64,
     pub at: String,
@@ -33,7 +37,8 @@ pub struct FailedTurnView {
     pub unreachable: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
 pub struct PinView {
     pub n: i64,
     pub attachment: i64,
@@ -45,7 +50,8 @@ pub struct PinView {
 }
 
 /// The chat of the current Brief: turns, refinements that failed, open topics, marks, changes and pins.
-#[derive(Debug, Clone, PartialEq, Default, Serialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, TS)]
+#[ts(export)]
 pub struct RefinementView {
     pub turns: Vec<RefineTurnView>,
     pub failed: Vec<FailedTurnView>,

@@ -1,4 +1,4 @@
-import type { ClosedAs, NoSession } from '@/core/views/rows'
+import type { ClosedAs, NoSession } from '@/api/types/views'
 import type { TicketStatus } from '@/core/views/status'
 import { CLOSED_WORDS, STATUS_WORDS } from '../lib/status-words'
 import { WordBadge } from './WordBadge'

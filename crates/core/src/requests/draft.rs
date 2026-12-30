@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::fields::{FieldSpec, Fields, fields, readiness, type_word};
 use super::questions::RequestQuestion;
@@ -15,7 +16,8 @@ words! {
 }
 
 /// An open request of the product that a new one resembles, or one that was joined.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "SimilarRequest")]
 pub struct Similar {
     pub number: i64,
     pub title: String,
@@ -57,7 +59,8 @@ pub fn empty_draft() -> DraftData {
 }
 
 /// A file attached to the chat.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftFile {
     pub id: i64,
@@ -66,7 +69,8 @@ pub struct DraftFile {
     pub bytes: i64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct DraftField {
     pub key: &'static str,
     pub label: &'static str,
@@ -74,7 +78,8 @@ pub struct DraftField {
 }
 
 /// The draft as the page shows it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftView {
     pub state: DraftState,

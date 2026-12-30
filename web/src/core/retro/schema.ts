@@ -1,14 +1,20 @@
 import { z } from 'zod'
 import { DOCUMENT_SCOPES } from '../memory'
 import { SECTIONS } from '../memory-sections'
+export type { RetroDecision as Decision } from '@/api/generated/RetroDecision'
+export type { Proposal } from '@/api/generated/Proposal'
+export type { DocumentChange } from '@/api/generated/DocumentChange'
+export type { Outcome } from '@/api/generated/Outcome'
+export type { OutcomeDocument } from '@/api/generated/OutcomeDocument'
+export type { OutcomeChange } from '@/api/generated/OutcomeChange'
+export type { Opening } from '@/api/generated/Opening'
+export type { RetroState } from '@/api/generated/RetroState'
 
 export const LEVELS = ['product', 'workspace', 'factory', 'ticket'] as const
 
 export const REPOS = ['product', 'factory'] as const
 
 export const DECISIONS = ['undecided', 'keep', 'discard'] as const
-
-export type Decision = (typeof DECISIONS)[number]
 
 const text = z.string().trim().min(1)
 
@@ -38,10 +44,6 @@ export const proposalSchema = z
     message: 'a ticket proposal carries a ticket and every other level a document change',
   })
 
-export type Proposal = z.infer<typeof proposalSchema>
-
-export type DocumentChange = z.infer<typeof changeSchema>
-
 export const outcomeSchema = z.object({
   documents: z.array(
     z.object({
@@ -61,12 +63,6 @@ export const outcomeSchema = z.object({
   ),
   saved: z.array(z.enum(DOCUMENT_SCOPES)),
 })
-
-export type Outcome = z.infer<typeof outcomeSchema>
-
-export type OutcomeDocument = Outcome['documents'][number]
-
-export type OutcomeChange = OutcomeDocument['changes'][number]
 
 export const openingSchema = z.object({
   counts: z.object({ accepted: z.number(), runs: z.number(), questions: z.number() }),
@@ -92,8 +88,4 @@ export const openingSchema = z.object({
   ),
 })
 
-export type Opening = z.infer<typeof openingSchema>
-
 export const RETRO_STATES = ['open', 'outcome', 'applied'] as const
-
-export type RetroState = (typeof RETRO_STATES)[number]

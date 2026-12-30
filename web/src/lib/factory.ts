@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { Stage } from '@/core/events'
 import { type Board, type BoardCard } from '@/core/views/board'
 import type { BoardView } from './board-relations'
-import { type Stats } from '@/core/views/stats'
+import type { Stats } from '@/api/types/views'
 
 export const SHOWS = ['all', 'you', 'working', 'stuck', 'others'] as const
 

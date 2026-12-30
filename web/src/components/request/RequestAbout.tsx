@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import type { LiveVersion } from '@/core/releases/live'
-import type { RequestStory } from '@/core/views/request-story'
+import type { LiveVersion } from '@/api/types/shared'
+import type { RequestStory } from '@/api/types/views'
 import { Time } from '../Time'
 import { Card, Facts } from '../ticket/Section'
 

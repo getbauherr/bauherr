@@ -1,6 +1,7 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
+use ts_rs::TS;
 
 use axum::Json;
 use axum::extract::State;
@@ -15,12 +16,14 @@ use crate::state::AppState;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct HealthBody {
     pub ok: bool,
     /// Names of the stale schedules; only with 503.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub stale: Option<Vec<&'static str>>,
     pub version: String,
     pub commit: String,

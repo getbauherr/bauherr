@@ -1,4 +1,4 @@
-import type { ClosedAs } from '@/core/views/rows'
+import type { ClosedAs } from '@/api/types/views'
 import type { TicketStatus } from '@/core/views/status'
 
 export type Tone = 'neutral' | 'muted' | 'accent' | 'ok' | 'warn' | 'destructive'

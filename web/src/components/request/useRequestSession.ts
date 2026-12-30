@@ -5,13 +5,13 @@ import { useMemo, useRef, useState } from 'react'
 import { attachmentAdapter, toThreadMessage } from '../conversation/conversation-adapter'
 import { conversationApi, type ConversationEntry } from '../conversation/conversation-api'
 import { fileIdsOf, textOf } from '../conversation/useConversationRuntime'
-import type { DraftView } from '@/core/requests/view'
 import { requestApi, type RequestAction, type RequestState } from './request-api'
+import type { ResumedDraft } from '@/api/types/pages'
 
 const files = conversationApi()
 const requests = requestApi()
 
-export type Initial = { id: number; product: number; messages: ConversationEntry[]; draft: DraftView | null }
+export type Initial = ResumedDraft
 
 const ensureConversation = (
   id: { current: number | null },

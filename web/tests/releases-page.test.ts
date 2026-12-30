@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { afterEach, describe, expect, it } from 'bun:test'
 import { OPTIONS } from '@/core/releases/run-steps'
 import type { ReleasePanel } from '@/core/releases/panel'
-import type { ReleasesView } from '@/core/releases/view'
+import type { ReleasesView } from '@/api/types/shared'
 
 class Watcher implements ResizeObserver {
   observe() {}
@@ -79,14 +79,14 @@ describe('releases page parts', () => {
   })
 
   it('shows each step with its forge link and a question when a step failed', () => {
-    const [done, started] = ['Tag v0.7.0 created', 'Production deploy started'].map((label, at) => ({
-      id: `step-${at}`,
+    const [done, started] = (['Tag v0.7.0 created', 'Production deploy started'] as const).map((label, at) => ({
+      id: (['tag', 'deploy'] as const)[at]!,
       label,
       status: 'done' as const,
       link: `https://forge/${at}`,
     }))
-    const stopped = { id: 'wait', label: 'Waiting for production', status: 'failed' as const, link: null }
-    const question = { text: 'Releasing v0.7.0 stopped: The production deploy failed.', options: OPTIONS }
+    const stopped = { id: 'wait' as const, label: 'Waiting for production', status: 'failed' as const, link: null }
+    const question = { text: 'Releasing v0.7.0 stopped: The production deploy failed.', options: [...OPTIONS] }
     const run = { id: 3, version: 'v0.7.0', state: 'failed' as const, steps: [done, started, stopped], question }
     const panel: ReleasePanel = {
       proposal: { version: 'v0.8.0', bump: 'minor' },

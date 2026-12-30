@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { saveConnection } from '@/api/actions/settings'
 import { Field, PickField, SettingsForm } from './SettingsForm'
 import { Input } from './ui/input'
+import type { PresetInfo } from '@/api/types/pages'
 
 const LABELS: Record<string, string> = {
   baseUrl: 'Base URL',
@@ -38,7 +39,7 @@ const AUTH_METHODS: [string, string][] = [
   ['app', 'GitHub App'],
 ]
 
-export type Preset = { required: string[]; hint: string }
+export type Preset = PresetInfo
 export type ConnectionValue = {
   id?: number
   name: string

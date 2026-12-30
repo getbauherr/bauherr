@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import type { FirstLook, RepositoryFacts } from '@/core/views/first-look'
+import type { FirstLook, RepositoryFacts } from '@/api/types/views'
 import { copyForgeChecks } from '@/api/actions/settings'
 import { SettingsForm } from '../SettingsForm'
 import { Card } from '../ui/card'

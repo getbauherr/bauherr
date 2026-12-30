@@ -2,7 +2,7 @@ import { NO_REFINEMENT } from '@/core/refine/view'
 import { emptyRecord, type Criterion, type TicketRecord } from '@/core/record/schema'
 import type { StoredCard } from '@/core/record/store'
 import type { ThreadSource } from '@/lib/inbox-thread'
-import type { DecisionView } from '@/core/views/decision'
+import type { DecisionView } from '@/api/types/views'
 import type { TicketRefs } from '@/core/views/refs'
 
 export const source = {

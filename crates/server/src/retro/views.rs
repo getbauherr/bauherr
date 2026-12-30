@@ -32,12 +32,9 @@ pub struct RetroRow {
     pub from: String,
     pub to: String,
     pub label: String,
-    #[ts(type = "import(\"../types/shared\").RetroState")]
     pub state: RetroState,
     pub agreed: Vec<String>,
-    #[ts(type = "import(\"../types/shared\").Opening | null")]
     pub opening: Option<Opening>,
-    #[ts(type = "import(\"../types/shared\").Outcome | null")]
     pub outcome: Option<Outcome>,
     pub created_by: String,
     pub at: String,
@@ -213,9 +210,7 @@ pub struct RetroEntry {
     #[ts(type = "\"assistant\" | \"owner\"")]
     pub role: MessageRole,
     pub body: String,
-    #[ts(type = "import(\"../types/shared\").Proposal[]")]
     pub proposals: Vec<Proposal>,
-    #[ts(type = "import(\"../types/shared\").Opening | null")]
     pub opening: Option<Opening>,
 }
 
@@ -226,14 +221,11 @@ pub struct RetroEntry {
 pub struct RetroView {
     pub id: i64,
     pub label: String,
-    #[ts(type = "import(\"../types/shared\").RetroState")]
     pub state: RetroState,
     pub agreed: Vec<String>,
     pub entries: Vec<RetroEntry>,
     pub titles: BTreeMap<String, String>,
-    #[ts(type = "import(\"../types/shared\").Proposal[]")]
     pub agreed_proposals: Vec<Proposal>,
-    #[ts(type = "import(\"../types/shared\").Opening")]
     pub opening: Opening,
 }
 
@@ -300,7 +292,6 @@ pub struct RetroOutcomeView {
     pub id: i64,
     pub label: String,
     pub applied: bool,
-    #[ts(type = "import(\"../types/shared\").Outcome")]
     pub outcome: Outcome,
     pub repos: Repos,
     pub day: String,
