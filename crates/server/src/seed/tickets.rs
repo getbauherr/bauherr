@@ -700,7 +700,7 @@ impl Tickets<'_> {
         let number = self.rig.number(id).await?;
         let title = titled("Intake waiting for the reporter");
         let item = self.mirror.item(self.rig.db, number, title).await?;
-        let question = bauherr_core::intake::Question {
+        let question = bauherr_core::stages::Question {
             text: "Which report shows the wrong year?".to_owned(),
             suggested: "The yearly CO2 balance PDF".to_owned(),
         };

@@ -1,6 +1,6 @@
 //! The Workspaces whose Tickets stand in one state each.
 
-use bauherr_core::events::{Actor, AppEvent, CloseReason, Closed, Stage};
+use bauherr_core::events::{Actor, AppEvent, Closed, Stage};
 use bauherr_core::lifecycle::Role;
 use bauherr_core::record::guard::RecordPatch;
 use bauherr_core::record::schema::{Plan, VerifyKind};

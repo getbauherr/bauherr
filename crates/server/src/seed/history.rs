@@ -3,6 +3,7 @@
 use anyhow::Context;
 use bauherr_core::insights::range::Range;
 use bauherr_core::record::schema::RecordType;
+use bauherr_core::retro::prompt::MessageRole;
 use bauherr_core::retro::schema::{Parts, Proposal};
 use chrono::{Duration, Utc};
 use serde_json::{Value, json};
@@ -10,7 +11,7 @@ use serde_json::{Value, json};
 use super::db::{CURSOR, Db, Mirror, titled};
 use super::engine::Rig;
 use crate::retro::opening::build_opening;
-use crate::retro::store::{MessageRole, NewRetro, add_message, create_retro, load_retro, save_agreed};
+use crate::retro::store::{NewRetro, add_message, create_retro, load_retro, save_agreed};
 use crate::store::events::{NewEvent, append_event};
 
 struct Run {

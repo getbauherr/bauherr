@@ -7,20 +7,23 @@ use super::db::{Account, CURSOR, Db, Item, Mirror, pull, titled};
 use super::engine::Rig;
 use super::fake::{self, RELATION_REPO, RELATION_TITLES};
 use super::scenario::require_checks;
-use crate::readiness::SUGGESTIONS_KEY;
 use crate::secrets;
+
+fn admin(email: &str) -> Account<'_> {
+    Account {
+        email,
+        role: "admin",
+        ..Account::default()
+    }
+}
 
 /// Workspaces `acme`, `zeta`, `settingsco` and `hooks` with the accounts of the sign-in and settings tests;
 /// returns `acme`.
 pub(super) async fn accounts_and_settings(db: &Db, email: &str) -> anyhow::Result<i64> {
-    let admin = |email| Account {
-        email,
-        role: "admin",
-        ..Account::default()
-    };
     db.account(admin(email)).await?;
     for worker in [1, 2] {
-        db.account(admin(&email.replace('@', &format!("-w{worker}@")))).await?;
+        let worker = email.replace('@', &format!("-w{worker}@"));
+        db.account(admin(&worker)).await?;
     }
     db.account(admin("signout-shell@example.com")).await?;
     let acme = db.workspace("Acme", "acme").await?;
@@ -289,7 +292,7 @@ pub(super) async fn readiness(db: &Db) -> anyhow::Result<()> {
     .execute(&db.pool)
     .await?;
     sqlx::query("INSERT INTO instance_state (key, value) VALUES ($1, $2)")
-        .bind(format!("{SUGGESTIONS_KEY}{}", app.source))
+        .bind(format!("risk-suggestions:{}", app.source))
         .bind(json!([{ "name": "auth", "paths": ["src/auth/**"] }]))
         .execute(&db.pool)
         .await?;
