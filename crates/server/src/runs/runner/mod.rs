@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use bauherr_core::runs::errors::RunError as Refusal;
-use bauherr_core::runs::steps::{StepInput, step_of};
+use bauherr_core::runs::steps::StepInput;
 use bauherr_forge::ForgeError;
 use bauherr_runner::pool::Pool;
 use bauherr_runner::{
@@ -20,7 +20,6 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::pool::PoolConnection;
 
-use crate::api::iso;
 use crate::engine::{Engine, EngineError};
 use crate::forge_io::connect::{ConnectError, Connector};
 use crate::forge_io::limits::hold_for_record_error;
@@ -191,11 +190,7 @@ impl Server for RunnerServer {
                 )));
             }
         }
-        let step = beat
-            .step
-            .map(|text| serde_json::to_value(step_of(StepInput::Text(text), &iso(now))))
-            .transpose()
-            .map_err(server_error)?;
+        let step = beat.step.map(StepInput::Text);
         let noted = Heartbeat {
             now,
             step: step.as_ref(),
