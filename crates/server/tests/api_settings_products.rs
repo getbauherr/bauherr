@@ -222,7 +222,7 @@ async fn a_product_switches_between_observing_and_active(pool: PgPool) {
     let desk = Desk::seed(pool.clone()).await;
     let product = desk.product("shop").await;
     let path = product_path(product, "state");
-    let set = |state: &str| desk.admin_with_engine(&path, json!({"state": state}));
+    let set = |state: &str| desk.admin(&path, json!({"state": state}));
     assert_saved(&set("observing").await);
     assert_eq!(row(&desk, product).await["state"], "observing");
     assert_saved(&set("active").await);
@@ -230,7 +230,7 @@ async fn a_product_switches_between_observing_and_active(pool: PgPool) {
     assert_error(&set("paused").await, "Choose observing or active.");
     assert_error(
         &desk
-            .admin_with_engine(&product_path(999_999, "state"), json!({"state": "active"}))
+            .admin(&product_path(999_999, "state"), json!({"state": "active"}))
             .await,
         NOT_IN_WORKSPACE,
     );
@@ -570,7 +570,7 @@ async fn a_product_turning_active_sends_its_deferred_writes_and_staying_active_d
     .await
     .unwrap();
     let path = product_path(product, "state");
-    let set = |state: &str| desk.admin_with_engine(&path, json!({"state": state}));
+    let set = |state: &str| desk.admin(&path, json!({"state": state}));
 
     assert_saved(&set("active").await);
     assert_saved(&set("observing").await);
@@ -582,19 +582,4 @@ async fn a_product_turning_active_sends_its_deferred_writes_and_staying_active_d
         "{refused}"
     );
     assert_eq!(row(&desk, product).await["state"], "active");
-}
-
-#[sqlx::test]
-async fn the_state_route_without_an_engine_layer_answers_500(pool: PgPool) {
-    let desk = Desk::seed(pool).await;
-    let product = desk.product("shop").await;
-    let reply = desk
-        .app
-        .post_as(
-            &desk.admin_cookie,
-            &product_path(product, "state"),
-            &json!({"state": "observing"}),
-        )
-        .await;
-    assert_eq!(reply.status, 500);
 }

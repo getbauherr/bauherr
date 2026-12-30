@@ -4,8 +4,9 @@
 mod connections;
 mod own;
 mod people;
+mod product;
 mod products;
-pub mod readiness;
+mod readiness;
 mod support;
 mod workspace;
 
@@ -49,6 +50,7 @@ pub fn routes() -> Router<AppState> {
         .merge(workspace::routes())
         .merge(connections::routes())
         .merge(people::routes())
+        .merge(product::routes())
         .merge(products::routes())
         .merge(readiness::routes())
         .route("/settings/api-key", get(api_key))
