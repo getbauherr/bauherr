@@ -57,17 +57,3 @@ pub async fn hand_over(pool: &PgPool, record_id: i64, run_id: i64) -> Result<Vec
     })
     .await
 }
-
-/// Records that the run was given `comments`, for a caller that read them itself.
-pub async fn mark_delivered(
-    pool: &PgPool,
-    record_id: i64,
-    run_id: i64,
-    comments: &[RequestComment],
-) -> Result<()> {
-    db::with_record_lock(pool, record_id, async |conn: &mut PgConnection| {
-        wait_for_writers(conn, record_id).await?;
-        record_delivery(conn, record_id, run_id, comments).await
-    })
-    .await
-}

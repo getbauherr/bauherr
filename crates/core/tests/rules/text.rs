@@ -1,7 +1,7 @@
 use bauherr_core::events::Stage;
 use bauherr_core::record::schema::{Criterion, Finding, TicketRecord};
 use bauherr_core::text::disclosure::{
-    DISCLOSURE, assert_namespaced, disclosed, hash_body, plan_stage_labels, stage_label,
+    DISCLOSURE, disclosed, hash_body, plan_stage_labels, stage_label,
 };
 use bauherr_core::text::pull::{pull_description, pull_title};
 use bauherr_core::text::review::review_text;
@@ -189,16 +189,6 @@ fn swaps_the_stage_label_and_leaves_every_other_label_alone() {
     let plan = plan_stage_labels(&only, Stage::Build);
     assert!(plan.add.is_empty() && plan.remove.is_empty());
     assert_eq!(plan.next, only);
-}
-
-#[test]
-fn refuses_a_label_outside_the_bauherr_namespace() {
-    let refused = assert_namespaced(&strings(&json!(["bauherr:stage:build", "bug"]))).unwrap_err();
-    assert_eq!(
-        refused.to_string(),
-        "Label bug is not in the bauherr: namespace: Bauherr never touches it."
-    );
-    assert!(assert_namespaced(&strings(&json!(["bauherr:stage:build"]))).is_ok());
 }
 
 #[test]

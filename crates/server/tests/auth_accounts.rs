@@ -350,23 +350,9 @@ async fn a_forge_login_belongs_to_one_account(pool: PgPool) {
         (bob.id, Some("bob, ada"), None),
     ];
     for (step, (id, logins, sentence)) in steps.into_iter().enumerate() {
-        if step == 4 {
-            let found = accounts::find_by_forge_login(&pool, " ADA-gl ")
-                .await
-                .unwrap();
-            assert_eq!(found.map(|account| account.id), Some(w.admin.id));
-            for unknown in ["ad", ""] {
-                assert_eq!(
-                    accounts::find_by_forge_login(&pool, unknown).await.unwrap(),
-                    None
-                );
-            }
-        }
         let changed = change(&pool, id, login(logins)).await;
         assert_eq!(refusal(changed), sentence.map(refused), "step {step}");
     }
-    let found = accounts::find_by_forge_login(&pool, "ada").await.unwrap();
-    assert_eq!(found.map(|account| account.id), Some(bob.id));
 }
 
 #[sqlx::test]

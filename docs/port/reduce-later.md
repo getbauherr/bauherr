@@ -15,7 +15,6 @@ Also dropped with the TypeScript test setup: the check that `DESIGN.md` equals t
 - Personal API key (`accounts.api_key_hash`, `keys::rotate_api_key`, `revoke_api_key`, `resolve_api_key`, `has_api_key`, routes 86 and 87): fold into agent keys with a scope
 - `password::verify` for PBKDF2 (both forms) and `accounts.password_salt`: `SELECT count(*) FROM accounts WHERE password_hash NOT LIKE '$argon2%'` is 0
 - Process globals: `limiter::LOGIN_FAILURES`, the proxy warning throttle, the OIDC discovery cache in `oidc/flow.rs`: Move into `AppState` if the integrator wants no globals
-- Functions without a route in this slice: `people::{create, update, assert_another_admin, unlock}`, `keys::{mint_agent_key, list_agent_keys, revoke_agent_key}`, `accounts::find_by_forge_login`, `access::{may_open_request, assignment_of, assignments}`: Whatever the settings, requests, webhook and MCP slices do not call
 
 ### cli
 
@@ -26,13 +25,6 @@ Also dropped with the TypeScript test setup: the check that `DESIGN.md` equals t
 - `Engine::new(&AppState, mirror, outside)`: only tests call it once every engine test builds its engine through `TestApp`.
 - `TestApp.merge` (`RecordingMerge`) next to `TestApp::merging`: one of them once the ship tests moved to the forge writer.
 - `mirror_support::RecordingNeighbours` and `RecordingEngine`: the pure Mirror tests could run on `LiveNeighbours` with an observing Product.
-
-### core-forge-text
-
-- `text::disclosure::assert_namespaced`, `LabelOutsideNamespace`, `NAMESPACE`: no caller after the dropped call above.
-- `readiness::releases_only`, `is_version`: used only by the release module and the readiness check respectively; keep if the releases slice does not need them.
-- `readiness::describe_change`: no non-test caller found in the TypeScript.
-- `relations::normalised`: used by the relation writer only; `Presence` could be a bool.
 
 ### core-intake-requests
 
@@ -61,9 +53,7 @@ Also dropped with the TypeScript test setup: the check that `DESIGN.md` equals t
 
 ### files-knowledge
 
-- `conversations::store::conversation_workspace` and `conversation_record`: only for access checks in the routes; the port review (medium) suggests one loader.
 - `comment_file_of` vs `read_file`: near duplicates.
-- `attachments::store::check_upload`: only the route pre-flight uses it.
 
 ### forge-fake
 
@@ -152,7 +142,6 @@ Also dropped with the TypeScript test setup: the check that `DESIGN.md` equals t
 ### retro
 
 - `store::memory::{DocumentScope, MemoryError}` and `bauherr_core::retro::memory::DocumentScope` are two enums for one thing; `retro::MemoryError` is a third spelling of the error.
-- `ActionResult` is declared here (not exported to TypeScript); the API layer should have one for all areas.
 - `RetroRow` repeats `store::Retro` with strings for dates; the SPA type is `Retro`.
 - `opening::range_preview` and `build_opening` both load the tickets and their run counts; the start page could reuse the preview.
 
@@ -217,7 +206,6 @@ Also dropped with the TypeScript test setup: the check that `DESIGN.md` equals t
 
 ### views-board
 
-- `holds::no_agent_connected` has no caller outside `holds` (kept public for the factory page TypeScript parity).
 - Cursor edge: a parked ticket is never part of a lane cursor; a lane page continues over unparked rows only.
 
 ### views-pages
@@ -234,7 +222,7 @@ Also dropped with the TypeScript test setup: the check that `DESIGN.md` equals t
 ### wiring
 
 - `jobs/cost.rs` and the trait `gateway::cost_store::Attribution`: `gateway::cost_store` and `bauherr_core::runs::cost` define the same five types; let the gateway use the core types and call `attribute` directly
-- `api::shell::SidebarSource`, `EmptySidebar`: One implementation once the views exist; call it directly
+- `api::shell::SidebarSource`: one implementation (`ViewsSidebar`); call it directly
 - `api::shell::{NoAgentHold, StageQueue}`: Belong to the holds view
 - `sweep_sessions` in `jobs/handlers.rs`: Belongs to `auth::sessions`
 - `jobs::Outcome` boxes any error: A handler error is only logged and stored as text
@@ -288,7 +276,7 @@ Also dropped with the TypeScript test setup: the check that `DESIGN.md` equals t
 
 ### core-forge-text
 
-- `APPROVED_PLAN`, `closeReasonLabel`, `stageOf` of `packages/adapters/src/stage.ts`: they are dead with high confidence (no caller outside the adapters); the forge slices keep what they need. `setStage` is IO and belongs to the forge crate.
+- `APPROVED_PLAN`, `closeReasonLabel`, `stageOf` of the adapters package (`stage.ts`): they are dead with high confidence (no caller outside the adapters); the forge slices keep what they need. `setStage` is IO and belongs to the forge crate.
 - `conflict-note.ts`: already in the kernel as `fold::conflict_note`; `text::status` re-exports it.
 - The SQL halves of `relations/{blockers,parts,proposal}.ts` and `readiness/{load,view,...}.ts` belong to the server modules; only their pure decisions are here (`blocker_of`, `state_of`, `part_finished`, `parts_unfinished`, `refused_relations`).
 - `readiness/release-facts.ts` `workflowOf` and the other YAML reading: needs a YAML parser and the forge reader, so it belongs with the server `readiness` module (`serde_yaml_ng` is in the workspace). Only the semver helpers and `version_input_of` are pure and are here.

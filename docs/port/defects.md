@@ -54,7 +54,6 @@ Gaps of the port itself, as seen when this page was written. Remove an entry whe
 ### core-forge-text
 
 - `parsePathSets` (`lib/path-sets.ts`): `name in out` runs on a plain object, so the set name `constructor` is refused as "listed twice". Fix: `Object.hasOwn(out, name)`.
-- `planStageLabels` calls `assertNamespaced` on labels that are namespaced by construction; the check cannot fail. Ported as `assert_namespaced` (pinned by `forge-labels.test.ts`) but `plan_stage_labels` no longer calls it.
 
 ### core-intake-requests
 

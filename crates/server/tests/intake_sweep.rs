@@ -8,7 +8,7 @@ mod writer_support;
 
 use bauherr_core::stages::Effect;
 use bauherr_server::intake::{
-    ClassifyFilter, classified_in, load_intake_facts, mark_connected, parked_near, sweep,
+    ClassifyFilter, classified_in, load_intake_facts, parked_near, sweep,
 };
 use bauherr_server::store::records::read_record;
 use chrono::TimeDelta;
@@ -124,26 +124,6 @@ async fn the_sweep_wakes_a_parked_ticket_when_a_slot_is_free(pool: PgPool) {
         .await;
     sweep(&deps, now()).await.unwrap();
     assert_eq!(setup.rig.view(ids[1]).await.parked, None);
-}
-
-#[sqlx::test]
-async fn connecting_is_marked_once(pool: PgPool) {
-    let setup = Setup::new(pool).await;
-    sqlx::query("UPDATE products SET connected_at = NULL")
-        .execute(setup.pool())
-        .await
-        .unwrap();
-    mark_connected(setup.pool(), setup.product(), now())
-        .await
-        .unwrap();
-    mark_connected(setup.pool(), setup.product(), now() + TimeDelta::days(1))
-        .await
-        .unwrap();
-    let at: chrono::DateTime<chrono::Utc> = sqlx::query_scalar("SELECT connected_at FROM products")
-        .fetch_one(setup.pool())
-        .await
-        .unwrap();
-    assert_eq!(at, now());
 }
 
 #[sqlx::test]

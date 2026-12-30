@@ -2,7 +2,7 @@ use bauherr_core::events::Stage;
 use bauherr_core::readiness::{
     Change, CheckId, Finding, Fix, HELD_UP_DAYS, NOT_STARTED_AFTER_MS, RELEASE_CHECK_IDS,
     ReadinessFacts, SettingTarget, Status, Stay, agents_file, branch_protection, check_id_of,
-    checks_not_started, ci_runs, describe_change, evaluate, format_path_sets, held_up, issue_forms,
+    checks_not_started, ci_runs, evaluate, format_path_sets, held_up, issue_forms,
     names_test_command, parse_path_sets, proposed_change, release_blocked, required_checks,
     risk_areas, sessions, setting_data,
 };
@@ -142,11 +142,6 @@ fn writes_the_new_value_of_a_setting_like_the_typescript() {
             path_sets: from(&row["target"]["pathSets"]),
             risk_areas: from(&row["target"]["riskAreas"]),
         };
-        assert_eq!(
-            describe_change(&change),
-            row["described"].as_str().unwrap(),
-            "{row}"
-        );
         let got = match setting_data(&change, &target) {
             bauherr_core::readiness::SettingData::RequiredChecks(names) => {
                 json!({ "requiredChecks": names })
