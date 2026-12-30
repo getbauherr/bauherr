@@ -52,7 +52,7 @@ Fixed rules:
 - SQL is static `sqlx::query` / `query_as` (no `query!` macros); database tests use `#[sqlx::test]`.
 - Secrets at rest are `enc:v1:` + base64(iv 12, tag 16, ciphertext) with the SHA-256 of `ENCRYPTION_KEY` as key, so imported values decrypt.
 - `SECRET_KEY` keys the HMAC of request file and picture links over fixed input strings, so links already posted on a forge keep working.
-- The schema is [schema.md](schema.md); a change is a new numbered migration. The HTTP contract is [api.md](api.md).
+- The schema is [schema.md](https://github.com/getbauherr/bauherr/blob/main/docs/schema.md); a change is a new numbered migration. The HTTP contract is [api.md](https://github.com/getbauherr/bauherr/blob/main/docs/api.md).
 
 ## API and app
 
