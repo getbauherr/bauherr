@@ -1,9 +1,9 @@
 //! The server side of the Runner: `bauherr_runner::Server` over the run queue, the forge and the engine.
 
+mod neighbours;
 mod submit;
 mod work;
 
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -31,6 +31,8 @@ use crate::store::runs::{Run, RunError, add_cost};
 
 /// Time between two looks of the pool at the queue.
 pub const POOL_INTERVAL: Duration = Duration::from_secs(5);
+
+pub use self::neighbours::LiveNeighbours;
 
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
@@ -247,10 +249,10 @@ impl Server for RunnerServer {
 }
 
 /// Starts the Runner pool of the worker: `max_runs` runs at once, the queue asked every `POOL_INTERVAL`.
-/// The agent is the `claude` on the path; its tool hook is this binary.
+/// The agent is `config.claude_bin`; its tool hook is this binary.
 pub fn start(state: &AppState, parts: Parts) -> std::io::Result<Pool> {
     let config = RunnerConfig::new(
-        PathBuf::from("claude"),
+        state.config.claude_bin.clone(),
         std::env::current_exe()?,
         state.config.gateway.url.clone(),
     );

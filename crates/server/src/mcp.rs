@@ -1,7 +1,6 @@
 //! The MCP endpoint: Streamable HTTP without sessions or streams. Every `POST /mcp` is one JSON-RPC
 //! exchange, authenticated by an agent key or a personal API key in the `Authorization` header.
 
-use std::sync::Arc;
 
 use axum::Router;
 use axum::body::to_bytes;
@@ -15,7 +14,6 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::auth::keys::{may_use, resolve_agent_key, resolve_api_key};
-use crate::engine::{Engine, Unwired};
 use crate::error::ApiError;
 use crate::runs::tools::{
     AGENT_INSTRUCTIONS, Agent, Caller, Deps, Tool, ToolError, call_tool, tool_list,
@@ -35,10 +33,6 @@ pub const MAX_BATCH: usize = 100;
 const PROTOCOL_HEADER: HeaderName = HeaderName::from_static("mcp-protocol-version");
 const JSON: &str = "application/json";
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
-
-fn engine_of(state: &AppState) -> Engine {
-    Engine::new(state, None, Arc::new(Unwired))
-}
 
 /// `POST /mcp`. Every other method on the path answers 405: there is no stream to open and no session to end.
 pub fn routes() -> Router<AppState> {
@@ -369,10 +363,9 @@ async fn handle(State(state): State<AppState>, request: Request) -> Response {
         );
         return refuse(StatusCode::BAD_REQUEST, -32000, &message);
     }
-    let engine = engine_of(&state);
     let deps = Deps {
         state: &state,
-        engine: &engine,
+        engine: &state.engine,
     };
     let mut answers = Vec::new();
     for asked in &messages {

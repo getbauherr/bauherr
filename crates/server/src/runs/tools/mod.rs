@@ -7,7 +7,6 @@ mod context;
 mod decide;
 mod fetch_file;
 mod finish;
-mod handover;
 mod heartbeat;
 mod input;
 mod next_work;
@@ -27,6 +26,7 @@ use sqlx::PgExecutor;
 
 use crate::engine::{Engine, EngineError};
 use crate::error::ApiError;
+use crate::requests::RequestsError;
 use crate::state::AppState;
 use crate::store::StoreError;
 
@@ -107,6 +107,15 @@ impl From<StoreError> for ToolError {
         match error {
             StoreError::Db(_) | StoreError::NoRandom => Self::Internal(Box::new(error)),
             refusal => Self::Refused(refusal.to_string()),
+        }
+    }
+}
+
+impl From<RequestsError> for ToolError {
+    fn from(error: RequestsError) -> Self {
+        match error {
+            RequestsError::Store(store) => store.into(),
+            other => Self::Internal(Box::new(other)),
         }
     }
 }

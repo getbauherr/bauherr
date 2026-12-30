@@ -6,12 +6,13 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
+use crate::alerts::AlertLimits;
 use crate::clock::{Clock, SystemClock};
 use crate::config::{Config, Keys};
 use crate::engine::{Engine, Wired};
 use crate::error::ApiError;
 use crate::forge_io::connect::Connector;
-use crate::forge_io::writer::{MirrorStore, writer_for};
+use crate::forge_io::writer::{ForgeWriter, MirrorStore, writer_for};
 use crate::gateway::{Gateway, GatewayLlm};
 use crate::mirror::OwnWrites;
 
@@ -26,8 +27,14 @@ pub struct AppState {
     pub llm: Arc<dyn Llm>,
     pub merge: Arc<dyn Merge>,
     pub gateway: Arc<Gateway>,
+    /// Builds the forge clients of the process; the Runner asks it for the git password of a Connection.
+    pub connector: Arc<Connector>,
+    /// The forge writer of the process, over `forges` and the Mirror.
+    pub writer: ForgeWriter,
     /// The one engine of the process: it writes to the forges of `forges` and merges through `merge`.
     pub engine: Engine,
+    /// How many alerts each Product sent in the running minute.
+    pub alert_limits: Arc<AlertLimits>,
     /// When this process started.
     pub started_at: DateTime<Utc>,
 }
@@ -36,6 +43,7 @@ pub struct AppState {
 pub struct Seams {
     pub clock: Arc<dyn Clock>,
     pub forges: Arc<dyn Forges>,
+    pub connector: Arc<Connector>,
     pub llm: Arc<dyn Llm>,
     /// `None` merges through the forge writer, as a running server does.
     pub merge: Option<Arc<dyn Merge>>,
@@ -57,9 +65,11 @@ impl AppState {
                 "DATABASE_POOL_MAX is 1, but a Ticket advances on two connections: set it to 2 or more"
             );
         }
+        let connector = Arc::new(Connector::new(pool.clone(), keys.clone()));
         let seams = Seams {
             clock: Arc::new(SystemClock),
-            forges: Arc::new(Connector::new(pool.clone(), keys.clone())),
+            forges: connector.clone(),
+            connector,
             llm: Arc::new(GatewayLlm::new(pool.clone(), keys.clone(), &config.gateway)),
             merge: None,
         };
@@ -71,14 +81,13 @@ impl AppState {
         let Seams {
             clock,
             forges,
+            connector,
             llm,
             merge,
         } = seams;
         let mirror: Arc<dyn MirrorStore> = Arc::new(OwnWrites::new(pool.clone()));
-        let merge = merge.unwrap_or_else(|| {
-            let writer = writer_for(pool.clone(), forges.clone(), clock.clone(), mirror.clone());
-            Arc::new(writer)
-        });
+        let writer = writer_for(pool.clone(), forges.clone(), clock.clone(), mirror.clone());
+        let merge = merge.unwrap_or_else(|| Arc::new(writer.clone()));
         let engine = Engine::over(
             pool.clone(),
             clock.clone(),
@@ -97,7 +106,10 @@ impl AppState {
             forges,
             llm,
             merge,
+            connector,
+            writer,
             engine,
+            alert_limits: Arc::default(),
         }
     }
 }
