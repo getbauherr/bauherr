@@ -37,6 +37,13 @@ describe('the API client', () => {
     expect(calls[0]?.init?.body).toBe('{}')
   })
 
+  it('lets a small post outlive the page, so a decision sent while leaving arrives', async () => {
+    const calls = answer(() => Response.json({}))
+    await api.post('/api/tickets/9/decide', { choice: 'approve' })
+    await api.post('/api/memory/document', { text: 'x'.repeat(20_000) })
+    expect(calls.map((call) => call.init?.keepalive)).toEqual([true, false])
+  })
+
   it('turns a 404 into NotFound and another failure into the sentence of the server', async () => {
     answer(() => Response.json({ error: 'Not found' }, { status: 404 }))
     expect(api.get('/api/tickets/9')).rejects.toBeInstanceOf(NotFound)
