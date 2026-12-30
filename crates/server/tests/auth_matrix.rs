@@ -45,7 +45,7 @@ impl Group {
 }
 
 /// Every route of this slice with its group. A slice that adds routes adds its rows.
-const ROWS: [(&str, &str, Group); 23] = [
+const ROWS: [(&str, &str, Group); 32] = [
     ("GET", "/api/auth/config", Group::Public),
     ("POST", "/api/auth/login", Group::Public),
     ("POST", "/api/auth/logout", Group::Session),
@@ -77,6 +77,15 @@ const ROWS: [(&str, &str, Group); 23] = [
     ("GET", "/api/settings/models", Group::Admin),
     ("GET", "/api/me", Group::Session),
     ("POST", "/api/workspace/select", Group::Bauherr),
+    ("GET", "/api/releases", Group::Bauherr),
+    ("POST", "/api/releases/1/notes/write", Group::Bauherr),
+    ("POST", "/api/releases/1/notes/edit", Group::Bauherr),
+    ("POST", "/api/releases/1/notes/add", Group::Bauherr),
+    ("POST", "/api/releases/1/notes/remove", Group::Bauherr),
+    ("POST", "/api/releases/1/start", Group::Bauherr),
+    ("POST", "/api/releases/1/answer", Group::Bauherr),
+    ("GET", "/api/settings/products/1", Group::Bauherr),
+    ("GET", "/api/settings/products/1/connect", Group::Bauherr),
 ];
 
 struct Actors([Option<i64>; 5]);
@@ -96,6 +105,8 @@ impl Actors {
         let bauherr = account(pool, "b@example.com", "bauherr").await;
         membership(pool, product_owner, acme, "workspace").await;
         membership(pool, bauherr, acme, "workspace").await;
+        // The first Product of a fresh database: id 1 in the rows.
+        product(pool, acme, "shop").await;
         let admin = account(pool, "a@example.com", "admin").await;
         Self([
             None,
@@ -127,7 +138,13 @@ async fn ask(router: &Router, method: &str, path: &str, cookie: Option<&str>) ->
     if let Some(cookie) = cookie {
         request = request.header(COOKIE, cookie);
     }
-    let request = request.body(Body::from("{}")).unwrap();
+    // A body that fits every typed action of the releases page; a body that does not fit is a 404.
+    let body = if path.starts_with("/api/releases/") {
+        r#"{"item":"","title":"","text":"","area":"","kind":"","version":"","run":"","option":""}"#
+    } else {
+        "{}"
+    };
+    let request = request.body(Body::from(body)).unwrap();
     Reply::of(router.clone().oneshot(request).await.unwrap()).await
 }
 
@@ -154,12 +171,7 @@ async fn every_route_answers_each_actor_as_its_group_says(pool: PgPool) {
         &["--trusted-proxy-hops", "0", "--prices-refresh", "0"],
     );
     let actors = Actors::seed(&app).await;
-    let engine = bauherr_server::engine::Engine::new(
-        &app.state,
-        None,
-        std::sync::Arc::new(api_settings_support::Nothing),
-    );
-    let router = app.router().layer(axum::Extension(engine));
+    let router = app.router();
 
     let writes = api_settings_support::WRITES.map(|(path, admin_only)| {
         let group = if admin_only {

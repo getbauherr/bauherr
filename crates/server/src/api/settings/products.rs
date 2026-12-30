@@ -1,16 +1,17 @@
 //! Products: create, repositories, state, the settings sections, alerts and removal of rows.
 
 use axum::Router;
-use axum::extract::{Extension, Path, State};
+use axum::extract::{Path, State};
 use axum::routing::post;
 use sqlx::PgConnection;
 
 use super::people;
 use super::support::{id_of, number, optional_id, services, trimmed, workspace};
+use crate::alerts::create_alert_secret;
 use crate::api::extract::Admin;
 use crate::api::forms::{FormBody, FormError, FormResult, FormState};
 use crate::db;
-use crate::engine::Engine;
+use crate::error::ApiError;
 use crate::settings::Error;
 use crate::settings::guards::{NOT_IN_WORKSPACE, Owned, assert_in_workspace};
 use crate::settings::products::{self, NewProduct, Product, ProductChange};
@@ -111,7 +112,6 @@ async fn path_sets(
 async fn set_state(
     State(state): State<AppState>,
     Admin(access): Admin,
-    Extension(engine): Extension<Engine>,
     Path(id): Path<String>,
     FormBody(form): FormBody,
 ) -> FormResult {
@@ -129,7 +129,8 @@ async fn set_state(
         .await?
     };
     if activated {
-        engine
+        state
+            .engine
             .send_deferred(product)
             .await
             .map_err(|error| FormError::sentence(error.to_string()))?;
@@ -245,8 +246,10 @@ async fn alert_secret(
     let workspace = workspace(&access)?;
     let product = id_of(&id)?;
     assert_in_workspace(&state.pool, Owned::Products, &[product], workspace.id).await?;
-    let secret = products::create_incident_secret(&services(&state), workspace.id, product).await?;
-    Ok(FormState::notice(secret))
+    let secret = create_alert_secret(&state.pool, &state.keys, workspace.id, product)
+        .await
+        .map_err(ApiError::from)?;
+    Ok(FormState::notice(secret.expose()))
 }
 
 async fn remove(

@@ -8,6 +8,7 @@ pub mod health;
 pub mod hooks;
 pub mod insights;
 pub mod refs;
+pub mod releases;
 pub mod requests;
 pub mod settings;
 pub mod shell;
@@ -60,6 +61,7 @@ fn session_routes() -> Router<AppState> {
         .merge(auth::routes())
         .merge(board::routes())
         .merge(refs::routes())
+        .merge(releases::routes())
         .merge(tickets::routes())
         .merge(files::routes())
         .merge(requests::routes())

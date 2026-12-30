@@ -1,23 +1,10 @@
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
-use std::sync::Arc;
-
-use async_trait::async_trait;
-use axum::Extension;
-use axum::body::Body;
-use axum::http::header::{CONTENT_TYPE, COOKIE, ORIGIN};
-use axum::http::{Request, StatusCode};
-use bauherr_core::readiness::{Change, CheckId};
-use bauherr_server::api::settings::readiness::{ReadinessActions, Scope};
-use bauherr_server::engine::{Engine, Outside};
-use bauherr_server::error::ApiError;
+use axum::http::StatusCode;
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use tower::ServiceExt;
 
-use crate::common::{
-    ORIGIN_URL, Reply, TestApp, account, assignment, membership, product, workspace,
-};
+use crate::common::{Reply, TestApp, account, assignment, membership, product, workspace};
 
 /// Every write route of Settings: the path, and whether only an Admin may use it. Ids that name no row.
 pub const WRITES: [(&str, bool); 35] = [
@@ -115,51 +102,6 @@ impl Desk {
         state_of(&self.app.post_as(&self.bauherr_cookie, path, &body).await)
     }
 
-    /// A post of the Admin through a router that carries the engine the integrator wires.
-    pub async fn admin_with_engine(&self, path: &str, body: Value) -> Value {
-        state_of(
-            &Reply::of(
-                self.engine_router()
-                    .oneshot(self.admin_request(path, &body))
-                    .await
-                    .unwrap(),
-            )
-            .await,
-        )
-    }
-
-    pub fn engine_router(&self) -> axum::Router {
-        let engine = Engine::new(&self.app.state, None, Arc::new(Nothing));
-        self.app.router().layer(Extension(engine))
-    }
-
-    fn admin_request(&self, path: &str, body: &Value) -> Request<Body> {
-        Request::post(path)
-            .header(ORIGIN, ORIGIN_URL)
-            .header(CONTENT_TYPE, "application/json")
-            .header(COOKIE, &self.admin_cookie)
-            .body(Body::from(body.to_string()))
-            .unwrap()
-    }
-
-    /// A post of `cookie` through a router that carries the readiness area the integrator wires.
-    pub async fn post_with_readiness(
-        &self,
-        cookie: &str,
-        port: Arc<dyn ReadinessActions>,
-        path: &str,
-        body: Value,
-    ) -> Value {
-        let router = self.app.router().layer(Extension(port));
-        let request = Request::post(path)
-            .header(ORIGIN, ORIGIN_URL)
-            .header(CONTENT_TYPE, "application/json")
-            .header(COOKIE, cookie)
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        state_of(&Reply::of(router.oneshot(request).await.unwrap()).await)
-    }
-
     pub async fn account(&self, email: &str, role: &str) -> i64 {
         account(&self.pool, email, role).await
     }
@@ -184,52 +126,4 @@ pub fn assert_field(state: &Value, path: &str, message: &str) {
         state,
         &json!({"error": "1 field needs attention", "fields": {path: message}})
     );
-}
-
-pub struct Nothing;
-
-#[async_trait]
-impl Outside for Nothing {}
-
-/// A readiness area that proposes one change and records what it was asked.
-pub struct StubReadiness {
-    pub change: Change,
-    pub errors: Vec<String>,
-    pub opened: std::sync::Mutex<Vec<(i64, CheckId)>>,
-}
-
-impl StubReadiness {
-    pub fn new(change: Change) -> Arc<Self> {
-        Arc::new(Self {
-            change,
-            errors: Vec::new(),
-            opened: std::sync::Mutex::default(),
-        })
-    }
-}
-
-impl StubReadiness {
-    pub fn failing(change: Change, errors: &[&str]) -> Arc<Self> {
-        Arc::new(Self {
-            change,
-            errors: errors.iter().map(|error| (*error).to_owned()).collect(),
-            opened: std::sync::Mutex::default(),
-        })
-    }
-}
-
-#[async_trait]
-impl ReadinessActions for StubReadiness {
-    async fn proposed_change(&self, _scope: Scope, _check: CheckId) -> Result<Change, ApiError> {
-        Ok(self.change.clone())
-    }
-
-    async fn refresh(&self, _scope: Scope) -> Result<Vec<String>, ApiError> {
-        Ok(self.errors.clone())
-    }
-
-    async fn open_ticket(&self, scope: Scope, _by: i64, check: CheckId) -> Result<(), ApiError> {
-        self.opened.lock().unwrap().push((scope.product, check));
-        Ok(())
-    }
 }
