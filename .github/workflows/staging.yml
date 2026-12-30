@@ -1,5 +1,5 @@
 name: staging
-# Every merge to main: build the image (a test build: the staging site runs the fake forge), start it once against a throw-away Postgres (migrates on start like compose.yaml) and report the check `staging` on that sha.
+# Every merge to main: build the image (a test build with the `fake-forge` feature: the staging site runs the fake forge), migrate a throw-away Postgres and start it once (like compose.yaml) and report the check `staging` on that sha.
 # A passing image is pushed as ghcr.io/getbauherr/bauherr:sha-<sha> and deployed to the staging site (repository variable BAUHERR_STAGING_URL) by the operator's deploy pipeline; the deployment reports the commit at /api/health.
 # The deploy job has one group for all shas (the latest merge wins) and skips a sha that is no longer the tip, so an older run can never finish last.
 # Version images are built by release.yml and deployed to production by deploy.yml.
@@ -38,28 +38,27 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Make the test-build Dockerfile (the marker is inlined at build time and never in the shipped Dockerfile)
-        run: sed 's/^COPY \. \.$/&\nARG BAUHERR_TEST_BUILD=1/' Dockerfile > "$RUNNER_TEMP/Dockerfile.staging"
       - name: Build for the smoke run
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: ${{ runner.temp }}/Dockerfile.staging
           cache-from: type=gha
           load: true
           tags: bauherr:smoke
           build-args: |
+            BAUHERR_FEATURES=fake-forge
             BAUHERR_VERSION=staging
             BAUHERR_REVISION=${{ github.sha }}
-      - name: Start and check /api/health
+      - name: Migrate, start and check /api/health
         run: |
-          payload_secret=$(openssl rand -hex 32)
+          secret_key=$(openssl rand -hex 32)
           encryption_key=$(openssl rand -hex 32)
-          echo "::add-mask::$payload_secret"
+          echo "::add-mask::$secret_key"
           echo "::add-mask::$encryption_key"
+          docker run --rm --network host -e DATABASE_URL=postgres://bauherr:bauherr@127.0.0.1:5432/bauherr bauherr:smoke bauherr migrate
           docker run -d --name smoke --network host \
             -e DATABASE_URL=postgres://bauherr:bauherr@127.0.0.1:5432/bauherr \
-            -e PAYLOAD_SECRET="$payload_secret" -e ENCRYPTION_KEY="$encryption_key" \
+            -e SECRET_KEY="$secret_key" -e ENCRYPTION_KEY="$encryption_key" \
             -e PUBLIC_URL=http://localhost:3000 bauherr:smoke
           curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://127.0.0.1:3000/api/health | jq -e --arg commit "${GITHUB_SHA::7}" '.ok == true and .commit == $commit'
       - name: Smoke logs

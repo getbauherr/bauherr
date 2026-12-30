@@ -1,7 +1,9 @@
+# The repository's own stack: builds the image from this checkout. The installed stack is crates/server/src/cli/compose.yaml; keep the services in step. The two secret keys live in a volume the init service fills (nothing to configure); the installed stack takes them from its dotenv file.
 x-app: &app
   build:
     context: .
     args:
+      BAUHERR_VERSION: ${BAUHERR_VERSION:-dev}
       BAUHERR_REVISION: ${BAUHERR_REVISION:-}
       BAUHERR_BUILD_DATE: ${BAUHERR_BUILD_DATE:-}
   image: ghcr.io/getbauherr/bauherr:${BAUHERR_VERSION:-dev}
@@ -9,33 +11,26 @@ x-app: &app
     db: {condition: service_healthy}
     init: {condition: service_completed_successfully}
     gateway: {condition: service_started}
-  volumes: [bauherr-secrets:/run/secrets:ro, "bauherr-gateway:/gateway"]
+  volumes: ["bauherr-secrets:/run/secrets:ro", "bauherr-gateway:/gateway"]
   environment:
     DATABASE_URL: postgres://bauherr:bauherr@db:5432/bauherr
     GATEWAY_URL: http://gateway:4000
     GATEWAY_ADMIN_URL: http://gateway:15000
     GATEWAY_DATABASE_URL: &gwdb postgres://bauherr:bauherr@db:5432/gateway
     GATEWAY_CONFIG_DIR: /gateway
-    # Where sessions reach the gateway (default loopback; set the TLS address for remote sessions) and where the Admin opens its UI, see docs/gateway.md.
     GATEWAY_PORT: ${GATEWAY_PORT:-4000}
     GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-}
-    # Daily model price refresh (default on); BAUHERR_PRICES_REFRESH=0 for air-gapped installs, BAUHERR_PRICES_URL to pin another mirror.
-    BAUHERR_PRICES_REFRESH: ${BAUHERR_PRICES_REFRESH:-}
+    BAUHERR_PRICES_REFRESH: ${BAUHERR_PRICES_REFRESH:-1}
     BAUHERR_PRICES_URL: ${BAUHERR_PRICES_URL:-}
-    PAYLOAD_SECRET_FILE: /run/secrets/payload_secret
+    SECRET_KEY_FILE: /run/secrets/secret_key
     ENCRYPTION_KEY_FILE: /run/secrets/encryption_key
     PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
-    BAUHERR_ENABLE_ADMIN: ${BAUHERR_ENABLE_ADMIN:-}
-    # Runs the worker works at once (default 2).
-    BAUHERR_MAX_RUNS: ${BAUHERR_MAX_RUNS:-}
-    LOG_LEVEL: ${LOG_LEVEL:-}
-    # Postgres pool per container (app, worker, poller).
+    BAUHERR_MAX_RUNS: ${BAUHERR_MAX_RUNS:-2}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
     DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-20}
     DATABASE_POOL_TIMEOUT_MS: ${DATABASE_POOL_TIMEOUT_MS:-10000}
-    # Sign-in IP limit, see docs/auth.md: failed sign-ins per IP and minute; proxies in front that append to x-forwarded-for (0 = limit off).
-    LOGIN_IP_MAX_ATTEMPTS: ${LOGIN_IP_MAX_ATTEMPTS:-}
-    TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-}
-    # Optional OIDC sign-in, see docs/auth.md. Empty OIDC_ISSUER = password login only.
+    LOGIN_IP_MAX_ATTEMPTS: ${LOGIN_IP_MAX_ATTEMPTS:-10}
+    TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
     OIDC_ISSUER: ${OIDC_ISSUER:-}
     OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
     OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
@@ -43,11 +38,11 @@ x-app: &app
 services:
   init:
     image: alpine:3
-    volumes: [bauherr-secrets:/run/secrets, "bauherr-gateway:/gateway", "./deploy/gateway:/deploy/gateway:ro"]
+    volumes: ["bauherr-secrets:/run/secrets", "bauherr-gateway:/gateway", "./deploy/gateway:/deploy/gateway:ro"]
     environment:
       GATEWAY_DATABASE_URL: *gwdb
     command: >
-      sh -c "for n in payload_secret encryption_key; do
+      sh -c "for n in secret_key encryption_key; do
       [ -s /run/secrets/$$n ] || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > /run/secrets/$$n; done;
       chmod 0600 /run/secrets/*; chmod 0700 /run/secrets /gateway;
       mkdir -p /gateway/providers /gateway/catalogs; cp /deploy/gateway/catalogs/*.json /gateway/catalogs/;
@@ -56,9 +51,9 @@ services:
       chmod 0600 /gateway/config.yaml"
   db:
     image: postgres:17
-    command: [postgres, -c, max_connections=300]
     container_name: bauherr-db
     ports: ["127.0.0.1:54330:5432"]
+    command: [postgres, -c, max_connections=300]
     environment: {POSTGRES_USER: bauherr, POSTGRES_PASSWORD: bauherr, POSTGRES_DB: bauherr}
     volumes: [bauherr-pg:/var/lib/postgresql/data, "./deploy/db-init.sql:/docker-entrypoint-initdb.d/10-gateway.sql:ro"]
     healthcheck:
@@ -66,48 +61,50 @@ services:
       interval: 5s
       retries: 10
   gateway:
-    # Never downgrade this image: each upgrade can migrate the request-log database (v1.7.0: migration 3) and an older image then crash-loops (docs/gateway.md).
     image: cr.agentgateway.dev/agentgateway:v1.8.1@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
-    user: "0" # provider key files are 0600 and written by root in app/poller
+    user: "0"
     command: [-f, /gateway/config.yaml]
-    ports: ["127.0.0.1:${GATEWAY_PORT:-4000}:4000"] # loopback only (never 0.0.0.0), host port from GATEWAY_PORT: sessions on this machine; remote sessions go through a TLS proxy (docs/gateway.md). Admin API :15000 stays internal
+    ports: ["127.0.0.1:${GATEWAY_PORT:-4000}:4000"]
     volumes: ["bauherr-gateway:/gateway:ro"]
     depends_on:
       db: {condition: service_healthy}
       init: {condition: service_completed_successfully}
     restart: unless-stopped
+  migrate:
+    <<: *app
+    command: [bauherr, migrate]
+    restart: "no"
   app:
     <<: *app
+    command: [bauherr, serve]
     ports: ["${PORT:-3000}:3000"]
+    depends_on:
+      db: {condition: service_healthy}
+      init: {condition: service_completed_successfully}
+      gateway: {condition: service_started}
+      migrate: {condition: service_completed_successfully}
     healthcheck:
-      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: [CMD, bauherr, healthcheck]
       interval: 10s
       retries: 12
       start_period: 30s
-  worker: # own process: a long agent Run must not delay the minute jobs; limit on its Runs: BAUHERR_MAX_RUNS (default 2)
+  worker:
     <<: *app
-    command: [bun, run, jobs]
-    # Each Run's agent runs as its own unprivileged runner user: root only spawns it, so the caps are the ones that drop, chown and clean up.
+    command: [bauherr, worker]
     read_only: true
     tmpfs: ["/tmp:exec,nosuid,mode=1777,size=4g", "/root:mode=0700,size=256m"]
+    healthcheck:
+      test: [CMD-SHELL, grep -q worker /proc/1/cmdline]
+      interval: 15s
+      retries: 3
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     security_opt: ["no-new-privileges:true"]
     depends_on:
-      app: {condition: service_healthy}
-    healthcheck:
-      test: [CMD-SHELL, "pgrep -f jobs-runs"]
-      interval: 15s
-      retries: 3
-  poller:
-    <<: *app
-    command: [bun, run, jobs:poll]
-    depends_on:
-      app: {condition: service_healthy}
-    healthcheck:
-      test: [CMD-SHELL, "pgrep -f jobs:run"]
-      interval: 15s
-      retries: 3
+      db: {condition: service_healthy}
+      init: {condition: service_completed_successfully}
+      gateway: {condition: service_started}
+      migrate: {condition: service_completed_successfully}
 
 volumes:
   bauherr-pg:

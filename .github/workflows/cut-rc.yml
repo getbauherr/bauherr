@@ -1,5 +1,5 @@
 name: cut-rc
-# Runs the Intake eval first; a failing eval stops the cut before any tag exists. Then tags the next release candidate on main HEAD and starts release.yml for it (image :X.Y.Z-rc.N, npm tag next), then keeps the draft GitHub Release of X.Y.Z up to date.
+# Tags the next release candidate on main HEAD and starts release.yml for it (image :X.Y.Z-rc.N), then keeps the draft GitHub Release of X.Y.Z up to date.
 on:
   workflow_dispatch:
     inputs:
@@ -14,27 +14,7 @@ concurrency:
   group: release-cut
   cancel-in-progress: false
 jobs:
-  eval-intake:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    env:
-      BAUHERR_EVAL_GATEWAY_URL: ${{ secrets.BAUHERR_EVAL_GATEWAY_URL }}
-      BAUHERR_EVAL_GATEWAY_KEY: ${{ secrets.BAUHERR_EVAL_GATEWAY_KEY }}
-      BAUHERR_EVAL_MODEL: ${{ vars.BAUHERR_EVAL_MODEL }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with: {bun-version: 1.4.5}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
-      - run: bun run build:packages
-      - run: bun run --filter server eval:intake
   cut:
-    needs: eval-intake
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

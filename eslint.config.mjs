@@ -143,6 +143,12 @@ export default tseslint.config(
     ],
   },
   {
+    name: 'web: tsc has noUnusedLocals; this rule flags schemas that only feed z.infer<typeof schema>',
+    files: ['web/**/*.{ts,tsx}'],
+    extends: [...tseslint.configs.recommended],
+    rules: { '@typescript-eslint/no-unused-vars': 'off' },
+  },
+  {
     files: ['apps/**/*.{ts,tsx,mts}', 'packages/**/*.{ts,tsx,mts}'],
     extends: [...tseslint.configs.recommendedTypeChecked],
     languageOptions: {

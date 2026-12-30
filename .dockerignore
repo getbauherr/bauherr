@@ -1,6 +1,10 @@
 .git
+.claude
 **/node_modules
-**/.next
 **/dist
+target
 **/.dev-secrets
 **/.env*
+apps
+packages
+docs/site
