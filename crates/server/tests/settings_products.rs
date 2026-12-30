@@ -6,7 +6,7 @@ mod gateway_support;
 use bauherr_server::settings::guards::NOT_IN_WORKSPACE;
 use bauherr_server::settings::products::{
     self, NewProduct, OTHER_REPO, ProductChange, add_repository, copy_forge_checks,
-    create_incident_secret, create_with_repository, forge_check_names, save_path_sets, set_state,
+    create_with_repository, forge_check_names, save_path_sets, set_state,
 };
 use bauherr_server::settings::{Error, Services};
 use common::{NOW, at, connection, product, ticket_source, workspace};
@@ -188,9 +188,6 @@ async fn product_updates_state_checks_and_secret(pool: PgPool) {
     .execute(&pool)
     .await
     .unwrap();
-    let (keys, dir) = (keys(), tempfile::tempdir().unwrap());
-    let gw = gateway(dir.path(), &[]);
-    let sv = services(&pool, &keys, &gw);
     let mut conn = pool.acquire().await.unwrap();
     let conn: &mut PgConnection = &mut conn;
 
@@ -257,22 +254,4 @@ async fn product_updates_state_checks_and_secret(pool: PgPool) {
     assert_eq!((now.executor.as_str(), now.auto_accept), ("runner", true));
     assert_eq!(now.path_sets.0.keys().collect::<Vec<_>>(), ["auth", "docs"]);
     assert_eq!(now.deploy_wait_minutes, 60);
-
-    assert!(!now.has_incident_secret);
-    let shown = create_incident_secret(&sv, ws, p).await.unwrap();
-    let stored: String = sqlx::query_scalar("SELECT incident_secret FROM products WHERE id = $1")
-        .bind(p)
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(shown.len(), 64);
-    assert!(stored.starts_with("enc:v1:") && !stored.contains(&shown));
-    assert!(
-        products::find(&pool, ws, p)
-            .await
-            .unwrap()
-            .unwrap()
-            .has_incident_secret
-    );
-    assert!(create_incident_secret(&sv, other, p).await.is_err());
 }

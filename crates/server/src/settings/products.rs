@@ -8,9 +8,7 @@ use super::guards::{
 use super::path_sets::{PathSets, parse_path_sets};
 use super::workspaces::slug_of;
 use super::{Error, Result, Services, unique_violation};
-use crate::auth::hex;
 use crate::db;
-use crate::secrets::seal;
 
 pub const OTHER_REPO: &str = "__other";
 
@@ -229,26 +227,6 @@ pub async fn copy_forge_checks(
         ..ProductChange::default()
     };
     update(&mut *db, workspace, id, &change, now).await
-}
-
-/// Makes a new incident secret, stores it sealed and returns it: it is shown once.
-pub async fn create_incident_secret(sv: &Services<'_>, workspace: i64, id: i64) -> Result<String> {
-    let mut bytes = [0_u8; 32];
-    getrandom::fill(&mut bytes).map_err(|e| std::io::Error::other(e.to_string()))?;
-    let secret = hex(&bytes);
-    let updated = sqlx::query(
-        "UPDATE products SET incident_secret = $3, updated_at = $4 WHERE id = $1 AND workspace_id = $2",
-    )
-    .bind(id)
-    .bind(workspace)
-    .bind(seal(sv.keys, &secret)?)
-    .bind(sv.now)
-    .execute(sv.pool)
-    .await?;
-    if updated.rows_affected() == 0 {
-        return Err(Error::refused(NOT_IN_WORKSPACE));
-    }
-    Ok(secret)
 }
 
 fn valid_slug(slug: &str) -> bool {
