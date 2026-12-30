@@ -26,8 +26,9 @@ Hand-written JSON-RPC, about 390 lines in `mcp.rs`; `rmcp` stays unused and can 
   (`{"result":…,"jsonrpc":"2.0","id":…}`), the transport refusals with `"id":null`, the sentences and their status codes,
   the version negotiation. `rmcp` has its own for all of these, and its tool schemas are derived from Rust types, while
   the schemas here are the frozen zod output.
-- `tests/mcp/wire.json` holds 40 exchanges recorded from the TypeScript route with the real SDK; the test replays
-  them and compares status and body as text.
+- `tests/mcp/wire.json` holds 106 exchanges recorded from the TypeScript route with the real SDK (among them the
+  handshake of Claude Code: `initialize` with its capabilities, a stray `Mcp-Session-Id`, `tools/list` with a cursor,
+  `_meta` in params); the test replays them and compares status and body as text.
 
 ## Defects
 
@@ -67,7 +68,8 @@ Ported; delete when the condition holds.
 | `GET /mcp`, `DELETE /mcp` | 406 or a stream for GET, 200 for DELETE, both after the key check | 405 without a key check | The task; there is no stream and no session |
 | A tool that fails inside | The message of the error as the answer | `Something went wrong.` with `isError`, the cause in the log | A database message is not for the agent |
 | Invalid `initialize` or `tools/call` params | -32603 with the zod issue dump as message | -32603 with one sentence | The dump is zod's format; no client reads it |
-| A JSON-RPC response posted by a client | Validated as a response | Any message without `method` whose `result` or `error` is an object counts; answered 202 | The server sends no requests, so no response is ever expected |
+| Request params the SDK schemas refuse beyond `protocolVersion`, `capabilities`, `clientInfo`, `name`, `arguments`, `_meta` | -32603: a `cursor` that is no text, a capability that is no object, a `task` on `tools/call` | Taken | No client sends them: the server announces only `tools` |
+| Two requests with one id in a batch | One answer | Both answered | A quirk of the SDK's request map |
 | Several requests in one batch | Answered at once | Answered one after the other | Same answers, no pool pressure from one caller |
 | Issues of unknown keys and record keys | In the order of the caller's JSON | Sorted | `serde_json::Value` without `preserve_order` |
 | `agent_sessions.public_id` | `randomUUID()` in the server | `gen_random_uuid()` in the insert | Same format, one statement |
