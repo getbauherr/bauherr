@@ -4,7 +4,8 @@ use std::time::Duration;
 use tokio::io::AsyncReadExt as _;
 
 use super::*;
-use crate::testing::{Origin, git};
+use crate::testing::{Origin, RUN_USERS, git, give_to};
+use crate::uid_pool::FIRST_RUN_UID;
 
 fn pool() -> Arc<UidPool> {
     Arc::new(UidPool::new(false))
@@ -294,13 +295,14 @@ async fn the_root_and_home_are_private_to_the_run() {
 #[tokio::test]
 #[ignore = "needs root: it claims real uids and drops privileges"]
 async fn two_concurrent_runs_cannot_read_or_write_each_other() {
+    let _users = RUN_USERS.lock().await;
     let origin = Origin::new();
+    give_to(origin.root.path(), FIRST_RUN_UID);
     let pool = Arc::new(UidPool::detect());
     let options = CloneOptions::new(&origin.url(), "main", "T", "bauherr/1-r");
-    let (a, b) = (
-        Repo::clone(&options, &pool).await.unwrap(),
-        Repo::clone(&options, &pool).await.unwrap(),
-    );
+    let a = Repo::clone(&options, &pool).await.unwrap();
+    give_to(origin.root.path(), FIRST_RUN_UID + 1);
+    let b = Repo::clone(&options, &pool).await.unwrap();
     let (ia, ib) = (a.identity().unwrap(), b.identity().unwrap());
     assert_ne!(ia.uid, ib.uid);
     for (repo, identity) in [(&a, ia), (&b, ib)] {
@@ -331,7 +333,9 @@ async fn two_concurrent_runs_cannot_read_or_write_each_other() {
 #[tokio::test]
 #[ignore = "needs root: it kills processes of a claimed uid"]
 async fn leftover_processes_of_a_run_are_killed_before_its_uid_is_reused() {
+    let _users = RUN_USERS.lock().await;
     let origin = Origin::new();
+    give_to(origin.root.path(), FIRST_RUN_UID);
     let pool = Arc::new(UidPool::detect());
     let repo = Repo::clone(&CloneOptions::new(&origin.url(), "main", "T", "b"), &pool)
         .await
@@ -362,7 +366,9 @@ async fn leftover_processes_of_a_run_are_killed_before_its_uid_is_reused() {
 async fn files_the_worker_hands_over_are_owned_by_the_run_user() {
     use std::os::unix::fs::MetadataExt as _;
 
+    let _users = RUN_USERS.lock().await;
     let origin = Origin::new();
+    give_to(origin.root.path(), FIRST_RUN_UID);
     let repo = Repo::clone(
         &CloneOptions::new(&origin.url(), "main", "T", "b"),
         &Arc::new(UidPool::detect()),

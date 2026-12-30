@@ -7,16 +7,8 @@ use ts_rs::TS;
 use super::converse::{StartInput, start_retro};
 use super::range::{RangeParams, range_from_params};
 use super::{Result, Who};
-use crate::error::ApiError;
+use crate::error::{ActionResult, ApiError};
 use crate::state::AppState;
-
-/// HTTP 200 for ok (`{}`) and for a refusal the owner reads (`{error}`).
-#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, TS)]
-pub struct ActionResult {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub error: Option<String>,
-}
 
 /// The outcome after a change, or the refusal.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, TS)]

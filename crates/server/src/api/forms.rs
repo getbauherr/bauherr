@@ -15,6 +15,7 @@ use crate::auth::people::{
     ACCOUNT_CHANGED, EMAIL_INVALID, EMAIL_TAKEN, FORGE_LOGIN_TAKEN, ONE_ASSIGNMENT_PER_WORKSPACE,
     ONLY_PRODUCT_OWNERS_HAVE_ASSIGNMENTS, PRODUCTS_OF_ANOTHER_WORKSPACE, VALUE_TAKEN,
 };
+pub use crate::error::ActionResult;
 use crate::error::ApiError;
 use crate::gateway::GatewayError;
 use crate::settings::{self, Form};
@@ -189,24 +190,6 @@ impl IntoResponse for FormError {
         match self {
             Self::Shown(state) => state.into_response(),
             Self::Api(error) => error.into_response(),
-        }
-    }
-}
-
-/// The answer of a typed action: `{}` when done, `error` with the sentence of a refusal.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
-pub struct ActionResult {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub error: Option<String>,
-}
-
-impl ActionResult {
-    #[must_use]
-    pub fn refused(sentence: impl Into<String>) -> Self {
-        Self {
-            error: Some(sentence.into()),
         }
     }
 }

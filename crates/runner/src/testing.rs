@@ -32,6 +32,19 @@ impl FakeClaude {
     }
 }
 
+/// Held by each root test: they claim the same run users and kill every process of them.
+pub static RUN_USERS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Hands the files under `path` to a run user, whose git refuses a repository of another owner.
+pub fn give_to(path: &Path, uid: u32) {
+    std::os::unix::fs::chown(path, Some(uid), Some(uid)).unwrap();
+    if path.is_dir() {
+        for entry in std::fs::read_dir(path).unwrap() {
+            give_to(&entry.unwrap().path(), uid);
+        }
+    }
+}
+
 /// Whether `pid` is a running process; a zombie that only waits to be reaped is not.
 pub fn process_alive(pid: u32) -> bool {
     std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|stat| {

@@ -26,10 +26,10 @@ use crate::attachments::image::{AttachmentType, MOCKUP_POLICY};
 use crate::auth::access::{may_open_request, workspaces_of};
 use crate::conversations::store::{conversation_record, conversation_workspace, read_file};
 use crate::error::{ApiError, Result};
+use crate::requests::find_request_conversation;
 use crate::secrets::{file_token_fits, picture_token_fits};
 use crate::state::AppState;
 use crate::views::attachments::read_image;
-use crate::views::borrowed::find_request_conversation;
 use crate::views::messages::{MessageView, messages_of};
 
 const FILE_POLICY: &str = "sandbox; default-src 'none'; img-src 'self'";

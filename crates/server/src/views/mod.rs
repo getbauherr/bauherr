@@ -4,7 +4,6 @@
 
 pub mod attachments;
 pub mod board;
-pub(crate) mod borrowed;
 pub mod capacity;
 pub mod draft_state;
 pub mod error;

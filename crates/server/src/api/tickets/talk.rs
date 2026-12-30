@@ -1,7 +1,5 @@
 //! The Brief answers and the steering chat of a ticket, and its relations to other tickets.
 
-use std::sync::Arc;
-
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -16,8 +14,7 @@ use super::{Acting, acting};
 use crate::api::extract::{Access, Bauherr};
 use crate::api::forms::{ActionResult, read_body};
 use crate::error::{ApiError, Result};
-use crate::forge_io::writer::{WriteError, writer_for};
-use crate::mirror::OwnWrites;
+use crate::forge_io::writer::WriteError;
 use crate::refine::{self, Actor, RefineResult};
 use crate::requests::is_forge_refusal;
 use crate::state::AppState;
@@ -173,15 +170,9 @@ async fn relate(
     let Some(keeper_record) = keeper_record else {
         return Ok(Json(ActionResult::refused(NOT_ON_BOARD)));
     };
-    let writer = writer_for(
-        state.pool.clone(),
-        state.forges.clone(),
-        state.clock.clone(),
-        Arc::new(OwnWrites::new(state.pool.clone())),
-    );
     let written = match change {
-        Change::Add => writer.add_relation(keeper_record, edge).await,
-        Change::Remove => writer.remove_relation(keeper_record, edge).await,
+        Change::Add => state.writer.add_relation(keeper_record, edge).await,
+        Change::Remove => state.writer.remove_relation(keeper_record, edge).await,
     };
     match written {
         Ok(()) => Ok(Json(ActionResult::default())),

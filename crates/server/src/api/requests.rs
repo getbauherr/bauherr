@@ -52,7 +52,7 @@ pub fn routes() -> Router<AppState> {
         )
 }
 
-pub(super) use write::{typed, writer};
+pub(super) use write::typed;
 
 /// A Product the person may read requests of.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]

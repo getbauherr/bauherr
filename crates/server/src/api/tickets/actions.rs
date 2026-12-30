@@ -1,7 +1,6 @@
 //! Decide, archive, discard, restore, and the running agent: steer, stop, restart.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{Path, State};
@@ -18,8 +17,6 @@ use crate::api::extract::{Access, Bauherr};
 use crate::api::forms::{ActionResult, read_body};
 use crate::engine::{Decision, EngineError};
 use crate::error::{ApiError, Result};
-use crate::forge_io::writer::writer_for;
-use crate::mirror::OwnWrites;
 use crate::requests::{
     CommentDeps, NewComment, RequestsError, comment_on_request, request_conversation,
 };
@@ -206,15 +203,9 @@ async fn steer_run(
         role: CommentRole::Bauherr,
         actor_id: person.id,
     };
-    let writer = writer_for(
-        state.pool.clone(),
-        state.forges.clone(),
-        state.clock.clone(),
-        Arc::new(OwnWrites::new(state.pool.clone())),
-    );
     let deps = CommentDeps {
         pool: &state.pool,
-        writer: Some(&writer),
+        writer: Some(&state.writer),
         clock: state.clock.as_ref(),
         keys: &state.keys,
         origin: state.config.public_url(),

@@ -14,10 +14,11 @@ pub mod state;
 mod steps;
 pub mod view;
 
+pub use crate::error::ActionResult;
 pub use actions::{
-    ActionResult, NoteAddRequest, NoteEditRequest, NoteRef, ReleaseAnswerRequest,
-    ReleaseStartRequest, ReleasesPageView, add_note, answer_release, edit_note, releases_page_view,
-    remove_note, start_release, write_notes,
+    NoteAddRequest, NoteEditRequest, NoteRef, ReleaseAnswerRequest, ReleaseStartRequest,
+    ReleasesPageView, add_note, answer_release, edit_note, releases_page_view, remove_note,
+    start_release, write_notes,
 };
 pub use live::{LiveVersion, live_version_of};
 pub use merged::{MergedTicket, merged_tickets};

@@ -1,7 +1,5 @@
 //! The routes of the releases page (`port/design/api.md` 2.8).
 
-use std::sync::Arc;
-
 use axum::extract::rejection::{JsonRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
@@ -9,11 +7,10 @@ use axum::{Json, Router};
 use serde::Deserialize;
 
 use super::extract::{Access, Bauherr};
+use crate::api::forms::ActionResult;
 use crate::error::{ApiError, Result};
-use crate::forge_io::writer::{ForgeWriter, writer_for};
-use crate::mirror::OwnWrites;
 use crate::releases::{
-    self, ActionResult, NoteAddRequest, NoteEditRequest, NoteRef, ProductAt, ReleaseAnswerRequest,
+    self, NoteAddRequest, NoteEditRequest, NoteRef, ProductAt, ReleaseAnswerRequest,
     ReleaseStartRequest, Releaser, ReleasesPageView,
 };
 use crate::state::AppState;
@@ -29,18 +26,8 @@ pub fn routes() -> Router<AppState> {
         .route("/releases/{product}/answer", post(answer))
 }
 
-/// The forge writer a route writes through, as the engine builds its own.
-pub(crate) fn forge_writer(state: &AppState) -> ForgeWriter {
-    writer_for(
-        state.pool.clone(),
-        state.forges.clone(),
-        state.clock.clone(),
-        Arc::new(OwnWrites::new(state.pool.clone())),
-    )
-}
-
 fn releaser(state: &AppState) -> Releaser {
-    Releaser::new(state, forge_writer(state))
+    Releaser::new(state, state.writer.clone())
 }
 
 /// The Product a write names, in the current Workspace; whether it is one of its Products is the releases

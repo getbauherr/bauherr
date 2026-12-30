@@ -12,7 +12,7 @@ use super::panel::{ReleasePanel, release_panel};
 use super::run::{Releaser, StartInput};
 use super::view::{ReleasesView, releases_page};
 use super::{ProductAt, ReleaseError};
-use crate::error::ApiError;
+use crate::error::{ActionResult, ApiError};
 
 type Result<T> = std::result::Result<T, ApiError>;
 
@@ -20,13 +20,6 @@ type Result<T> = std::result::Result<T, ApiError>;
 pub struct ReleasesPageView {
     pub view: ReleasesView,
     pub panel: Option<ReleasePanel>,
-}
-
-/// The answer of a write: empty when done, `error` when refused with a sentence for the person.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
-pub struct ActionResult {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
