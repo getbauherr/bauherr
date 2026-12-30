@@ -8,9 +8,12 @@ use sqlx::PgPool;
 
 use crate::clock::{Clock, SystemClock};
 use crate::config::{Config, Keys};
+use crate::engine::{Engine, Wired};
 use crate::error::ApiError;
 use crate::forge_io::connect::Connector;
+use crate::forge_io::writer::{MirrorStore, writer_for};
 use crate::gateway::{Gateway, GatewayLlm};
+use crate::mirror::OwnWrites;
 
 /// What every handler and job gets. The trait objects are the seams tests replace.
 #[derive(Clone)]
@@ -23,8 +26,19 @@ pub struct AppState {
     pub llm: Arc<dyn Llm>,
     pub merge: Arc<dyn Merge>,
     pub gateway: Arc<Gateway>,
+    /// The one engine of the process: it writes to the forges of `forges` and merges through `merge`.
+    pub engine: Engine,
     /// When this process started.
     pub started_at: DateTime<Utc>,
+}
+
+/// What a process or a test puts behind the seams of a state.
+pub struct Seams {
+    pub clock: Arc<dyn Clock>,
+    pub forges: Arc<dyn Forges>,
+    pub llm: Arc<dyn Llm>,
+    /// `None` merges through the forge writer, as a running server does.
+    pub merge: Option<Arc<dyn Merge>>,
 }
 
 impl AppState {
@@ -38,18 +52,53 @@ impl AppState {
             );
         }
         let keys = Arc::new(config.keys()?);
-        let clock = SystemClock;
-        Ok(Self {
+        if pool.options().get_max_connections() < 2 {
+            anyhow::bail!(
+                "DATABASE_POOL_MAX is 1, but a Ticket advances on two connections: set it to 2 or more"
+            );
+        }
+        let seams = Seams {
+            clock: Arc::new(SystemClock),
             forges: Arc::new(Connector::new(pool.clone(), keys.clone())),
             llm: Arc::new(GatewayLlm::new(pool.clone(), keys.clone(), &config.gateway)),
-            merge: Arc::new(MergeNotWired),
+            merge: None,
+        };
+        Ok(Self::with(config, keys, pool, seams))
+    }
+
+    /// The state over `seams`, with its forge writer, its Mirror and its engine.
+    pub fn with(config: Config, keys: Arc<Keys>, pool: PgPool, seams: Seams) -> Self {
+        let Seams {
+            clock,
+            forges,
+            llm,
+            merge,
+        } = seams;
+        let mirror: Arc<dyn MirrorStore> = Arc::new(OwnWrites::new(pool.clone()));
+        let merge = merge.unwrap_or_else(|| {
+            let writer = writer_for(pool.clone(), forges.clone(), clock.clone(), mirror.clone());
+            Arc::new(writer)
+        });
+        let engine = Engine::over(
+            pool.clone(),
+            clock.clone(),
+            forges.clone(),
+            merge.clone(),
+            Some(mirror),
+            Arc::new(Wired),
+        );
+        Self {
             gateway: Arc::new(Gateway::new(&config.gateway)),
             started_at: clock.now(),
-            clock: Arc::new(clock),
+            config: Arc::new(config),
             pool,
             keys,
-            config: Arc::new(config),
-        })
+            clock,
+            forges,
+            llm,
+            merge,
+            engine,
+        }
     }
 }
 
@@ -124,16 +173,4 @@ pub enum MergeError {
 pub trait Merge: Send + Sync {
     /// Merges the pull request while its head is still `head_sha`; returns the merge commit.
     async fn merge(&self, target: &MergeTarget) -> Result<String, MergeError>;
-}
-
-struct MergeNotWired;
-
-#[async_trait]
-impl Merge for MergeNotWired {
-    async fn merge(&self, target: &MergeTarget) -> Result<String, MergeError> {
-        Err(MergeError::NotReady(format!(
-            "Pull request {}#{} cannot be merged: this build has no forge writer.",
-            target.repo, target.pr
-        )))
-    }
 }

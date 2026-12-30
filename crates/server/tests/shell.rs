@@ -10,9 +10,10 @@ use axum::body::Body;
 use axum::http::header::{CONTENT_TYPE, COOKIE, SET_COOKIE};
 use axum::http::{Request, StatusCode};
 use bauherr_core::events::Stage;
-use bauherr_server::api::shell::{self, NoAgentHold, Sidebar, SidebarSource, StageQueue};
+use bauherr_server::api::shell::{self, NoAgentHold, Sidebar, SidebarSource};
 use bauherr_server::error::ApiError;
 use bauherr_server::state::AppState;
+use bauherr_server::views::holds::StageQueued;
 use common::{Reply, TestApp, at, membership, workspace};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -166,14 +167,14 @@ impl SidebarSource for Counted {
         self.asked.lock().unwrap().push(workspace_id);
         Ok(Sidebar {
             waiting_on_you: 4,
-            holds: vec![NoAgentHold {
-                role: "builder".to_owned(),
-                queued: 2,
-                by_stage: vec![StageQueue {
+            holds: vec![NoAgentHold::new(
+                "builder".to_owned(),
+                2,
+                vec![StageQueued {
                     stage: Stage::Build,
                     queued: 2,
                 }],
-            }],
+            )],
         })
     }
 }

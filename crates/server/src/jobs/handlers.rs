@@ -13,11 +13,13 @@ use super::queue::prune_failed;
 use super::schedule::SCHEDULES;
 use crate::gateway::prices::Refresh;
 use crate::knowledge::Knowledge;
+use crate::mirror::hooks::{MIRROR_ITEM, run_item_job};
+use crate::mirror::{LiveNeighbours, sync_sources};
 use crate::settings::{Services, archive};
 use crate::state::AppState;
 
 /// The kinds of job that are queued on demand.
-pub const JOB_KINDS: [&str; 1] = ["mirror-item"];
+pub const JOB_KINDS: [&str; 1] = [MIRROR_ITEM];
 
 const FAILED_JOB_RETENTION: TimeDelta = TimeDelta::days(7);
 const MAX_WORKSPACES: i64 = 1000;
@@ -56,6 +58,9 @@ impl Handlers {
             .register("purge-workspaces", purge_workspaces)
             .register("measure-cost", measure_cost)
             .register("prune-request-logs", prune_request_logs)
+            .register("expire-runs", expire_runs)
+            .register("sync-mirror", sync_mirror)
+            .register(MIRROR_ITEM, mirror_item)
     }
 
     /// The schedule names and job kinds without a handler.
@@ -151,5 +156,25 @@ async fn prune_request_logs(state: AppState, _: Value) -> Outcome {
     if state.gateway.has_request_log() {
         state.gateway.prune_request_logs().await?;
     }
+    Ok(())
+}
+
+async fn expire_runs(state: AppState, _: Value) -> Outcome {
+    state.engine.expire_runs().await?;
+    Ok(())
+}
+
+async fn sync_mirror(state: AppState, _: Value) -> Outcome {
+    let neighbours = LiveNeighbours::new(state);
+    let result = sync_sources(&neighbours.sync()).await?;
+    if result.failed > 0 {
+        tracing::warn!(?result, "sync-mirror");
+    }
+    Ok(())
+}
+
+async fn mirror_item(state: AppState, payload: Value) -> Outcome {
+    let neighbours = LiveNeighbours::new(state);
+    run_item_job(&neighbours.sync(), &payload).await?;
     Ok(())
 }

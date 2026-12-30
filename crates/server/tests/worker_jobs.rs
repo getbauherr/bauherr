@@ -189,14 +189,7 @@ async fn a_job_whose_claim_went_to_another_worker_is_left_to_it_and_logged(pool:
 async fn the_standard_handlers_cover_what_this_build_has_code_for(pool: PgPool) {
     assert_eq!(
         Handlers::standard().open(),
-        [
-            "expire-runs",
-            "sync-mirror",
-            "intake-sweep",
-            "check-readiness",
-            "advance-releases",
-            "mirror-item"
-        ]
+        ["intake-sweep", "check-readiness", "advance-releases"]
     );
 
     let app = TestApp::with_flags(pool, &["--prices-refresh", "0"]);
@@ -243,12 +236,14 @@ async fn the_standard_handlers_cover_what_this_build_has_code_for(pool: PgPool) 
     assert_eq!(
         failed,
         [
+            ok("expire-runs"),
             ok("measure-cost"),
             ok("prune-request-logs"),
             ok("purge-workspaces"),
             ok("reclaim-jobs"),
             ok("refresh-prices"),
             ok("resync-knowledge"),
+            ok("sync-mirror"),
             ok("watch-gateway"),
         ]
     );

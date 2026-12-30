@@ -638,6 +638,7 @@ CREATE INDEX jobs_running_idx ON jobs (locked_until) WHERE status = 'running';
 
 CREATE TABLE schedules (
   name text PRIMARY KEY,
+  first_started_at timestamptz(3),
   last_started_at timestamptz(3),
   last_finished_at timestamptz(3),
   last_error text
