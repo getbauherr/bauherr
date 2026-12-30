@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { email } from './user'
+import { expectNotFound } from './not-found'
 
 const signIn = async (page: Page) => {
   await page.goto('/login')
@@ -90,8 +91,8 @@ test('a new Product lands on the Connect page, opens its settings and is deleted
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await deleteProduct(page, path)
   await expect(page.getByRole('link', { name })).toHaveCount(0)
-  expect((await page.goto('/settings/products/999999'))?.status()).toBe(404)
-  expect((await page.goto('/settings/products/999999/connect'))?.status()).toBe(404)
+  await expectNotFound(page, '/settings/products/999999')
+  await expectNotFound(page, '/settings/products/999999/connect')
 })
 
 test('Intake saves its own fields and says why a silence before the reminder is refused', async ({ page }) => {

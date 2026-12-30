@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { email } from './user'
 import { confirmClick } from './confirm'
+import { expectNotFound } from './not-found'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
 
@@ -65,7 +66,7 @@ test('a Bauherr gets 404 on the Admin pages, sees only their own groups and no t
 }) => {
   await signIn(page, 'member@example.com')
   for (const path of ['audit', 'connections', 'health', 'models'])
-    expect((await page.goto(`/settings/${path}`))?.status()).toBe(404)
+    await expectNotFound(page, `/settings/${path}`)
   await page.goto('/settings/profile')
   await expect(page.getByRole('navigation', { name: 'Settings' }).getByRole('link')).toHaveText([
     'Profile',

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { email } from './user'
+import { expectNotFound } from './not-found'
 
 const password = () => readFileSync(process.env.E2E_PASSWORD_FILE!, 'utf8').trim()
 
@@ -12,8 +13,6 @@ const signIn = async (page: Page, as: string, secret = password()) => {
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('banner')).toBeVisible()
 }
-
-const status = async (page: Page, path: string) => (await page.goto(path))?.status()
 
 const ticketOutsideTheFactory = async (browser: Browser): Promise<string> => {
   const context = await browser.newContext()
@@ -50,9 +49,7 @@ test('a Product owner signs in, lands on Requests and sees only their Product, a
 
   const other = await ticketOutsideTheFactory(browser)
   const closed = ['/factory', '/settings', '/settings/profile', '/settings/bauherren', '/settings/products', '/inbox']
-  for (const path of [...closed, other]) {
-    expect(await status(page, path), path).toBe(404)
-  }
+  for (const path of [...closed, other]) await expectNotFound(page, path)
 })
 
 test('a Product owner with no Product sees that nobody has given them one yet', async ({ page }) => {
