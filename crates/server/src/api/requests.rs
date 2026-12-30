@@ -1,24 +1,26 @@
-//! `GET /api/requests`, `/api/requests/more` and `/api/requests/records/{id}`: the request portal.
+//! `/api/requests`: the request portal and the request chat. The `POST` handlers are in `write`.
+
+mod write;
 
 use axum::extract::rejection::QueryRejection;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use ts_rs::TS;
 
-use super::extract::{Access, ProductOwner, Session};
+use super::extract::{Access, Account, ProductOwner, Session};
 use crate::auth::access::{Assignment, assignments, may_open_request, may_work_in, workspaces_of};
 use crate::auth::accounts::logins_of;
 use crate::auth::cookies;
 use crate::error::{ApiError, Result};
 use crate::state::AppState;
-use crate::views::draft_state::{RequestState, ResumedDraft, load_draft, request_state};
+use crate::views::draft_state::{Draft, RequestState, ResumedDraft, load_draft, request_state};
 use crate::views::error::store_error;
 use crate::views::paging::PageQuery;
-use crate::views::request_access::request_scope;
+use crate::views::request_access::{RequestScope, request_scope};
 use crate::views::request_list::{RequestCounts, RequestCursor, request_counts, request_page};
 use crate::views::request_status::{RequestFilter, RequestListRow, Viewer, list_requests};
 use crate::views::request_story::{RequestStory, request_story};
@@ -31,12 +33,26 @@ pub const REQUEST_PAGE: i64 = 50;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/requests", get(requests))
+        .route("/requests", get(requests).post(write::start))
         .route("/requests/more", get(more))
         .route("/requests/new", get(new_request))
-        .route("/requests/{conversation_id}", get(state_of))
+        .route("/requests/product", post(write::choose_product))
+        .route(
+            "/requests/{conversation_id}",
+            get(state_of).post(write::act),
+        )
         .route("/requests/records/{record_id}", get(story))
+        .route(
+            "/requests/records/{record_id}/conversation",
+            post(write::conversation),
+        )
+        .route(
+            "/requests/records/{record_id}/comments",
+            post(write::comment),
+        )
 }
+
+pub(super) use write::{typed, writer};
 
 /// A Product the person may read requests of.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -249,25 +265,46 @@ async fn more(
     }))
 }
 
+/// The Workspace and Product of a record the person may open, else 404.
+async fn opened(pool: &PgPool, account: &Account, record_id: &str) -> Result<(i64, RequestScope)> {
+    let record_id = positive(Some(record_id)).ok_or(ApiError::NotFound)?;
+    let scope = request_scope(pool, record_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if !may_open_request(pool, account, scope.workspace, Some(scope.product)).await? {
+        return Err(ApiError::NotFound);
+    }
+    Ok((record_id, scope))
+}
+
+/// The draft of a request conversation the person may open, else 404.
+async fn granted(conn: &mut PgConnection, account: &Account, id: &str) -> Result<Draft> {
+    let id = positive(Some(id)).ok_or(ApiError::NotFound)?;
+    let draft = load_draft(conn, id).await?.ok_or(ApiError::NotFound)?;
+    let member = workspaces_of(&mut *conn, account)
+        .await?
+        .iter()
+        .any(|workspace| workspace.id == draft.workspace_id);
+    if !member
+        || !may_open_request(
+            &mut *conn,
+            account,
+            draft.workspace_id,
+            Some(draft.product_id),
+        )
+        .await?
+    {
+        return Err(ApiError::NotFound);
+    }
+    Ok(draft)
+}
+
 async fn story(
     State(state): State<AppState>,
     ProductOwner(access): ProductOwner,
     Path(record_id): Path<String>,
 ) -> Result<Json<RequestStory>> {
-    let record_id = positive(Some(&record_id)).ok_or(ApiError::NotFound)?;
-    let scope = request_scope(&state.pool, record_id)
-        .await?
-        .ok_or(ApiError::NotFound)?;
-    if !may_open_request(
-        &state.pool,
-        &access.account,
-        scope.workspace,
-        Some(scope.product),
-    )
-    .await?
-    {
-        return Err(ApiError::NotFound);
-    }
+    let (record_id, scope) = opened(&state.pool, &access.account, &record_id).await?;
     let mut conn = state.pool.acquire().await?;
     request_story(&mut conn, scope.workspace, record_id, state.clock.now())
         .await
@@ -368,23 +405,7 @@ async fn state_of(
     Session { account }: Session,
     Path(conversation_id): Path<String>,
 ) -> Result<Json<RequestState>> {
-    let id = positive(Some(&conversation_id)).ok_or(ApiError::NotFound)?;
     let mut conn = state.pool.acquire().await?;
-    let draft = load_draft(&mut conn, id).await?.ok_or(ApiError::NotFound)?;
-    let member = workspaces_of(&mut *conn, &account)
-        .await?
-        .iter()
-        .any(|workspace| workspace.id == draft.workspace_id);
-    if !member
-        || !may_open_request(
-            &mut *conn,
-            &account,
-            draft.workspace_id,
-            Some(draft.product_id),
-        )
-        .await?
-    {
-        return Err(ApiError::NotFound);
-    }
+    let draft = granted(&mut conn, &account, &conversation_id).await?;
     Ok(Json(request_state(&mut conn, &draft).await?))
 }

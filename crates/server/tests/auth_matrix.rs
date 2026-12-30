@@ -30,6 +30,11 @@ enum Group {
     ProductOwner,
     Bauherr,
     Admin,
+    /// A session route asked about a resource that does not exist, or with an empty body it refuses with
+    /// this status; the roles are in the area's own tests.
+    Refused(u16),
+    /// A route token: without it, 404 for everyone.
+    Token,
 }
 
 impl Group {
@@ -40,12 +45,14 @@ impl Group {
             Self::Session | Self::ProductOwner => [401, 401, 200, 200, 200],
             Self::Bauherr => [401, 401, 404, 200, 200],
             Self::Admin => [401, 401, 404, 404, 200],
+            Self::Refused(status) => [401, 401, status, status, status],
+            Self::Token => [404; 5],
         }
     }
 }
 
 /// Every route of this slice with its group. A slice that adds routes adds its rows.
-const ROWS: [(&str, &str, Group); 32] = [
+const ROWS: [(&str, &str, Group); 52] = [
     ("GET", "/api/auth/config", Group::Public),
     ("POST", "/api/auth/login", Group::Public),
     ("POST", "/api/auth/logout", Group::Session),
@@ -86,6 +93,46 @@ const ROWS: [(&str, &str, Group); 32] = [
     ("POST", "/api/releases/1/answer", Group::Bauherr),
     ("GET", "/api/settings/products/1", Group::Bauherr),
     ("GET", "/api/settings/products/1/connect", Group::Bauherr),
+    ("POST", "/api/requests", Group::Refused(400)),
+    ("POST", "/api/requests/1", Group::Refused(404)),
+    ("POST", "/api/requests/product", Group::Refused(404)),
+    (
+        "POST",
+        "/api/requests/records/1/conversation",
+        Group::Refused(404),
+    ),
+    (
+        "POST",
+        "/api/requests/records/1/comments",
+        Group::ProductOwner,
+    ),
+    ("GET", "/api/memory", Group::Bauherr),
+    ("POST", "/api/memory/document", Group::Bauherr),
+    ("GET", "/api/retros/start", Group::Bauherr),
+    ("POST", "/api/retros", Group::Bauherr),
+    ("GET", "/api/retros/1", Group::Refused(404)),
+    ("POST", "/api/retros/1/opening", Group::Refused(404)),
+    ("POST", "/api/retros/1/messages", Group::Refused(404)),
+    ("POST", "/api/retros/1/accept", Group::Refused(404)),
+    ("POST", "/api/retros/1/outcome", Group::Refused(404)),
+    ("GET", "/api/retros/1/outcome", Group::Refused(404)),
+    (
+        "POST",
+        "/api/retros/1/outcome/changes/decide",
+        Group::Refused(404),
+    ),
+    (
+        "POST",
+        "/api/retros/1/outcome/changes/edit",
+        Group::Refused(404),
+    ),
+    (
+        "POST",
+        "/api/retros/1/outcome/tickets/decide",
+        Group::Refused(404),
+    ),
+    ("POST", "/api/retros/1/apply", Group::Refused(404)),
+    ("POST", "/api/alerts/1", Group::Token),
 ];
 
 struct Actors([Option<i64>; 5]);
