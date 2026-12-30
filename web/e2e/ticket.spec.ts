@@ -119,7 +119,7 @@ test('accepting a Result ends the ticket', async ({ page }) => {
 
 test('answering a question from the agent records the chosen option', async ({ page }) => {
   const path = await enterOpen(page, 'Question from the agent')
-  await expect(page.getByText('Which storage should the export use?')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Which storage should the export use?' })).toBeVisible()
   await page.getByRole('radio', { name: 'Object storage' }).click()
   await answer(page).click()
   await expect(receipt(page, 'Object storage')).toBeVisible()
