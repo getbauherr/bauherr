@@ -41,7 +41,7 @@ async fn arguments_that_do_not_fit_are_refused_in_the_words_of_the_typescript_sc
 ) {
     let mcp = Mcp::new(pool).await;
     let cases: Vec<Refused> = serde_json::from_str(include_str!("refused_input.json")).unwrap();
-    assert_eq!(cases.len(), 103);
+    assert_eq!(cases.len(), 195);
     let deps = Deps {
         state: &mcp.app().state,
         engine: &mcp.rig.engine,

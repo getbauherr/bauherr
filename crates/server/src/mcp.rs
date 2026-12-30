@@ -105,16 +105,26 @@ fn json<T: Serialize>(value: &T) -> String {
     serde_json::to_string(value).unwrap_or_else(|_| "null".to_owned())
 }
 
+/// The id as the answer echoes it: a number written as a fraction or with an exponent comes back whole.
+fn echoed(id: &Value) -> String {
+    match (id.as_i64(), id.as_f64()) {
+        (None, Some(number)) => format!("{number:.0}"),
+        _ => id.to_string(),
+    }
+}
+
 fn result<T: Serialize>(id: &Value, result: &T) -> String {
     format!(
-        "{{\"result\":{},\"jsonrpc\":\"2.0\",\"id\":{id}}}",
-        json(result)
+        "{{\"result\":{},\"jsonrpc\":\"2.0\",\"id\":{}}}",
+        json(result),
+        echoed(id)
     )
 }
 
 fn error(id: &Value, code: i32, message: &str) -> String {
     format!(
-        "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"error\":{{\"code\":{code},\"message\":{}}}}}",
+        "{{\"jsonrpc\":\"2.0\",\"id\":{},\"error\":{{\"code\":{code},\"message\":{}}}}}",
+        echoed(id),
         json(&message)
     )
 }
@@ -180,20 +190,41 @@ fn is_id(id: &Value) -> bool {
             .is_some_and(|number| number.fract() == 0.0 && number.abs() <= MAX_SAFE_INTEGER)
 }
 
+/// A result names the request it answers; an error may come without one.
+fn is_response(fields: &Map<String, Value>) -> bool {
+    let only = |body: &str| {
+        fields
+            .keys()
+            .all(|key| matches!(key.as_str(), "jsonrpc" | "id") || key == body)
+    };
+    let id = fields.get("id");
+    let result = fields.get("result").is_some_and(Value::is_object);
+    let error = fields
+        .get("error")
+        .and_then(Value::as_object)
+        .is_some_and(|error| {
+            error
+                .get("code")
+                .is_some_and(|code| code.is_number() && is_id(code))
+                && error.get("message").is_some_and(Value::is_string)
+        });
+    (only("result") && result && id.is_some_and(is_id))
+        || (only("error") && error && id.is_none_or(is_id))
+}
+
 fn message(value: &Value) -> Option<Message<'_>> {
     let fields = value.as_object()?;
     if fields.get("jsonrpc")?.as_str()? != "2.0" {
         return None;
     }
     let Some(method) = fields.get("method") else {
-        let response = ["result", "error"]
-            .iter()
-            .any(|key| fields.get(*key).is_some_and(Value::is_object));
-        return response.then_some(Message::Silent);
+        return is_response(fields).then_some(Message::Silent);
     };
     let params = match fields.get("params") {
         None => None,
-        Some(Value::Object(params)) => Some(params),
+        Some(Value::Object(params)) if params.get("_meta").is_none_or(Value::is_object) => {
+            Some(params)
+        }
         Some(_) => return None,
     };
     let known = fields

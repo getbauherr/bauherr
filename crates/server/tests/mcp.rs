@@ -72,7 +72,7 @@ fn the_instructions_name_the_pause_of_an_idle_agent() {
 async fn the_endpoint_answers_byte_for_byte_what_the_typescript_route_answered(pool: PgPool) {
     let (app, _, agent, person) = seeded(pool).await;
     let cases: Vec<Exchange> = serde_json::from_str(include_str!("mcp/wire.json")).unwrap();
-    assert_eq!(cases.len(), 40);
+    assert_eq!(cases.len(), 106);
 
     for case in cases {
         let key = if case.key == "agent" { &agent } else { &person };
