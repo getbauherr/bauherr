@@ -62,7 +62,7 @@ pub async fn connection_input(
             },
             config: row.config.0,
             secret,
-            capabilities: row.capabilities.map(|c| c.0).unwrap_or_default(),
+            capabilities: row.capabilities.map_or_default(|c| c.0),
         })
     })
     .transpose()

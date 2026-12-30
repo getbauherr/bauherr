@@ -255,10 +255,7 @@ pub async fn retro_view(state: &AppState, who: &Who, id: i64) -> Result<RetroVie
             id: message.id.to_string(),
             role: message.role,
             body: message.body,
-            proposals: message
-                .parts
-                .map(|parts| parts.proposals)
-                .unwrap_or_default(),
+            proposals: message.parts.map_or_default(|parts| parts.proposals),
             opening: (index == 0).then(|| opening.clone()),
         })
         .collect();

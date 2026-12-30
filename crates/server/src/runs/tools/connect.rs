@@ -74,10 +74,7 @@ pub(super) async fn run(deps: &Deps<'_>, agent: Agent, raw: &Value) -> Result<Co
         .into());
     };
     let capacity = input.capacity.unwrap_or(1).clamp(1, MAX_CAPACITY);
-    let instance = input
-        .instance
-        .map(|id| format!(":{id}"))
-        .unwrap_or_default();
+    let instance = input.instance.map_or_default(|id| format!(":{id}"));
     let client_key = format!("key-{}:{}{instance}", agent.key_id, input.role);
     let session = sqlx::query_scalar(
         "INSERT INTO agent_sessions (workspace_id, public_id, owner_id, agent_key_id, role, label, capacity,

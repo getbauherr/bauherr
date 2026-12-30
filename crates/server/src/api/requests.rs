@@ -183,7 +183,7 @@ async fn requests(
     headers: HeaderMap,
     query: Result<Query<PortalQuery>, QueryRejection>,
 ) -> Result<Json<RequestsView>> {
-    let query = query.map(|Query(query)| query).unwrap_or_default();
+    let query = query.map_or_default(|Query(query)| query);
     let show = filter_of(query.show.as_deref());
     let products = readable_products(&state.pool, &access).await?;
     let remembered = cookies::read(&headers, REQUEST_PRODUCT_COOKIE);
@@ -338,7 +338,7 @@ async fn new_request(
     headers: HeaderMap,
     query: Result<Query<NewQuery>, QueryRejection>,
 ) -> Result<Json<NewRequestView>> {
-    let query = query.map(|Query(query)| query).unwrap_or_default();
+    let query = query.map_or_default(|Query(query)| query);
     let Some(current) = &access.current else {
         return Ok(Json(NewRequestView {
             workspace: None,

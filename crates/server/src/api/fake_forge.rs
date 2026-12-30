@@ -28,10 +28,7 @@ async fn read(State(state): State<AppState>, Query(asked): Query<Asked>) -> Resp
     }
     let forge = fake::shared();
     let repo = asked.repo.filter(|repo| !repo.is_empty());
-    let issues = repo
-        .as_deref()
-        .map(|repo| forge.issues(repo))
-        .unwrap_or_default();
+    let issues = repo.as_deref().map_or_default(|repo| forge.issues(repo));
     if let Some(number) = asked.number.filter(|number| !number.is_empty())
         && repo.is_some()
     {

@@ -300,7 +300,7 @@ impl FromRow<'_, PgRow> for TicketRow {
         let adopted_by: Option<String> = row.try_get("adopted_by")?;
         let moves: Option<Json<Vec<MoveJson>>> = row.try_get("moves")?;
         let mut stage_moves = Vec::new();
-        for entry in moves.map(|moves| moves.0).unwrap_or_default() {
+        for entry in moves.map_or_default(|moves| moves.0) {
             let Some(kind) = EventType::from_word(&entry.kind) else {
                 return decode("moves", format!("unknown event {:?}", entry.kind));
             };

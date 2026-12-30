@@ -164,10 +164,7 @@ impl Knowledge<'_> {
         .fetch_one(self.pool)
         .await?;
         let mut state = Progress {
-            indexed: ws
-                .knowledge_indexed
-                .map(|Json(indexed)| indexed)
-                .unwrap_or_default(),
+            indexed: ws.knowledge_indexed.map_or_default(|Json(indexed)| indexed),
             changed: false,
         };
         let targets =

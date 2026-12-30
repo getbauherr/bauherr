@@ -428,9 +428,7 @@ pub fn read_secret(
             .with_context(|| format!("{name}_FILE: cannot read {}", path.display()))?
             .trim()
             .to_owned(),
-        None => value
-            .map(|secret| secret.expose().to_owned())
-            .unwrap_or_default(),
+        None => value.map_or_default(|secret| secret.expose().to_owned()),
     };
     Ok(Some(text).filter(|text| !text.is_empty()).map(Secret))
 }

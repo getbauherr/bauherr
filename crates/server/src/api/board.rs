@@ -85,7 +85,7 @@ async fn board(
     params: Result<Query<BoardParams>, QueryRejection>,
 ) -> Result<Json<FactoryView>> {
     let workspace = access.current.ok_or(ApiError::NotFound)?;
-    let params = params.map(|Query(params)| params).unwrap_or_default();
+    let params = params.map_or_default(|Query(params)| params);
     let mut filter = RowFilter::new(workspace.id, state.clock.now());
     filter.product = params.product.as_deref().and_then(positive);
     let view = BoardView {

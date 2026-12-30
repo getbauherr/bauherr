@@ -175,7 +175,7 @@ fn row_of(key: CostKey, tickets: &[TicketData]) -> CostRow {
         runs: costs.iter().map(|cost| cost.runs).sum(),
         measured: costs.iter().map(|cost| cost.measured).sum(),
         cost_usd,
-        per_ticket: (!priced.is_empty()).then(|| cost_usd / priced.len() as f64),
+        per_ticket: (!priced.is_empty()).then_some(cost_usd / priced.len() as f64),
     }
 }
 

@@ -35,7 +35,7 @@ struct TotalsRow {
 
 #[allow(clippy::cast_precision_loss)]
 fn ratio(part: i64, whole: i64) -> Option<f64> {
-    (whole != 0).then(|| part as f64 / whole as f64)
+    (whole != 0).then_some(part as f64 / whole as f64)
 }
 
 /// The totals of the Workspace (and Product) of the filter, as of its `now`.

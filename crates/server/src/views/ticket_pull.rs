@@ -88,8 +88,7 @@ pub async fn pulls_of(
         pr: adopted.pr,
         author: pull_request
             .as_ref()
-            .map(|pull| pull.author.clone())
-            .unwrap_or_default(),
+            .map_or_default(|pull| pull.author.clone()),
     });
     let other_pulls =
         load_other_pulls(db, stored.workspace, &source.repo, source.number, pr).await?;

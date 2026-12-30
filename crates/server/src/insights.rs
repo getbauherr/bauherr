@@ -122,8 +122,7 @@ pub async fn load_tickets(
             let axes: Vec<Axis> = record
                 .findings
                 .as_ref()
-                .map(|findings| findings.0.iter().map(|finding| finding.axis).collect())
-                .unwrap_or_default();
+                .map_or_default(|findings| findings.0.iter().map(|finding| finding.axis).collect());
             ticket_of(
                 record.id,
                 events_of.get(&record.id).map_or(&[][..], Vec::as_slice),

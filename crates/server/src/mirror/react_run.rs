@@ -96,7 +96,7 @@ async fn react_locked(
             return Ok(Vec::new());
         }
         let input = load_react_input(conn, &stored, &state, &events, config, now).await?;
-        let derived = input.as_ref().map(react).unwrap_or_default();
+        let derived = input.as_ref().map_or_default(react);
         for event in &derived {
             append_event(&mut *conn, record_id, &new_event(event.clone())).await?;
         }

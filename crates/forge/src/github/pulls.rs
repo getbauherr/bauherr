@@ -98,13 +98,12 @@ impl Github {
         let messages: Vec<&str> = answer
             .get("errors")
             .and_then(Value::as_array)
-            .map(|errors| {
+            .map_or_default(|errors| {
                 errors
                     .iter()
                     .map(|e| e.get("message").and_then(Value::as_str).unwrap_or_default())
                     .collect()
-            })
-            .unwrap_or_default();
+            });
         if messages.is_empty() {
             Ok(())
         } else {

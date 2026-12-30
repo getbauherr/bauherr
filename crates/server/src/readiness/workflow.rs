@@ -123,9 +123,7 @@ fn key_text(key: &Value) -> Option<String> {
 }
 
 fn keys(value: Option<&Value>) -> Vec<String> {
-    mapping(value)
-        .map(|found| found.keys().filter_map(key_text).collect())
-        .unwrap_or_default()
+    mapping(value).map_or_default(|found| found.keys().filter_map(key_text).collect())
 }
 
 fn list(value: Option<&Value>) -> Vec<String> {

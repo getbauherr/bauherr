@@ -71,7 +71,7 @@ impl From<LimitsRow> for ConnectionLimits {
     fn from(row: LimitsRow) -> Self {
         Self {
             kind: row.kind,
-            limits: row.limits.map(|Json(limits)| limits).unwrap_or_default(),
+            limits: row.limits.map_or_default(|Json(limits)| limits),
         }
     }
 }

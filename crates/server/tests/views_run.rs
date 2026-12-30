@@ -584,14 +584,12 @@ async fn model_cost_ticket(
     accepted_days_ago: Option<i64>,
     usage: &[Usage],
 ) {
-    let events = accepted_days_ago
-        .map(|days| {
-            vec![views_support::ev(
-                days * views_support::DAY,
-                "result.accepted",
-            )]
-        })
-        .unwrap_or_default();
+    let events = accepted_days_ago.map_or_default(|days| {
+        vec![views_support::ev(
+            days * views_support::DAY,
+            "result.accepted",
+        )]
+    });
     let id = views_support::record(
         &app.pool,
         world,

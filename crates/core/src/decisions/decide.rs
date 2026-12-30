@@ -67,10 +67,8 @@ pub fn events_of(
     let input = DecisionInput {
         note: note.to_owned(),
         criteria: criteria.to_vec(),
-        patch_id: patch.map(|patch| patch.id.clone()).unwrap_or_default(),
-        head_sha: patch
-            .map(|patch| patch.head_sha.clone())
-            .unwrap_or_default(),
+        patch_id: patch.map_or_default(|patch| patch.id.clone()),
+        head_sha: patch.map_or_default(|patch| patch.head_sha.clone()),
         question: state
             .card
             .as_ref()
@@ -144,7 +142,7 @@ pub fn dropped_of(
 /// What the forge is told when the owner archives or discards a Ticket; `verb` is `Archived` or `Discarded`.
 pub fn not_planned(verb: &str, person: &Person, note: Option<&str>) -> Vec<Effect> {
     let name = person.name.as_deref().unwrap_or("the owner");
-    let cite = note.map(|note| format!(": {note}")).unwrap_or_default();
+    let cite = note.map_or_default(|note| format!(": {note}"));
     vec![
         Effect::Question {
             body: format!("{verb} by {name}{cite}."),

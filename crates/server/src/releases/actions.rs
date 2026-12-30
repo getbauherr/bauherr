@@ -121,7 +121,7 @@ fn unreleased(at: ProductAt) -> NotesAt<'static> {
 /// `POST /api/releases/{product}/notes/write`: words the notes of what is merged since the last release.
 pub async fn write_notes(releaser: &Releaser, at: ProductAt) -> Result<ActionResult> {
     let view = in_product(releaser, at).await?;
-    let tickets = view.ready.map(|ready| ready.tickets).unwrap_or_default();
+    let tickets = view.ready.map_or_default(|ready| ready.tickets);
     let notes = unreleased(at);
     answered(write_notes_for(&releaser.pool, releaser.llm.as_ref(), &notes, &tickets).await)
 }
@@ -161,8 +161,7 @@ pub async fn add_note(
     };
     let release: Vec<i64> = view
         .ready
-        .map(|ready| ready.tickets.iter().map(|ticket| ticket.number).collect())
-        .unwrap_or_default();
+        .map_or_default(|ready| ready.tickets.iter().map(|ticket| ticket.number).collect());
     answered(add_item(&releaser.pool, &unreleased(at), kind, &edit, &release).await)
 }
 

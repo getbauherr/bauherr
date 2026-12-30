@@ -73,7 +73,7 @@ async fn insights(
     query: Result<Query<InsightsQuery>, QueryRejection>,
 ) -> Result<Json<InsightsPageView>> {
     let workspace = access.current.ok_or(ApiError::NotFound)?;
-    let query = query.map(|Query(query)| query).unwrap_or_default();
+    let query = query.map_or_default(|Query(query)| query);
     let view = insights_page(
         &state.pool,
         workspace.id,

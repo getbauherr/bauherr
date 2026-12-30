@@ -136,8 +136,7 @@ pub async fn read_release_state(
             at: stamped.at,
             notes: stamped
                 .release
-                .map(|release| release.body.chars().take(NOTES_MAX).collect())
-                .unwrap_or_default(),
+                .map_or_default(|release| release.body.chars().take(NOTES_MAX).collect()),
             url: stamped.release.map(|release| release.url.clone()),
         };
         found.push((version, stamped.sha));

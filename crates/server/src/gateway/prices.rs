@@ -209,10 +209,7 @@ impl Gateway {
         message: String,
     ) -> Result<PriceStatus, GatewayError> {
         let status = PriceStatus {
-            fetched_at: before
-                .as_ref()
-                .map(|b| b.fetched_at.clone())
-                .unwrap_or_default(),
+            fetched_at: before.as_ref().map_or_default(|b| b.fetched_at.clone()),
             attempted_at: stamp.to_owned(),
             source: source.to_owned(),
             generated_at: before.as_ref().and_then(|b| b.generated_at.clone()),

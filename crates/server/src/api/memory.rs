@@ -29,7 +29,7 @@ async fn page(
     query: Result<Query<MemoryQuery>, QueryRejection>,
 ) -> Result<Json<MemoryView>> {
     let who = who(access)?;
-    let query = query.map(|Query(query)| query).unwrap_or_default();
+    let query = query.map_or_default(|Query(query)| query);
     Ok(Json(memory_view(&state, &who, &query).await?))
 }
 

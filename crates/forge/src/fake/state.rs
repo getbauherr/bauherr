@@ -158,10 +158,7 @@ impl Repo {
     }
 
     pub fn sha_of(&self, branch: &str) -> String {
-        self.branches
-            .get(branch)
-            .map(|b| b.sha.clone())
-            .unwrap_or_default()
+        self.branches.get(branch).map_or_default(|b| b.sha.clone())
     }
 
     pub fn pr_mut(&mut self, number: i64) -> Result<&mut PullRequest, ForgeError> {

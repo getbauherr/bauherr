@@ -312,8 +312,7 @@ impl Session {
         let tail = self
             .stderr
             .lock()
-            .map(|text| text.trim().to_owned())
-            .unwrap_or_default();
+            .map_or_default(|text| text.trim().to_owned());
         let crash = match status {
             Ok(Ok(status)) if !status.success() => {
                 let last = tail.lines().last().unwrap_or_default();

@@ -106,7 +106,7 @@ async fn audit(
     query: Result<Query<AuditQuery>, QueryRejection>,
 ) -> Result<Json<Vec<AuditRow>>> {
     let workspace = access.current.ok_or(ApiError::NotFound)?;
-    let query = query.map(|Query(query)| query).unwrap_or_default();
+    let query = query.map_or_default(|Query(query)| query);
     let rows = load_audit(&state.pool, workspace.id, query.actor.as_deref()).await?;
     Ok(Json(rows.into_iter().map(Into::into).collect()))
 }

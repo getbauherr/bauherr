@@ -162,8 +162,7 @@ pub fn blockers(value: Option<&Value>) -> Vec<Blocker> {
     };
     value
         .and_then(Value::as_array)
-        .map(|list| list.iter().map(blocker).collect())
-        .unwrap_or_default()
+        .map_or_default(|list| list.iter().map(blocker).collect())
 }
 
 pub fn fold_options(value: Option<&Value>) -> FoldOptions {

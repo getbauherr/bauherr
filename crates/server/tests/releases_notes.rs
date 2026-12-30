@@ -70,11 +70,7 @@ impl Notes {
 
     async fn read(&self) -> Vec<NoteItem> {
         let stored = read_notes(&self.rig.app.pool, self.at().product, UNRELEASED);
-        stored
-            .await
-            .unwrap()
-            .map(|notes| notes.items)
-            .unwrap_or_default()
+        stored.await.unwrap().map_or_default(|notes| notes.items)
     }
 
     async fn edit(&self, id: &str, title: &str, text: &str) {

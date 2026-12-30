@@ -119,7 +119,7 @@ fn row_of(
         runs: row.runs,
         requests: round(row.requests),
         failed: round(row.failed),
-        failed_share: (row.requests != 0.0).then(|| row.failed / row.requests),
+        failed_share: (row.requests != 0.0).then_some(row.failed / row.requests),
         cost: row.cost,
         unpriced: row.unpriced,
         unpriced_requests: round(row.unpriced_requests),
@@ -192,11 +192,11 @@ pub fn model_cost_view(
         rows,
         total,
         accepted,
-        per_accepted: (accepted != 0 && total != 0.0).then(|| total / accepted as f64),
+        per_accepted: (accepted != 0 && total != 0.0).then_some(total / accepted as f64),
         requests: round(requests),
         unpriced_requests,
         has_unpriced: unpriced_requests > 0,
-        failed_share: (requests != 0.0).then(|| failed / requests),
+        failed_share: (requests != 0.0).then_some(failed / requests),
         top,
     }
 }

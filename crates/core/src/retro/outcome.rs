@@ -110,9 +110,7 @@ pub fn build_outcome(
     Ok(Outcome {
         documents,
         tickets,
-        saved: earlier
-            .map(|outcome| outcome.saved.clone())
-            .unwrap_or_default(),
+        saved: earlier.map_or_default(|outcome| outcome.saved.clone()),
     })
 }
 

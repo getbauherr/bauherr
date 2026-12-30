@@ -337,14 +337,12 @@ async fn measure_outside(
         )
     };
     let from_key = from.date_naive().to_string();
-    let mut days: BTreeMap<String, f64> = previous
-        .map(|p| {
-            p.days
-                .into_iter()
-                .filter(|(day, _)| *day < from_key)
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut days: BTreeMap<String, f64> = previous.map_or_default(|p| {
+        p.days
+            .into_iter()
+            .filter(|(day, _)| *day < from_key)
+            .collect()
+    });
     days.extend(attribution.outside_runs(&runs, &requests));
     set_state(
         pool,

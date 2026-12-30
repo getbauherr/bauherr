@@ -122,8 +122,7 @@ pub fn draft_view(
             .collect(),
         missing: ready
             .as_ref()
-            .map(|ready| ready.missing.iter().map(|field| field.label).collect())
-            .unwrap_or_default(),
+            .map_or_default(|ready| ready.missing.iter().map(|field| field.label).collect()),
         complete: ready.is_some_and(|ready| ready.complete),
         questions: data.questions.clone(),
         files,

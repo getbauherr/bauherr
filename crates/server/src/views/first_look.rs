@@ -123,10 +123,7 @@ async fn repository_facts(
             repo: row.repo,
             default_branch: row.default_branch,
             branch_protected: row.branch_protected,
-            required_checks_on_forge: row
-                .required_check_names
-                .map(|names| names.0)
-                .unwrap_or_default(),
+            required_checks_on_forge: row.required_check_names.map_or_default(|names| names.0),
             has_agents_file: row.has_agents_file,
             issue_forms: row.issue_form_count.map(i64::from),
             read_at: row.facts_at.as_ref().map(iso),

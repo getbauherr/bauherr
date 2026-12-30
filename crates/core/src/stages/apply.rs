@@ -12,8 +12,7 @@ use crate::record::schema::{
 fn closing(result: &IntakeResult, reason: Closed, forge: CloseReason, auto_close: bool) -> Applied {
     let cite = result
         .duplicate_of
-        .map(|number| format!(" of #{number}"))
-        .unwrap_or_default();
+        .map_or_default(|number| format!(" of #{number}"));
     let body = format!("Closing as {}{cite}: {}", result.outcome, result.reason);
     closed(result, reason, body, forge, auto_close)
 }
@@ -295,11 +294,7 @@ pub(super) fn verify(
         walkthrough: result.walkthrough.clone(),
         not_verified: result.not_verified.clone(),
         outline: result.outline.clone(),
-        cost: record
-            .result
-            .as_ref()
-            .map(|result| result.cost)
-            .unwrap_or_default(),
+        cost: record.result.as_ref().map_or_default(|result| result.cost),
     };
     let event = if passed {
         AppEvent::VerifyPassed {
