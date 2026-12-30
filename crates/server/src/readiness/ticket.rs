@@ -26,6 +26,9 @@ fn wrapped(error: WriteError) -> ReadinessError {
         WriteError::ProductObserving(message) => ReadinessError::Invalid(ReadinessInvalid(
             format!("{message} Switch the Product on in its settings, then try again."),
         )),
+        WriteError::TargetNotFound(message)
+        | WriteError::WrongItemKind(message)
+        | WriteError::HeadMoved(message) => ReadinessError::Invalid(ReadinessInvalid(message)),
         other => ReadinessError::Write(other),
     }
 }
@@ -113,4 +116,35 @@ pub async fn open_readiness_ticket(
     .await?;
     tx.commit().await?;
     Ok(issue.number)
+}
+
+#[cfg(test)]
+mod tests {
+    use bauherr_forge::ForgeError;
+
+    use super::*;
+
+    #[test]
+    fn a_refusal_of_the_writer_is_a_sentence_for_the_person_and_a_forge_failure_is_not() {
+        let observing = WriteError::ProductObserving("Product p is observing.".to_owned());
+        assert_eq!(
+            wrapped(observing).to_string(),
+            "Product p is observing. Switch the Product on in its settings, then try again."
+        );
+        let refusals = [
+            WriteError::TargetNotFound("Product 7 has no repository.".to_owned()),
+            WriteError::WrongItemKind("Item 3 is a pull request.".to_owned()),
+            WriteError::HeadMoved("The pull request moved.".to_owned()),
+        ];
+        for refusal in refusals {
+            let sentence = refusal.to_string();
+            assert!(
+                matches!(wrapped(refusal), ReadinessError::Invalid(ReadinessInvalid(text)) if text == sentence)
+            );
+        }
+        let failure = WriteError::Forge(ForgeError::NotFound {
+            message: "the repository".to_owned(),
+        });
+        assert!(matches!(wrapped(failure), ReadinessError::Write(_)));
+    }
 }
