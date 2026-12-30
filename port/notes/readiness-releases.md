@@ -18,7 +18,9 @@ Code: `crates/server/src/readiness/` (was `readiness.rs`). Tests: `crates/server
 - `ReadinessView` and its `Finding`/`HeldUp` are plain Serialize, no ts-rs: the core readiness types have no TS derive and `web/src/core/readiness/*.ts` holds the hand-written types.
 - `waited_minutes` floors (`div_euclid`) like `Math.floor`; the `views/not_started.rs` copy truncated.
 - `refresh_readiness` returns `sqlx::Result`: a database error ends the run, as the TypeScript threw.
-- The forge call of `open_readiness_ticket` still runs inside the transaction that holds the advisory lock (the TypeScript did); the facts are read on a second pool connection first.
+- The forge call of `open_readiness_ticket` still runs inside the transaction that holds the advisory lock (the TypeScript did); the facts and the opened tickets are read on that same connection, so a press that holds the lock waits for no second connection of its own (the writer still takes its own).
+- `workflow_of` reads a file through a counting visitor and refuses one that holds more than `MAX_VALUES` (100000) values once its aliases are written out, over all its documents: serde_yaml_ng copies every alias, the `yaml` package shared them and stopped at 100 alias uses. A tag on a value is dropped and of a key written twice the last one counts (as `yaml` did). A file with a syntax error is skipped whole; `yaml` kept what it could read of it.
+- `open_readiness_ticket` answers `TargetNotFound`, `WrongItemKind` and `HeadMoved` of the writer as `ReadinessError::Invalid` with the writer's sentence (the TypeScript `WriteError` family); every other writer error stays `Write`.
 - Not ported: `readinessTask` (`check-readiness` handler: see Needs), `releaseBlockedOf`, `findingOf`'s separate load for `proposedChange` (callers use `find_finding` + core `proposed_change`).
 - Tests of `readiness-flow` that need intake or the engine (`enterIssues`, `ticket()` view, hold strip) are covered at their seams: the record is inserted with `source.readiness`, the hold strip by `load_not_started`.
 
@@ -79,7 +81,8 @@ Code: `crates/server/src/releases/` (was `releases.rs`). Tests: `crates/server/t
 | Where | What | Suggested fix |
 |---|---|---|
 | `run_store.rs` `claim` | The 2-minute lease is the only guard between workers; a tick longer than that runs a step twice | Heartbeat, or `FOR UPDATE SKIP LOCKED` |
-| `run.rs` `advance_running` | The first error ends the tick, later runs wait for the next one; a run whose claim another worker holds still counts as advanced | Collect errors per run; count only claimed runs |
+| `run.rs` `advance_running` | The first error ends the tick, later runs wait for the next one; a run whose claim another worker holds still counts as advanced. A running run of a Product that only observes fails every tick, so the runs after it, of any Workspace, do not advance until that Product is switched on or the run is gone | Collect errors per run; count only claimed runs |
+| `notes_store.rs` `change`, `write_notes_for` | Notes are read, changed and written back without a lock: two edits at once keep only the later one | One transaction with `FOR UPDATE` on the notes row |
 | `run.rs` `create` | The unreleased notes are rewritten before the run is created; a refused create leaves the regenerated notes | Write notes and run in one transaction |
 | `steps.rs` `wait` | The 30 minutes count from the `at` of the deploy step; a deploy step that failed and was retried restarts the clock | Count from the first deploy start |
 | `run.rs` `answer` | `check-again` keeps `link` and `at` of the failed step; an answer for a run that has not failed, or an unknown option, does nothing and says nothing | Clear them; answer a refusal |
