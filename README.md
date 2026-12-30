@@ -139,7 +139,7 @@ docker compose build && docker compose up -d
 ```
 
 > [!IMPORTANT]
-> A fresh install has no account, and nothing creates the first Admin yet. Only `bauherr import` brings accounts ([docs/operations.md](docs/operations.md#import)).
+> A fresh install has no account. `bauherr seed --dir <folder> --anthropic-key-file <file> --admin-password-file <file>`, with `BAUHERR_ADMIN_EMAIL` and `GITHUB_TOKEN` set, creates the first Admin together with the `getbauherr` Workspace; there is no other first-run step. `bauherr import` brings the accounts of an old instance ([docs/operations.md](docs/operations.md#import)).
 
 ## Connect your own Claude Code session
 
@@ -177,7 +177,7 @@ To work several tickets from one session, connect with a capacity of 1 to 4. For
 
 ## Status and roadmap
 
-Pre-release. The factory builds Bauherr itself. The server, Runner and CLI are being moved from TypeScript to Rust; differences are listed in [docs/port/behaviour-changes.md](docs/port/behaviour-changes.md), known problems in [docs/port/defects.md](docs/port/defects.md).
+Pre-release. The factory builds Bauherr itself. The server, Runner and CLI were moved from TypeScript to Rust; differences are listed in [docs/port/behaviour-changes.md](docs/port/behaviour-changes.md), known problems in [docs/port/defects.md](docs/port/defects.md).
 
 ## FAQ
 

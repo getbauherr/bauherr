@@ -308,14 +308,3 @@ pub fn evaluate(facts: &ReadinessFacts) -> Vec<Finding> {
     findings.extend(release_checks(facts));
     findings
 }
-
-pub fn describe_change(change: &Change) -> String {
-    match change {
-        Change::RequiredChecks { names } => names.join(", "),
-        Change::RiskAreas { sets } => sets
-            .iter()
-            .map(|set| format!("{}: {}", set.name, set.paths.join(", ")))
-            .collect::<Vec<_>>()
-            .join("\n"),
-    }
-}

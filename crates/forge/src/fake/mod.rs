@@ -54,7 +54,7 @@ impl FakeOptions {
     }
 }
 
-/// In-memory forge for tests and the e2e seed. Behaviour: `port/design/forge.md` section 4.
+/// In-memory forge for tests and the e2e seed.
 #[derive(Debug)]
 pub struct FakeForge {
     state: Mutex<State>,

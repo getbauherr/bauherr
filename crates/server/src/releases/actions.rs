@@ -1,4 +1,4 @@
-//! What the routes of the releases page call (`port/design/api.md` 2.8). A write answers `ActionResult`: a
+//! What the routes of the releases page call (`docs/api.md` 2.8). A write answers `ActionResult`: a
 //! refusal the page shows is its `error`; a Product that is not one of the Workspace is `NotFound`.
 
 use axum::http::StatusCode;

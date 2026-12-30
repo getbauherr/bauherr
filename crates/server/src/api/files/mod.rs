@@ -1,4 +1,4 @@
-//! Conversations, files and pictures (api.md 2.5, 2.6): messages, conversation files, run pictures, the
+//! Conversations, files and pictures (docs/api.md 2.5, 2.6): messages, conversation files, run pictures, the
 //! upload address of a run, and the signed links of request files and pictures. A refusal of access is an
 //! empty 404.
 

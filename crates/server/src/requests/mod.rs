@@ -17,7 +17,7 @@ pub use self::comments::{
     post_comment, request_conversation,
 };
 pub use self::error::{RequestsError, Result, is_forge_refusal};
-pub use self::handover::{hand_over, mark_delivered, unseen_comments};
+pub use self::handover::{hand_over, unseen_comments};
 pub use self::issue_comment::{CommentDeps, comment_on_request, send_to_issue};
 pub use self::send::{SendInput, Sent, send_request, source_of};
 pub use self::similar::similar_open;

@@ -13,8 +13,8 @@ use ts_rs::TS;
 use crate::limits::read::words;
 
 pub use checks::{
-    agents_file, branch_protection, checks_not_started, ci_runs, describe_change, evaluate,
-    issue_forms, names_test_command, required_checks, risk_areas, sessions,
+    agents_file, branch_protection, checks_not_started, ci_runs, evaluate, issue_forms,
+    names_test_command, required_checks, risk_areas, sessions,
 };
 pub use fix::{
     ReadinessInvalid, SettingData, SettingTarget, check_id_of, proposed_change, setting_data,

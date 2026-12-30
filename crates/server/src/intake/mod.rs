@@ -3,7 +3,6 @@
 
 mod adopt;
 mod candidates;
-mod connected;
 mod enter;
 mod facts;
 mod held;
@@ -13,7 +12,6 @@ mod timing;
 
 pub use adopt::{Adoptable, load_adoptions};
 pub use candidates::{Classified, ClassifyFilter, classified_all, classified_in};
-pub use connected::mark_connected;
 pub use enter::{after_stored, enter_issues};
 pub use facts::load_intake_facts;
 pub use held::{HeldItem, held_items};

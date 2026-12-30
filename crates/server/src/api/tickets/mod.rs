@@ -1,4 +1,4 @@
-//! The ticket and run pages and the actions on a ticket (api.md 2.3). A record or run of another Workspace
+//! The ticket and run pages and the actions on a ticket (docs/api.md 2.3). A record or run of another Workspace
 //! is an empty 404.
 
 mod actions;

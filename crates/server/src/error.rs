@@ -25,7 +25,7 @@ impl ActionResult {
     }
 }
 
-/// The error of the server crate. As a response: `port/design/api.md` 1.2.
+/// The error of the server crate. As a response: `docs/api.md` 1.2.
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
     /// No access, or no such thing: 404 without a body, never 403.

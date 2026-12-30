@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-/// The raw strings of a form body: every field a list, as `api.md` 1.3 sends them.
+/// The raw strings of a form body: every field a list, as docs/api.md 1.3 sends them.
 #[derive(Debug, Clone, Default)]
 pub struct Form(BTreeMap<String, Vec<String>>);
 

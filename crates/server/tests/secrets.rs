@@ -13,7 +13,7 @@ fn with_keys(encryption: &str, secret: &str) -> Keys {
     }
 }
 
-/// Produced by `encrypt` of `apps/server/src/lib/secrets.ts` with `ENCRYPTION_KEY=throwaway-test-key-for-port`.
+/// Produced by `encrypt` of the TypeScript server at commit e08a3e51 with `ENCRYPTION_KEY=throwaway-test-key-for-port`.
 const FROM_TYPESCRIPT: [(&str, &str); 2] = [
     (
         "enc:v1:rU747uUuqcS466Oh262AOvCADaz8+z9JNWQBslQaDcsAmLwHmGJPls97rWgTaHDbbjWqdNeBkg==",

@@ -1,5 +1,6 @@
 //! Intake, refine and requests against the TypeScript they were ported from: the files in `vectors/` hold the
-//! calls made on the TypeScript and what it answered.
+//! calls made on the TypeScript and what it answered. The vectors were
+//! produced from the TypeScript server at commit e08a3e51 and are now fixed data.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::assert_is_empty)]
 

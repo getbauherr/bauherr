@@ -1,6 +1,6 @@
 # Behaviour changes
 
-Deliberate differences to the TypeScript version that a user, operator, agent or forge can notice. Each entry says what changed, why, and where to revert it. Changes of code structure alone are not listed. The heading names the area of the port. Paths are under `crates/`; `server/` means `server/src/`.
+Deliberate differences to the TypeScript version that a user, operator, agent or forge can notice. Each entry says what changed, why, and where to revert it. Changes of code structure alone are not listed. The heading names the area of the port. Paths are under `crates/`; `server/` means `server/src/`. Owner decisions of 2026-12-22: Rust core with the React UI kept as a static SPA, a new reduced schema with a one-off import, everything on `main` ported, issues #624 and #562 designed for but not built.
 
 ## On purpose, decided for the port
 
@@ -28,6 +28,7 @@ Deliberate differences to the TypeScript version that a user, operator, agent or
 | OIDC is on even when `PUBLIC_URL` is not set (default used) | The default hides "not set" | `server/auth/oidc/mod.rs#missing`, `server/config.rs` |
 | A failed ID token check drops the cached discovery document | Key rotation heals without restart | `server/auth/oidc/flow.rs` |
 | Sign-in with an empty body answers 400 with a sentence | Was a 500 page | `server/api/auth.rs` |
+| A page address the signed-in account may not see answers 200 with the SPA's not-found page; the API still answers 404 | The server serves `index.html` for every page | `web/src/router.tsx` |
 | Two racing account writes: the second gets 409 | Was a validation error on `id` | `server/auth/people.rs#update` |
 
 ## Install and CLI (cli, wiring)
@@ -57,7 +58,6 @@ Deliberate differences to the TypeScript version that a user, operator, agent or
 | A form value that is not a string is refused with 400 | The app sends strings | `server/api/forms.rs` |
 | Path ids that are no integer answer 404 | Typed ids | `server/api/settings/` |
 | An unknown account answers `{error:"Not Found"}`, not 404 | Payload's message kept | `server/api/settings/people.rs` |
-| Readiness writes answer "not available" until the readiness area is connected | Port in progress | `server/api/settings/` |
 | A forge Connection cannot change its kind | The old form allowed it | `server/settings/connections.rs` |
 | LLM Connection save and delete run the gateway steps inside the transaction; a gateway failure rolls back. A gateway error also refuses creating a Workspace | No half-written state | `server/settings/llm.rs`, `workspaces.rs#create` |
 | Validation sentences are rewritten from Payload's English strings and may differ slightly | Payload is gone | `server/settings/form.rs` |
@@ -148,3 +148,8 @@ Deliberate differences to the TypeScript version that a user, operator, agent or
 | A release step fails on every error except an observing Product | As before | `server/releases/run.rs` |
 | A failed refine turn is logged after the transaction rolled back | One error path | `server/refine/turn.rs` |
 | Retro: a range is read from the form on the server; an empty edit is refused after the permission check; a form without Product or range answers neither field | Server reads the form | `server/retro`, `core/src/retro` |
+| A JSON body over 1 MiB answers 413 on every typed route | One body reader | `server/api/forms.rs` |
+| An upload locks the record row in its transaction, not the advisory lock: uploads of one record still go one after the other, the advance is not waited for | No pool slot held twice | `server/attachments/store.rs` |
+| An `X-File-Name` that does not URI-decode is stored with replacement characters | Was a 500 | `server/api/files/conversations.rs` |
+| The admin seed reads all four inputs before writing, and the Admin also gets a membership of the Workspace | The script failed half way | `server/seed/admin.rs` |
+| A workflow file with more than 100000 values once aliases are written out is refused | The YAML library copies every alias | `server/readiness/workflow.rs` |

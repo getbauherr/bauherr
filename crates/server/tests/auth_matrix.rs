@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
 
-/// The actors of `port/design/api.md` 5 that need no resource: V, L, PO, B, A, in this order.
+/// The actors of `docs/api.md` 5 that need no resource: V, L, PO, B, A, in this order.
 const ACTORS: [&str; 5] = ["V", "L", "PO", "B", "A"];
 
 #[derive(Debug, Clone, Copy)]
