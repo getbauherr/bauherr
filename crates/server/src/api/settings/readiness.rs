@@ -11,7 +11,6 @@ use bauherr_core::readiness::{
 use super::support::{id_of, trimmed, workspace};
 use crate::api::extract::{Admin, Bauherr};
 use crate::api::forms::{FormBody, FormError, FormResult, FormState};
-use crate::api::releases::forge_writer;
 use crate::error::ApiError;
 use crate::forge_io::writer::WriteError;
 use crate::mirror::LiveNeighbours;
@@ -130,7 +129,7 @@ async fn ticket(
     };
     open_readiness_ticket(
         &state.pool,
-        &forge_writer(&state),
+        &state.writer,
         &person,
         workspace.id,
         product,

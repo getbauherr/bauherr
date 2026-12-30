@@ -1,9 +1,29 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use serde::Serialize;
 use serde_json::json;
+use ts_rs::TS;
 
 pub type Result<T, E = ApiError> = std::result::Result<T, E>;
+
+/// The answer of a typed action: `{}` when done, `error` with the sentence of a refusal.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct ActionResult {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub error: Option<String>,
+}
+
+impl ActionResult {
+    #[must_use]
+    pub fn refused(sentence: impl Into<String>) -> Self {
+        Self {
+            error: Some(sentence.into()),
+        }
+    }
+}
 
 /// The error of the server crate. As a response: `port/design/api.md` 1.2.
 #[derive(Debug, thiserror::Error)]

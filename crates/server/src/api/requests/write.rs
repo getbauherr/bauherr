@@ -1,7 +1,5 @@
 //! The `POST` rows of the request area: start a request, the turns of its chat, comments on a sent one.
 
-use std::sync::Arc;
-
 use axum::Json;
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{Path, State};
@@ -17,32 +15,20 @@ use serde_json::{Value, json};
 
 use super::{REQUEST_PRODUCT_COOKIE, granted, opened, positive, readable_products};
 use crate::api::extract::{Account, ProductOwner, Role, Session, WORKSPACE_COOKIE};
+use crate::api::forms::ActionResult;
 use crate::auth::access::{current, may_open_request, workspaces_of};
 use crate::auth::cookies::{self, SetCookie};
 use crate::error::{ApiError, Result};
-use crate::forge_io::writer::{ForgeWriter, writer_for};
-use crate::mirror::OwnWrites;
 use crate::requests::{
     CommentDeps, NewComment, RequestsError, SendInput, Turn, choose_type, close_request,
     comment_on_request, join_existing, request_conversation, send_request, start_request,
     take_turn,
 };
-use crate::retro::actions::ActionResult;
 use crate::state::AppState;
 use crate::views::draft_state::{RequestState, request_state};
 
 const REQUEST_PRODUCT_MAX_AGE_S: i64 = 31_536_000;
 const BAD_COMMENT: &str = "Write a comment or attach a file.";
-
-/// A forge writer as the engine has one: its own writes reach the Mirror at once.
-pub fn writer(state: &AppState) -> ForgeWriter {
-    writer_for(
-        state.pool.clone(),
-        state.forges.clone(),
-        state.clock.clone(),
-        Arc::new(OwnWrites::new(state.pool.clone())),
-    )
-}
 
 /// The JSON body of a typed route; `otherwise` when it does not have the shape.
 pub fn typed<T: DeserializeOwned>(
@@ -144,7 +130,7 @@ async fn perform(
         }
         RequestAction::Type { kind } => choose_type(&state.pool, id, kind).await,
         RequestAction::Join => {
-            join_existing(&state.pool, &writer(state), id, role_of(account)).await
+            join_existing(&state.pool, &state.writer, id, role_of(account)).await
         }
         RequestAction::Close => close_request(&state.pool, id).await,
         RequestAction::Send => {
@@ -154,7 +140,7 @@ async fn perform(
                 role: role_of(account),
             };
             let origin = state.config.public_url();
-            send_request(&state.pool, &writer(state), &state.keys, origin, &input)
+            send_request(&state.pool, &state.writer, &state.keys, origin, &input)
                 .await
                 .map(|_| ())
         }
@@ -271,10 +257,9 @@ pub(super) async fn comment(
         role: role_of(account),
         actor_id: account.id.to_string(),
     };
-    let writer = writer(&state);
     let deps = CommentDeps {
         pool: &state.pool,
-        writer: Some(&writer),
+        writer: Some(&state.writer),
         clock: state.clock.as_ref(),
         keys: &state.keys,
         origin: state.config.public_url(),

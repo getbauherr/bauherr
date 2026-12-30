@@ -19,7 +19,7 @@ use ts_rs::TS;
 use super::extract::{Access, Account, Bauherr};
 use crate::error::{ApiError, Result};
 use crate::state::AppState;
-use crate::views::borrowed::find_steer_conversation;
+use crate::steer::find_steer_conversation;
 use crate::views::error::store_error;
 use crate::views::messages::{MessageView, messages_of};
 use crate::views::run::run_page;

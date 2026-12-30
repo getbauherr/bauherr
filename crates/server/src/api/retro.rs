@@ -7,12 +7,13 @@ use axum::{Json, Router};
 use serde::Deserialize;
 
 use super::extract::{Access, Bauherr};
-use super::requests::{typed, writer};
+use super::forms::ActionResult;
+use super::requests::typed;
 use crate::error::{ApiError, Result};
 use crate::retro::Who;
 use crate::retro::actions::{
-    ActionResult, OutcomeDecideRequest, OutcomeEditRequest, OutcomeResult, ProposalRef,
-    StartRetroRequest, StartRetroResult, action, outcome_result, start_retro_action,
+    OutcomeDecideRequest, OutcomeEditRequest, OutcomeResult, ProposalRef, StartRetroRequest,
+    StartRetroResult, action, outcome_result, start_retro_action,
 };
 use crate::retro::apply::apply_retro;
 use crate::retro::converse::{accept_proposal, prepare_opening, send_message};
@@ -192,6 +193,6 @@ async fn apply(
     Path(id): Path<String>,
 ) -> Result<Json<OutcomeResult>> {
     let who = who(access)?;
-    let done = apply_retro(&state, &writer(&state), &who, retro_id(&id)?).await;
+    let done = apply_retro(&state, &state.writer, &who, retro_id(&id)?).await;
     Ok(Json(outcome_result(done)?))
 }
