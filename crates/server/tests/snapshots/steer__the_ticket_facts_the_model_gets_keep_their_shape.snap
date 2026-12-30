@@ -1,0 +1,5 @@
+---
+source: crates/server/tests/steer.rs
+expression: "bauherr_server::steer::context_of(&view)"
+---
+{"ticket":{"number":1,"title":"list is empty","stage":"verify","waitingOn":"owner"},"goal":"Show the rows in the list","criteria":[{"id":"c1","text":"The list shows its rows","status":"open"},{"id":"c2","text":"The list loads without an error","status":"open"},{"id":"c3","text":"The page looks right","status":"open"}],"dropped":[],"pending":{"ask":"question:agent","question":"Keep the emails?","options":["Keep them","Not sure","drop-criteria","accept-anyway","own-answer","back-to-brief"],"recommended":null},"failures":[],"findings":[],"youDecided":[]}
