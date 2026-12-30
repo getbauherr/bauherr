@@ -1,4 +1,5 @@
 use bauherr_core::events::Stage;
+use bauherr_core::runs::steps::{CheckStatus, CriteriaChecks, StepInput};
 use bauherr_server::runs::leases::{
     EXPIRY_REASON, Expired, Heartbeat, LEASE, authorize, expire, heartbeat, release, release_live,
 };
@@ -13,8 +14,8 @@ use crate::common::World;
 use crate::support::refusal;
 use crate::{claim_builder, claimed, later, queued, status_of, t0};
 
-fn step(at: DateTime<Utc>, text: &str) -> Value {
-    json!({ "at": bauherr_server::api::iso(at), "text": text })
+fn step(text: &str) -> StepInput {
+    StepInput::Text(text.to_owned())
 }
 
 async fn beat(
@@ -22,7 +23,7 @@ async fn beat(
     run: i64,
     token: &str,
     now: DateTime<Utc>,
-    step: Option<&Value>,
+    step: Option<&StepInput>,
 ) -> Result<Run, StoreError> {
     let mut conn = pool.acquire().await.unwrap();
     heartbeat(
@@ -38,6 +39,13 @@ async fn beat(
     .await
 }
 
+fn ticks(pairs: &[(&str, &str)]) -> CriteriaChecks {
+    pairs
+        .iter()
+        .map(|(id, status)| ((*id).to_owned(), CheckStatus::from_word(status).unwrap()))
+        .collect()
+}
+
 fn checks(pairs: &[(&str, &str)]) -> Map<String, Value> {
     pairs
         .iter()
@@ -49,7 +57,7 @@ fn checks(pairs: &[(&str, &str)]) -> Map<String, Value> {
 async fn a_heartbeat_extends_the_lease_and_notes_the_step(pool: PgPool) {
     let world = World::seed(&pool, "alpha").await;
     let (_, held) = claimed(&pool, &world, 1001).await;
-    let reading = step(later(60_000), "reading");
+    let reading = step("reading");
 
     let first = beat(
         &pool,
@@ -87,8 +95,8 @@ async fn a_heartbeat_lays_its_criterion_checks_over_the_stored_ones(pool: PgPool
     assert_eq!(held.run.criteria_checks, Map::new());
 
     for ticked in [
-        checks(&[("c1", "met"), ("c2", "open")]),
-        checks(&[("c2", "met"), ("c3", "open")]),
+        ticks(&[("c1", "met"), ("c2", "open")]),
+        ticks(&[("c2", "met"), ("c3", "open")]),
     ] {
         let now = Heartbeat {
             now: t0(),
@@ -113,7 +121,7 @@ async fn a_run_keeps_its_newest_50_steps(pool: PgPool) {
     let (_, held) = claimed(&pool, &world, 1001).await;
 
     for n in 1..=52 {
-        let noted = step(later(n), &format!("s{n}"));
+        let noted = step(&format!("s{n}"));
         beat(
             &pool,
             held.run.id,
@@ -145,7 +153,7 @@ async fn a_wrong_token_is_refused_and_leaves_the_run_alone(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
 
     for token in ["nope", other.token.expose()] {
-        let noted = step(t0(), "x");
+        let noted = step("x");
         assert_eq!(
             refusal(beat(&pool, run, token, later(5), Some(&noted)).await),
             sentence
