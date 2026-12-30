@@ -8,7 +8,7 @@ use base64::Engine as _;
 use super::*;
 use crate::server::{Beat, Outcome, Problem, Sealed, Verdict};
 use crate::testing::mock::{MockServer, work};
-use crate::testing::{FakeClaude, Origin, emit, git};
+use crate::testing::{FakeClaude, Origin, RUN_USERS, emit, git, give_to};
 use crate::uid_pool::{FIRST_RUN_UID, UidPool};
 
 fn stream(text: &str, is_error: bool, cost: f64) -> Vec<String> {
@@ -542,20 +542,10 @@ async fn a_process_the_agent_left_in_the_background_is_dead_before_the_push_toke
     nothing_of_the_agent_lives_when_the_token_is_used(&run).await;
 }
 
-/// Hands the files under `path` to the run user, who pushes into the origin and whose git refuses a
-/// repository of another owner.
-fn give_to(path: &std::path::Path, uid: u32) {
-    std::os::unix::fs::chown(path, Some(uid), Some(uid)).unwrap();
-    if path.is_dir() {
-        for entry in std::fs::read_dir(path).unwrap() {
-            give_to(&entry.unwrap().path(), uid);
-        }
-    }
-}
-
 #[tokio::test]
 #[ignore = "needs root: a process that left the process group is only found by killing the run uid"]
 async fn a_daemon_of_the_run_user_is_dead_before_the_push_token_is_used() {
+    let _users = RUN_USERS.lock().await;
     let mut run = run(&[background_agent("setsid")]);
     run.config.uids = Arc::new(UidPool::detect());
     give_to(run.origin.root.path(), FIRST_RUN_UID);

@@ -418,7 +418,9 @@ async fn the_agent_is_the_run_user_with_only_the_allowlisted_environment_and_no_
 {
     use std::os::unix::fs::PermissionsExt as _;
 
+    let _users = crate::testing::RUN_USERS.lock().await;
     let origin = crate::testing::Origin::new();
+    crate::testing::give_to(origin.root.path(), crate::uid_pool::FIRST_RUN_UID);
     let pool = Arc::new(crate::uid_pool::UidPool::detect());
     let repo = crate::clone::Repo::clone(
         &crate::clone::CloneOptions::new(&origin.url(), "main", "T", "b"),
