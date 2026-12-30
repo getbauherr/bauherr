@@ -14,25 +14,22 @@ accept the Result and answer Questions. Self-hosted, with an audit trail and a b
 ![Status: pre-release](https://img.shields.io/badge/Status-pre--release-orange)
 [![CI](https://github.com/getbauherr/bauherr/actions/workflows/ci.yml/badge.svg)](https://github.com/getbauherr/bauherr/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/getbauherr/bauherr?logo=github&label=release)](https://github.com/getbauherr/bauherr/releases/latest)
-[![npm](https://img.shields.io/npm/v/bauherr?logo=npm)](https://www.npmjs.com/package/bauherr)
 [![Website](https://img.shields.io/badge/Website-getbauherr.dev-2552c4)](https://getbauherr.dev/)
 [![Licence: Apache-2.0](https://img.shields.io/github/license/getbauherr/bauherr)](LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)](https://nextjs.org/)
-[![Payload](https://img.shields.io/badge/Payload-3-000?logo=payloadcms)](https://payloadcms.com/)
+[![Rust](https://img.shields.io/badge/Rust-axum-000?logo=rust)](https://www.rust-lang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169e1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker image](https://img.shields.io/badge/ghcr.io-getbauherr%2Fbauherr-2496ed?logo=docker&logoColor=white)](https://github.com/getbauherr/bauherr/pkgs/container/bauherr)
 [![Platforms](https://img.shields.io/badge/platform-amd64%20%7C%20arm64-lightgrey)](https://github.com/getbauherr/bauherr/pkgs/container/bauherr)
 ![MCP](https://img.shields.io/badge/MCP-server-6b4fbb)
-[![Claude Agent SDK](https://img.shields.io/badge/Claude_Agent_SDK-d97757)](https://docs.claude.com/en/docs/agent-sdk/overview)
+![Claude Code](https://img.shields.io/badge/Claude_Code-d97757)
 
-[Why?](#-why-bauherr) •
-[How it works](#-how-it-works) •
-[Screens](#-screens) •
-[Quick start](#-quick-start) •
-[Status](#-status-and-roadmap) •
-[FAQ](#-faq) •
-[Contributing](#-contributing)
+[Why?](#why-bauherr) •
+[How it works](#how-it-works) •
+[Screens](#screens) •
+[Quick start](#quick-start) •
+[Status](#status-and-roadmap) •
+[FAQ](#faq) •
+[Contributing](#contributing)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-factory-dark.png">
@@ -45,7 +42,7 @@ accept the Result and answer Questions. Self-hosted, with an audit trail and a b
 > **Pre-release.** Bauherr builds itself, but the data model can still change between versions. Back up the database
 > before you upgrade, and read what an agent proposes before you approve it.
 
-## 💡 Why Bauherr?
+## Why Bauherr?
 
 *Bauherr* is German for the person who commissions a building and signs off on the work, not the one who lays the bricks.
 That is the role you get.
@@ -56,9 +53,9 @@ That is the role you get.
 - **Nobody checks their own work.** A review run and a verifier run check every patch. Neither built it, and the server refuses a verdict without proof per criterion.
 - **Your tickets stay in your forge.** GitHub or GitLab is mirrored into the factory database, which is the truth for factory state. One module writes to the forge.
 - **Cost is measured.** Every agent request passes through a bundled gateway with the Workspace's own provider key and budget. Insights shows time and cost per ticket.
-- **Small to run.** Docker and Postgres 17.
+- **Small to run.** One binary, Docker and Postgres 17.
 
-## 🔧 How it works
+## How it works
 
 A ticket moves through six fixed stages. Three roles work them: builder, reviewer and verifier.
 
@@ -93,7 +90,7 @@ Agents run as Claude Code sessions over MCP, or in the headless Runner. A Produc
 
 Glossary: [CONTEXT.md](CONTEXT.md). Standing on the shoulders of others: [Credits](docs/references.md).
 
-## 📸 Screens
+## Screens
 
 <table>
   <tr>
@@ -106,38 +103,45 @@ Glossary: [CONTEXT.md](CONTEXT.md). Standing on the shoulders of others: [Credit
   </tr>
 </table>
 
-## 🚀 Quick start
+## Quick start
 
-Requires Docker with Compose and Node 22.14+. No clone, no build:
+Requirements: Linux host (amd64 or arm64) with Docker and Compose. No clone, no Node.
+
+Install from the image. The install folder is mounted at the same path inside the container, and `--network host` lets the installer check the ports:
 
 ```bash
-npx bauherr init
+dir="$PWD/bauherr"; mkdir -p "$dir"
+docker run --rm --network host -v /var/run/docker.sock:/var/run/docker.sock -v "$dir:$dir" \
+  ghcr.io/getbauherr/bauherr:latest bauherr init --yes --dir "$dir"
 ```
 
-It asks for the install directory, port and public URL (`--yes` takes the defaults; `--dir`, `--port`, `--url` set them), writes `compose.yaml` and a mode-600 `.env` with generated secrets, starts the stack and opens the UI. It checks first that Docker is reachable and the port is free. Re-running `init` keeps the secrets; upgrade with `npx bauherr@latest init`. Other commands: `up`, `down` (`--volumes` deletes the data), `status`, `seed`, `pack lint`. A localhost public URL means polling mode, a public URL enables webhooks.
+`init` writes `compose.yaml`, `deploy/` and a mode-600 dotenv file with generated secrets, then starts the stack. `--port`, `--gateway-port` and `--url` set ports and the public URL. A localhost public URL means polling; a public URL also takes webhooks.
 
-From a source checkout (Node 24 and Bun 1.4 for local development):
+With the `bauherr` binary on the host, the same commands run without the `docker run` wrapper:
+
+| Command | Does |
+|---|---|
+| `bauherr init` | Writes the install files and starts the stack. |
+| `bauherr up` | Starts an installed stack; installs with the defaults if there is none. |
+| `bauherr down [--volumes]` | Stops the stack. `--volumes` deletes the data. |
+| `bauherr status` | Shows the state of the stack. |
+| `bauherr upgrade` | Rewrites the install files to this binary's version and restarts. Keeps ports, URL and secrets. |
+| `bauherr serve` | UI, JSON API and MCP on one port. |
+| `bauherr worker` | Schedules, jobs and the Runner. |
+| `bauherr migrate` | Applies the database migrations. |
+| `bauherr import --from <url>` | One-off import from a TypeScript-version database. |
+
+From a source checkout:
 
 ```bash
 git clone https://github.com/getbauherr/bauherr.git && cd bauherr
 docker compose build && docker compose up -d
 ```
 
-Both start `db` (Postgres 17), `gateway`, `app` (UI, API and MCP on `http://localhost:3000`), `worker` (agent runs) and `poller` (forge polling). Secrets are generated on first start.
+> [!IMPORTANT]
+> A fresh install has no account, and nothing creates the first Admin yet. Only `bauherr import` brings accounts ([docs/operations.md](docs/operations.md#import)).
 
-Create the Admin user, the first Workspace and its Connections. The seed script creates Workspace `getbauherr` for the repository `getbauherr/bauherr`. Further Workspaces, Products and Connections are added under Settings.
-
-```bash
-export GITHUB_TOKEN="$(gh auth token)" BAUHERR_ADMIN_EMAIL=<email>
-docker compose run --rm --no-deps -T \
-  -v ~/.config/bauherr/anthropic-key:/run/anthropic-key:ro -e ANTHROPIC_API_KEY_FILE=/run/anthropic-key \
-  -v ~/.config/bauherr/admin-password:/run/admin-password:ro -e BAUHERR_ADMIN_PASSWORD_FILE=/run/admin-password \
-  -e BAUHERR_ADMIN_EMAIL -e GITHUB_TOKEN app sh -c 'cd /repo/apps/server && bun run seed'
-```
-
-Open `http://localhost:3000`, sign in, add a Product and follow its connect page.
-
-## 🔌 Connect your own Claude Code session
+## Connect your own Claude Code session
 
 Run the roles from your laptop instead of the Runner. Create an agent key under **API keys** in the user menu, then add the MCP server:
 
@@ -157,50 +161,25 @@ The session calls `connect` with a role (builder, reviewer or verifier), then lo
 
 To work several tickets from one session, connect with a capacity of 1 to 4. For each run the session starts one subagent from `pack/agents/bauherr-builder.md` on the tier the context pack names, in its own worktree. A run that stops heartbeating is requeued.
 
-## ⚙️ Configuration
+## Documentation
 
 | What | Where |
 |---|---|
-| `PORT`, `PUBLIC_URL`, `BAUHERR_ENABLE_ADMIN`, `OTEL_ENABLED` | environment or `.env` next to [`compose.yaml`](compose.yaml) |
-| OIDC sign-in (`OIDC_ISSUER`, `OIDC_CLIENT_ID`, ...) | [docs/auth.md](docs/auth.md) |
-| Gateway providers and model catalogs | [`deploy/gateway/`](deploy/gateway), [docs/gateway.md](docs/gateway.md) |
-| Roles and their model tiers, rules, skills | [`pack/`](pack) |
-| Budgets, tiers, Connections | Settings in the UI |
-| Gates, intake and proof per Product | the Product page under Settings, Products |
+| Processes and data flow | [docs/architecture.md](docs/architecture.md) |
+| Environment, health, backup, import, upgrade | [docs/operations.md](docs/operations.md) |
+| Sign-in, OIDC, API keys | [docs/auth.md](docs/auth.md) |
+| Gateway, providers, budgets | [docs/gateway.md](docs/gateway.md) |
+| Using the factory | [docs/ui.md](docs/ui.md), [docs/inbox.md](docs/inbox.md), [docs/requests.md](docs/requests.md) |
+| Roles, rules, skills | [pack/](pack) |
 | Provider credentials and data flows | [docs/legal.md](docs/legal.md) |
+| Working on the code | [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) |
+| Everything else | [docs/README.md](docs/README.md) |
 
-## 🏗️ Architecture
+## Status and roadmap
 
-TypeScript monorepo (Bun workspaces, Node 24). Glossary: [CONTEXT.md](CONTEXT.md).
+Pre-release. The factory builds Bauherr itself. The server, Runner and CLI are being moved from TypeScript to Rust; differences are listed in [docs/port/behaviour-changes.md](docs/port/behaviour-changes.md), known problems in [docs/port/defects.md](docs/port/defects.md).
 
-| Path | Content |
-|---|---|
-| [`apps/server/src/core`](apps/server/src/core) | The lifecycle core: record, engine, gate, mirror, forge writer, runs, memory |
-| [`apps/server/src/modules`](apps/server/src/modules) | One lifecycle module each: intake, brief, build, review, verify |
-| [`apps/server`](apps/server) | Payload 3 on Next.js: UI at `/`, API at `/api`, MCP at `/mcp`, jobs, migrations, e2e tests |
-| [`packages/adapters`](packages/adapters) | GitHub, GitLab and fake forge |
-| [`packages/runner`](packages/runner) | Runs one role with the Claude Agent SDK: shallow clone, credential proxy, hooks |
-| [`packages/cli`](packages/cli) | The `bauherr` npm package |
-| [`pack`](pack) | Open-source core pack: roles, rules and skills |
-| [`deploy`](deploy) | Gateway config template, model catalogs, database init |
-| [`docs`](docs) | UI guide, auth, legal notes, research, design system |
-
-```bash
-bun install
-bun run typecheck   # builds the packages, then type-checks all of them
-bun run lint        # rules in eslint.config.mjs
-bun run test        # needs the compose `db` service on 127.0.0.1:54330
-```
-
-The rules are checks, not prose: see [AGENTS.md](AGENTS.md).
-
-## 🧭 Status and roadmap
-
-Pre-release. The factory builds Bauherr itself.
-- **Live:** the lifecycle from Intake to Done with three roles, the three cards, the risk rule, Back to Brief, mockups in the Brief, before and after in the Result, the Factory view, Inbox, ticket page, Insights, Repo readiness, Memory as three documents with Retro, onboarding of existing projects, the bundled gateway with budgets, GitHub and GitLab, OIDC.
-- **Planned:** ticket relations ([#939](https://github.com/getbauherr/bauherr/issues/939) to [#943](https://github.com/getbauherr/bauherr/issues/943)), requests from Product owners ([#840](https://github.com/getbauherr/bauherr/issues/840) to [#848](https://github.com/getbauherr/bauherr/issues/848)) and releases ([#922](https://github.com/getbauherr/bauherr/issues/922) to [#929](https://github.com/getbauherr/bauherr/issues/929)).
-
-## ❓ FAQ
+## FAQ
 
 <details>
 <summary><b>What does it cost?</b></summary>
@@ -211,7 +190,7 @@ The software is free (Apache-2.0). You pay your model provider. Every Workspace 
 <details>
 <summary><b>Which models and providers can it use?</b></summary>
 
-Roles pick a tier (`cheap`, `standard`, `strong`) in `pack/pack.yaml`. The Workspace maps each tier to a model. The Runner uses Claude Code through the Claude Agent SDK. The gateway fronts the provider you configure under Connections. Credentials must be API keys, see [docs/legal.md](docs/legal.md).
+Roles pick a tier (`cheap`, `standard`, `strong`) in `pack/pack.yaml`. The Workspace maps each tier to a model. The Runner runs the Claude Code CLI. The gateway fronts the provider you configure under Connections. Credentials must be API keys, see [docs/legal.md](docs/legal.md).
 </details>
 
 <details>
@@ -244,10 +223,10 @@ You approve every Brief the risk rule does not approve and accept every Result. 
 A ticket that fails twice or uses up its verify rounds stops on a Question card: retry, give one more round or discard. Archive hides a ticket and releases its run.
 </details>
 
-## 🤝 Contributing
+## Contributing
 
 Open an issue before large changes. No CLA and no sign-off; contributions are Apache-2.0. See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities as described in [SECURITY.md](SECURITY.md), not in public issues.
 
-## 📄 Licence
+## Licence
 
-[Apache-2.0](LICENSE); third-party notices in [NOTICE](NOTICE). Bauherr runs Claude Code via the Claude Agent SDK, which is under Anthropic's Commercial Terms. Every Workspace must bring its own provider credential and API keys only; operators should read [docs/legal.md](docs/legal.md). Not legal advice.
+[Apache-2.0](LICENSE); third-party notices in [NOTICE](NOTICE). The image ships the unmodified Claude Code CLI, which is under Anthropic's Commercial Terms. Every Workspace must bring its own provider credential and API keys only; operators should read [docs/legal.md](docs/legal.md). Not legal advice.

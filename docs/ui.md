@@ -4,7 +4,7 @@ The Bauherr UI is served at `/`. A Bauherr or Admin decides on tickets here and 
 
 ## Building blocks
 
-Pages use shadcn/ui and assistant-ui. Indigo marks actions and selection, emerald success. See `DESIGN.md` for components, palette and type.
+The UI is a single-page app that reads the JSON API. Pages use shadcn/ui and assistant-ui. Indigo marks actions and selection, emerald success. See `DESIGN.md` for components, palette and type.
 
 ## Shell
 
@@ -49,7 +49,7 @@ Six stages: Intake, Brief, Build, Verify, Ship, Done. Every stage is always a co
 - **Filter**: a popover; active filters are removable chips.
 - **Holding up work**: one line per cause stopping several tickets.
 - **Running**: a bar and "step N of M" of the Brief plan. **Stale** (10 minutes silent): dashed card with Restart, which queues the run again. **Back from**: the stage it was sent back from.
-- **Order**: drag a card, press `Alt` and an arrow key, or use its menu.
+- **Order**: drag a card, use the drag handle with Space and the arrow keys, or its menu.
 - **Someday**: the label `bauherr:someday` parks an issue; the view links to the parked ones.
 
 ## Inbox
@@ -119,5 +119,4 @@ Settings are grouped by scope: Account holds Profile and API keys. Workspace hol
 ## Not in the UI, by design
 
 - `/api/health`: a probe for monitoring. The same facts are in Settings, Health.
-- Payload `/admin`: a developer escape hatch behind `BAUHERR_ENABLE_ADMIN=1`.
 - CLI commands, environment flags and background jobs: deployment configuration.
