@@ -37,6 +37,7 @@ Ported as they are.
 | Where | What | Suggested fix |
 |---|---|---|
 | `runs/tools/next_work.rs#run` (TS `tools.ts#nextWork`) | The claim is committed before the pack is built. Only a missing module gives the run back; any other failure of the pack leaves the run claimed until the lease expires | Release on every pack error |
+| `mcp.rs#handle` (TS: the SDK transport) | A batch may hold 100 `fetch_file` calls: a body of a few kilobytes is answered with up to 100 files of 10 MB as base64 in one response held in memory | Answer at most one `tools/call` per batch, or cap the size of an answer |
 | `runs/leases.rs#heartbeat`, `authorize` | Neither looks at `lease_expires_at`: a run whose lease ran out but that no sweep has expired yet still takes heartbeats and proofs | Already in `store.md` |
 
 ## Dropped
