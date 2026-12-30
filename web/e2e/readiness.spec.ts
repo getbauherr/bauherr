@@ -23,12 +23,12 @@ const openProduct = async (page: Page) => {
 }
 
 const forgetRequiredChecks = async (page: Page) => {
-  const id = /products\/(\d+)/.exec(page.url())![1]
-  await page.evaluate((product) => fetch(`/api/products/${product}`, {
-    method: 'PATCH',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ requiredChecks: '' }),
-  }), id)
+  const proof = page.locator('section#proof')
+  const checks = proof.getByRole('group', { name: 'Required checks' }).getByRole('checkbox')
+  await expect(proof.getByRole('button', { name: 'Save proof' })).toBeVisible()
+  for (const box of await checks.all()) await box.uncheck()
+  await proof.getByRole('button', { name: 'Save proof' }).click()
+  await expect(proof.getByRole('status')).toHaveText('Saved')
   await page.reload()
 }
 

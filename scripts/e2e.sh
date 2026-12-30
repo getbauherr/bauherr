@@ -5,7 +5,8 @@
 # Env, all optional: DATABASE_URL, E2E_DB_RESET (command that empties the database; default: psql drops the public
 # schema), BAUHERR_BIN (target/debug/bauherr), WEB_DIST (web/dist), PORT (3411), E2E_OIDC_PORT (3412),
 # FAKE_OIDC_PORT (4411), E2E_DIR (keys and logs; default: a new temp folder), E2E_EMAIL, E2E_PASSWORD_FILE,
-# E2E_WORKERS (1), E2E_RETRIES (0).
+# E2E_WORKERS (1), E2E_RETRIES (0), E2E_FAKE_FORGE (1; 0 starts the servers without the fake forge: perf.spec.ts
+# instead of perf-load.spec.ts, no @fake-forge tests).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -23,7 +24,9 @@ export WEB_DIST=${WEB_DIST:-web/dist}
 export E2E_EMAIL=${E2E_EMAIL:-e2e@example.com}
 export E2E_PASSWORD_FILE=${E2E_PASSWORD_FILE:-$dir/password}
 export SECRET_KEY_FILE=$dir/secret-key ENCRYPTION_KEY_FILE=$dir/encryption-key
-export BAUHERR_E2E_FAKE_FORGE=1 LOGIN_IP_MAX_ATTEMPTS=1000
+fake=${E2E_FAKE_FORGE:-1}
+[ "$fake" = 1 ] || fake=
+export BAUHERR_E2E_FAKE_FORGE=${fake:-0} LOGIN_IP_MAX_ATTEMPTS=1000
 for file in "$E2E_PASSWORD_FILE" "$SECRET_KEY_FILE" "$ENCRYPTION_KEY_FILE" "$dir/oidc-secret"; do
   [ -s "$file" ] || (umask 077 && openssl rand -hex 24 > "$file")
 done
@@ -67,5 +70,5 @@ PORT=$oidc_port PUBLIC_URL=http://localhost:$oidc_port BAUHERR_E2E_OIDC_INSECURE
 pids+=($!)
 up $! "http://localhost:$oidc_port/api/health" || exit 1
 
-(cd web && BASE_URL=http://localhost:$port E2E_OIDC=http://localhost:$oidc_port E2E_FAKE_FORGE=1 \
+(cd web && BASE_URL=http://localhost:$port E2E_OIDC=http://localhost:$oidc_port E2E_FAKE_FORGE=$fake \
   bunx playwright test "$@")
