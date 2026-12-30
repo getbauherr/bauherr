@@ -1,7 +1,6 @@
 # Schema design and import mapping
 
-Schema: `crates/server/migrations/0001_init.sql` (36 tables). Source: `port/old-schema.sql`, `port/spec/data-model.md`,
-section 4 of the other specs, raw SQL under `apps/server/src`. `port/DECISIONS.md` "Data" is binding.
+Schema: `crates/server/migrations/0001_init.sql` (36 tables). The import mapping reads the Payload database of the TypeScript server (commit e08a3e51).
 
 ## 1. Conventions
 
@@ -38,7 +37,7 @@ the import; retired types must keep parsing), `mirror_checks.status` and `.concl
 | salt | `accounts.password_salt`, value unchanged; NULL once the hash is argon2id |
 | login_attempts | `accounts.login_attempts` integer `NOT NULL DEFAULT 0` |
 | session_version | dropped: the `sessions` table replaces the counter. Every place that bumped it (`oidc/callback/account.ts`, sign-out in `lib/actions.ts`) becomes `DELETE FROM sessions WHERE account_id = $1` |
-| enable_a_p_i_key, api_key, api_key_index | dropped: personal API keys are not imported (DECISIONS). A re-issued key is stored as `accounts.api_key_hash` (sha256 hex, NULL = no key) |
+| enable_a_p_i_key, api_key, api_key_index | dropped: personal API keys are not imported. A re-issued key is stored as `accounts.api_key_hash` (sha256 hex, NULL = no key) |
 | reset_password_token, reset_password_expiration, reset_password_requested_at | dropped: no reset flow exists |
 
 ### bauherren_tenants -> memberships
@@ -412,7 +411,7 @@ items) and by a full rehearsal of section 5 into a scratch copy: same row count 
 | integer casts | no fraction in any numeric column; `cost_usd` has at most 6 decimals | rounded |
 | child and parent Workspace equal | 0 mismatches | abort |
 
-## 7. Kept on purpose (medium or low confidence in the spec; candidates for `port/REDUCE-LATER.md`)
+## 7. Kept on purpose (candidates for [port/reduce-later.md](port/reduce-later.md))
 
 - `repositories` and `ticket_sources` stay two tables.
 - `agent_sessions.provider`, `client_name`, `client_version`.

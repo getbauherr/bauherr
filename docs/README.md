@@ -5,6 +5,7 @@ Source of getbauherr.dev: the site lives in `docs/site` (Zensical), deployed by 
 | What | Where |
 |---|---|
 | Processes and data flow | [architecture.md](architecture.md) |
+| HTTP API and database schema | [api.md](api.md), [schema.md](schema.md) |
 | Running an instance | [operations.md](operations.md), [auth.md](auth.md), [gateway.md](gateway.md), [alerts.md](alerts.md), [deploy.md](deploy.md), [runner-isolation.md](runner-isolation.md), [forge-limits.md](forge-limits.md), [legal.md](legal.md) |
 | Using the factory | [ui.md](ui.md), [inbox.md](inbox.md), [requests.md](requests.md), [auto-accept.md](auto-accept.md), [spec/people.md](spec/people.md) |
 | Changing the code | [agents/ui-development.md](agents/ui-development.md), [accessibility.md](accessibility.md), [design/](design/README.md) |

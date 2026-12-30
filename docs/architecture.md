@@ -46,6 +46,14 @@ flowchart LR
 | `bauherr-runner` | One run: clone, agent, proxy, guards, uid pool. |
 | `bauherr-server` | The binary: API, MCP, engine, mirror, forge writer, jobs, gateway, CLI, import. |
 
+Fixed rules:
+
+- Layering is the crate graph: `core` has no IO dependency; only the forge writer can construct the write capability (`ForgeWriter`).
+- SQL is static `sqlx::query` / `query_as` (no `query!` macros); database tests use `#[sqlx::test]`.
+- Secrets at rest are `enc:v1:` + base64(iv 12, tag 16, ciphertext) with the SHA-256 of `ENCRYPTION_KEY` as key, so imported values decrypt.
+- `SECRET_KEY` keys the HMAC of request file and picture links over fixed input strings, so links already posted on a forge keep working.
+- The schema is [schema.md](schema.md); a change is a new numbered migration. The HTTP contract is [api.md](api.md).
+
 ## API and app
 
 The SPA in `web/` is built into static files that the server serves. It talks to the JSON API with the session cookie. A write must come from the `PUBLIC_URL` origin. The TypeScript types of the API are generated from the Rust types into `web/src/api/generated`.

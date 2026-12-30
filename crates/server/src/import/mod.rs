@@ -1,4 +1,4 @@
-//! `bauherr import`: copies an old Payload database into the new schema. The rules: `port/design/schema.md` 5.
+//! `bauherr import`: copies an old Payload database into the new schema. The rules: `docs/schema.md` 5.
 
 mod report;
 mod tables;

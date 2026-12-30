@@ -2,14 +2,12 @@
 
 Two lists from the port. "Reduce later" is code that was ported and can be simplified or deleted. "Dropped" is code of the TypeScript version that was not ported. The headings name the area of the port.
 
-Also dropped with the TypeScript test setup: the Playwright suites, the a11y route coverage check, the check that `DESIGN.md` equals the tokens, the gateway validation job, the intake eval gate before a release candidate, the npm package publish and the docs style test.
+Also dropped with the TypeScript test setup: the check that `DESIGN.md` equals the tokens, the gateway validation job, the intake eval gate before a release candidate, the npm package publish and the docs style test.
 
 ## Reduce later
 
 ### api-settings
 
-- `ReadinessActions` as `Extension<Arc<dyn ..>>`: Replace by a field of `AppState` or a direct call to `crate::readiness` once it exists
-- `Extension<Engine>` in `products.rs#set_state`: Replace by `state.engine`
 - `verify` probes through `state.forges` (`reader_for`): it has no access to the zero-retry verify
 
 ### auth
@@ -133,7 +131,6 @@ Also dropped with the TypeScript test setup: the Playwright suites, the a11y rou
 ### readiness-releases
 
 - `tickets.rs` keeps `readiness-tickets:<product>`, `suggest.rs` `risk-suggestions:<source>` and `last_check.rs` `readiness-check:<source>` in `instance_state`.
-- `views/not_started.rs` and the readiness part of `views/borrowed.rs` are now copies.
 - Seven near-identical SELECTs on `product_releases` in `run_store.rs`.
 - `ReleaseReady.tags`, `.sha`, `.since`, `.merged` overlap with `.tickets`.
 - `get_repository` on every deploy tick only for the pipelines link.
@@ -163,7 +160,6 @@ Also dropped with the TypeScript test setup: the Playwright suites, the a11y rou
 
 - `IDLE_PAUSE_MINUTES`: Only the instructions name it and the sentence is a literal; delete with the test in `tests/mcp.rs`
 - `decide` among the run tools and `Caller::Person`: When the personal API key folds into agent keys (see `auth.md`)
-- `runs/tools/handover.rs`: A borrowed copy of `core/requests/handover.ts`; delete when `crate::requests` has `unseen` and `hand_over`
 - `ClientSessionMissing` in `connect`: `clientSession` is optional in the schema and refused afterwards: When the schema may change: make it required
 - `AgentsFile.cut` in the frozen context: Never read: the pack reads the text and its flag anew. Drop it when `stage_runs.context` may change shape
 - `ClaimInput.executor` as `Option`: Not this slice; `next_work` always passes `Some(Executor::Session)`
@@ -242,6 +238,21 @@ Also dropped with the TypeScript test setup: the Playwright suites, the a11y rou
 - `api::shell::{NoAgentHold, StageQueue}`: Belong to the holds view
 - `sweep_sessions` in `jobs/handlers.rs`: Belongs to `auth::sessions`
 - `jobs::Outcome` boxes any error: A handler error is only logged and stored as text
+
+### seed
+
+- `bauherr seed bulk` on its own: only `seed e2e` calls it.
+
+### types
+
+- Hand-written in the SPA: `AnswerRequest`, `PinRequest`, `RetryRequest` and the query types `LaneQuery`, `RequestsMoreQuery`, `CandidateQuery` in `web/src/api/types/requests.ts`; `ApiErrorBody` and `RepositoryNames` (no Rust struct).
+- zod validators remain in `web/src/core` (record, retro, notes, run steps, last check) and in the request and conversation clients; only the conversation ones are tied to the generated types. Whether the browser runs the `core` ones was not checked.
+- Several generated files in `web/src/api/generated` have no importer (request bodies, query strings, engine state and parts of views). The derives stay; delete a derive only with the route that needs none.
+
+### wire2
+
+- `runs::tools::Deps.engine` is always `&state.engine`; the field can go.
+- `AppState.forges` and `.connector` are one object behind two types.
 
 ## Dropped
 
@@ -392,8 +403,7 @@ Also dropped with the TypeScript test setup: the Playwright suites, the a11y rou
 
 ### ship
 
-- CI: Playwright jobs `e2e` and `e2e-fake` (`apps/server/e2e`, `seed:e2e`, `e2e-oidc.sh`, burn-in, flaky report), `gateway-validate` (`test:gateway` is TypeScript), `a11y:coverage`, `design:check` (DESIGN.md equals tokens.json), the `cli` job (npm pack), `cli-smoke` through npx (replaced by `smoke`), the `eval-intake` gate of cut-rc, the npm publish job of release.
-- `.github/scripts/e2e-flakes.sh` is now unused (not deleted).
+- CI: `gateway-validate`, `design:check` (DESIGN.md equals tokens.json), the `cli` job (npm pack), `cli-smoke` through npx (replaced by `smoke`), the `eval-intake` gate of cut-rc, the npm publish job of release, `e2e-isolation.sh` (no workflow called it). The `e2e` jobs no longer drive the production image (it has no `seed` subcommand): both run a test build with `--features fake-forge`.
 
 ### spine
 

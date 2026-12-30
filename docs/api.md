@@ -1,7 +1,7 @@
-# Design: JSON API contract and SPA route table
+# JSON API contract and SPA route table
 
-Binding input: `port/DECISIONS.md` ("API and UI"). Sources: `port/spec/{ui-pages-actions,ui-components,views,lib-auth-api}.md`, `port/research/spa-frontend.md`, TypeScript under `apps/server/src`.
-Path shorthand in "Origin" and "Mirrors": `(shell)/…`, `lib/…`, `components/…`, `login/…`, `auth/…` are relative to `apps/server/src/app/(app)/`; `core/…`, `src/lib/…`, `api/…`, `mcp/…` are relative to `apps/server/src/` (`api/` = `app/api/`, `mcp/` = `app/mcp/`).
+The "Origin" and "Mirrors" columns name files of the TypeScript server at commit e08a3e51, which this server replaced.
+Path shorthand there: `(shell)/…`, `lib/…`, `components/…`, `login/…`, `auth/…` are relative to its app folder `src/app/(app)/`; `core/…`, `src/lib/…`, `api/…`, `mcp/…` to its `src/` (`api/` = `app/api/`, `mcp/` = `app/mcp/`).
 
 ## 1. Conventions
 
@@ -18,7 +18,7 @@ Path shorthand in "Origin" and "Mirrors": `(shell)/…`, `lib/…`, `components/
 | Timestamps | `DateTime<Utc>` as ISO 8601 with milliseconds and `Z` (`2026-11-19T10:00:00.000Z`); `core/views/run-feed.ts` sorts them as strings. TS fields typed `Date` become `string` (marked "Date to string" in section 3) |
 | Optional values | `Option<T>` serialises as `T \| null`, always present. Fields written `name?` in section 3 are omitted when absent (`skip_serializing_if` + `#[ts(optional)]`): only in result shapes and request bodies |
 | Maps | `Map<K,V>` in TS becomes a JSON object with string keys |
-| Types | Rust structs derive `ts_rs::TS`; `cargo test` writes `web/src/api/types/`; CI fails on a diff |
+| Types | Rust structs derive `ts_rs::TS`; `cargo test` writes `web/src/api/generated/`; CI fails on a diff |
 | CSRF | Session cookie `SameSite=Lax`. Every `POST`/`PUT`/`DELETE` under `/api` that authenticates by cookie: `Origin` must equal `PUBLIC_URL` origin, else 404 empty; content type must be `application/json`, else 415 `{error}` (exempt: the raw upload `POST /api/conversations/{id}/files`, `Origin` still checked). Routes authenticated by token, signature or bearer (rows 46, 48, 49, 122 to 125) are exempt |
 | Liveness | `GET /api/changes` polled every 5000 ms by `AutoRefresh`; no SSE |
 | Session cookie | `bauherr-session`, opaque token, sha256 stored in `sessions`, `HttpOnly`, `SameSite=Lax`, `Secure` iff `PUBLIC_URL` is https, `Path=/`, `Max-Age=1209600` |
@@ -155,7 +155,7 @@ Path shorthand in "Origin" and "Mirrors": `(shell)/…`, `lib/…`, `components/
 
 ## 2. Endpoints
 
-Columns: extractor per 1.7; request and response names per section 3 (`-` = none); module = handler module `api::<name>`, then the module of `DECISIONS.md` that owns the logic.
+Columns: extractor per 1.7; request and response names per section 3 (`-` = none); module = handler module `api::<name>`, then the server module that owns the logic.
 
 ### 2.1 Auth and shell
 
@@ -267,7 +267,7 @@ Every write row runs `inProduct`: `in_workspace`, product id integer > 0, `relea
 | # | Method | Path | Extractor | Request | Response | Module | Origin |
 |---|---|---|---|---|---|---|---|
 | 65 | GET | `/api/releases` | `Bauherr` | `ReleasesQuery` | `ReleasesPageView` | `api::releases`, `releases` + `readiness` | `(shell)/releases/page.tsx` (`core/releases/view#releasesPage`); `components/releases/ReleaseSection.tsx` (`core/releases/panel#releasePanel`) |
-| 66 | POST | `/api/releases/{product}/notes/write` | `Bauherr` | - | `ActionResult`; 502 `ApiErrorBody` | `api::releases`, `releases` + `gateway` | action `(shell)/releases/actions.ts#writeNotesAction` |
+| 66 | POST | `/api/releases/{product}/notes/write` | `Bauherr` | - | `ActionResult` (a model error falls back to plain notes) | `api::releases`, `releases` + `gateway` | action `(shell)/releases/actions.ts#writeNotesAction` |
 | 67 | POST | `/api/releases/{product}/notes/edit` | `Bauherr` | `NoteEditRequest` | `ActionResult` | `api::releases`, `releases` | action `…#editNoteAction` |
 | 68 | POST | `/api/releases/{product}/notes/add` | `Bauherr` | `NoteAddRequest` | `ActionResult` | `api::releases`, `releases` | action `…#addNoteAction` |
 | 69 | POST | `/api/releases/{product}/notes/remove` | `Bauherr` | `NoteRef` | `ActionResult` | `api::releases`, `releases` | action `…#removeNoteAction` |
@@ -478,7 +478,7 @@ Every write row runs `inProduct`: `in_workspace`, product id integer > 0, `relea
 | `RequestsMore` | `list: RequestListRow[]`, `cursor: RequestCursor \| null` | return of `lib/requests.ts#requestChunk` (was `rows: ReactNode[]`) | New |
 | `NewRequestView` | `workspace: number \| null`, `products: ProductRef[]`, `product: number \| null`, `resumed: ResumedDraft \| null` | props of `components/request/NewRequest.tsx` built in `(shell)/requests/new/page.tsx` | New |
 | `ResumedDraft` | `id: number`, `product: number`, `messages: ConversationMessage[]`, `draft: DraftView \| null` | `resume()` in `(shell)/requests/new/page.tsx`; `components/request/NewRequest.tsx#Initial` | Identical |
-| `RequestState` | `messages: ConversationMessage[]`, `draft: DraftView \| null` | `components/request/request-api.ts#RequestState` | Identical |
+| `RequestState` | `messages: ConversationMessage[]`, `draft: DraftView` | `components/request/request-api.ts#RequestState` | Identical |
 | `Messages` | `messages: ConversationMessage[]` | `api/conversations/[id]/route.ts` GET | Identical |
 | `InsightsPageView` | `view: InsightsView`, `analyticsUrl: string \| null` | `(shell)/insights/page.tsx` (`insightsPage`, `lib/gateway-ui.ts#gatewayAnalyticsUrl`) | New |
 | `MemoryView` | `products: MemoryProduct[]`, `current: string` (resolved scope value), `choice: DocumentChoice`, `body: string`, `versions: MemoryVersion[]`, `maxLines: number`, `mayChange: boolean`, `repoFiles: InstructionFilesView \| null` | `(shell)/memory/page.tsx` (`memoryProducts`, `lib/memory-scope.ts#pickScope`, `readDocument`, `documentVersions`, `instructionFilesOf`, `mayDecide`) | New |

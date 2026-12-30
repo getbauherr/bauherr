@@ -6,13 +6,14 @@ Known defects. The part below "Ported as they were" behaves like the TypeScript 
 
 Gaps of the port itself, as seen when this page was written. Remove an entry when it is closed.
 
-- A fresh install has no way to create the first Admin: only the Admin-only people settings and OIDC create accounts, and OIDC never creates the first Admin. Fix: a CLI command or a first-run page.
-- `bauherr worker` does not start the Runner pool (`crates/server/src/main.rs`, `work`).
-- The schedules `intake-sweep`, `check-readiness` and `advance-releases` have no handler, so `/api/health` turns 503.
-- Missing HTTP routes: releases, retro, memory, ticket and request actions, Inbox steering, `/api/alerts/{id}`, and `/api/changes`, which the web app polls for live updates.
+- A first Admin comes only from `bauherr seed`, which also creates the `getbauherr` Workspace and needs `ANTHROPIC_API_KEY`, `BAUHERR_ADMIN_PASSWORD`, `BAUHERR_ADMIN_EMAIL` and `GITHUB_TOKEN`; there is no first-run page. Fix: a first-Admin command without the Workspace.
 - `GATEWAY_UI_URL` is read but nothing links to it.
-- `BAUHERR_E2E_FAKE_FORGE` set makes the server refuse to start, so a `fake-forge` staging build cannot use it.
-- axe-core runs on one component only; no check covers whole pages, contrast or keyboard order.
+- The intake eval has no runner outside its test (`crates/core/tests/intake/eval.rs`), so `cut-rc.yml` has no intake quality gate.
+- No CI step validates the gateway configuration against the real gateway binary.
+- The GitHub workflows of the Rust stack have not run.
+- Last recorded browser run: `ticket.spec.ts:120` (the agent question is on the page three times) and `chat-behaviour.spec.ts:66` (the open decision stays in the viewport) fail; while `parallel` fails, CI skips `forge-calls` and `forge-writes`.
+- `crates/server/tests/auth_matrix.rs` does not fail on a route it does not list: each new route adds its row by hand.
+- `tests/wiring.rs` `serve_warns_when_the_sign_in_limit_per_address_is_off` failed once in a 31-file run and passed alone.
 
 ## Ported as they were, or found while porting
 
@@ -22,6 +23,15 @@ Gaps of the port itself, as seen when this page was written. Remove an entry whe
 - `connections.rs#verify` (TS `verifyConnection`): An LLM Connection "verify" is a re-publish (`llm::republish`), the TS no-op `update` that fired Payload hooks; the button shows `saved` even when the key was refused (the outcome is recorded on the Connection only). Fix: Return the recorded `lastError` as the sentence
 - `people.rs#save_bauherr` (TS `githubKnows`): A login is checked against the first GitHub Connection of the current Workspace only, and an unreachable forge counts as "known". Fix: Check every GitHub Connection, tell the person when the check could not run
 - `FormError::account` (TS `accountError('id', ...)`): A stale account write answers on the field `id`, which no form shows. Fix: Show it as `error`
+
+### api-releases-product
+
+- Releases page (TS `releases/page.tsx`): a `product` of another Workspace silently shows the first Product of this one (writes answer 404). Fix: answer 404.
+- `POST` readiness ticket (TS `makeReadinessTicket`): a Product of another Workspace answers `This gap is gone or cannot become a ticket: reload the page.`, not `Not in this Workspace`. Fix: check the Product first.
+
+### api-tickets
+
+- Relation removal (TS `relation-actions.ts`): the other ticket is not checked against the Workspace. With group `blocked-by` or `part-of` the keeper can be a record of another Workspace, and the writer asks that forge to remove a link of two issues of one repository. Fix: refuse when either item is outside the Workspace.
 
 ### auth
 
@@ -144,7 +154,8 @@ Gaps of the port itself, as seen when this page was written. Remove an entry whe
 - `ticket.rs`: Network call under the advisory lock and an open transaction. Fix: Reserve with the `reference`, call outside the lock
 - `release_facts.rs`: A staging deployment with an empty `url` counts as an address but the commit endpoint is not probed. Fix: Treat an empty url as none
 - `run_store.rs` `claim`: The 2-minute lease is the only guard between workers; a tick longer than that runs a step twice. Fix: Heartbeat, or `FOR UPDATE SKIP LOCKED`
-- `run.rs` `advance_running`: The first error ends the tick, later runs wait for the next one; a run whose claim another worker holds still counts as advanced. Fix: Collect errors per run; count only claimed runs
+- `run.rs` `advance_running`: The first error ends the tick, later runs wait for the next one; a run whose claim another worker holds still counts as advanced. A running run of a Product that only observes fails every tick, so the runs after it, of any Workspace, do not advance until that Product is switched on or the run is gone. Fix: Collect errors per run; count only claimed runs
+- `notes_store.rs` `change`, `write_notes_for`: Notes are read, changed and written back without a lock: two edits at once keep only the later one. Fix: One transaction with `FOR UPDATE` on the notes row
 - `run.rs` `create`: The unreleased notes are rewritten before the run is created; a refused create leaves the regenerated notes. Fix: Write notes and run in one transaction
 - `steps.rs` `wait`: The 30 minutes count from the `at` of the deploy step; a deploy step that failed and was retried restarts the clock. Fix: Count from the first deploy start
 - `run.rs` `answer`: `check-again` keeps `link` and `at` of the failed step; an answer for a run that has not failed, or an unknown option, does nothing and says nothing. Fix: Clear them; answer a refusal
@@ -183,12 +194,13 @@ Gaps of the port itself, as seen when this page was written. Remove an entry whe
 
 - `runs/tools/next_work.rs#run` (TS `tools.ts#nextWork`): The claim is committed before the pack is built. Only a missing module gives the run back; any other failure of the pack leaves the run claimed until the lease expires. Fix: Release on every pack error
 
+- `mcp.rs#handle` (TS: the SDK transport): a batch may hold 100 `fetch_file` calls, so a body of a few kilobytes is answered with up to 100 files of 10 MB as base64 in one response held in memory. Fix: one `tools/call` per batch, or cap the answer.
+
 ### runner-server
 
 - `work.rs` `without_facts`: only the top-level `properties` and `required` lose `pr`, `headSha`, `patchId`. The Build schema is an `anyOf`, so its branches keep them and the agent still sees fields it must not fill. Fix: strip in every `anyOf` branch.
 - `mod.rs` `claim`: a run whose stage has no module is released, queued again by the engine and claimed again at the next look of the pool (every 5 s, forever). Fix: park the ticket in the engine when the module is missing.
 - `submit.rs` `store_proofs`: a refused first submit leaves its proof rows; the fix turn inserts them again.
-- `crates/runner/src/pool.rs` test `a_run_that_ends_at_once_is_not_restarted_before_the_next_tick`: its lower bound (10 calls in 275 ms) is wall-clock; seen failing once in 60 suite runs at 12 suites in parallel ("8 calls"). Fix: paused tokio time (`test-util`) in that test.
 - `submit.rs` `failed`: only a failed git command can put the Connection on hold; an agent turn that died of the same outage fails the run, as in TypeScript. Fix: let the Runner say what kind of failure it was.
 
 ### runner
@@ -199,18 +211,18 @@ Gaps of the port itself, as seen when this page was written. Remove an entry whe
 - `proofs.rs`: output past 16 MiB kills the command and reports exit code 124 with "stopped after N seconds", as `maxBuffer` did in TypeScript. Fix: say what happened.
 - `seal.rs` holds the lease with a heartbeat, which checks claimed status only; whether a lapsed but unexpired lease counts is up to the server's `heartbeat`.
 
+### seed
+
+- `bauherr seed admin` resets the password of an existing Admin on every run (as the script did).
+- `bauherr seed admin` does not clear a sign-in lock.
+
 ### settings
 
 - `views.rs#load_products` (TS `ProductRow.sources[].polledAt`): Shows `ticket_sources.updated_at`, not `last_polled_at`. Fix: Select `last_polled_at`
 - `archive.rs#purge_due` (TS `purgeDueWorkspaces`): A Workspace that fails to purge is logged and tried again next run, forever. Fix: Count failures, alert
 - `workspaces.rs#create` (TS `createWorkspace`): The TS made two non-atomic writes; here the row and `ensure_key` share one transaction, so a gateway error now refuses the create. Fix: Intended; the old half-created Workspace is gone
+- `alerts/store.rs#create_alert_secret` does not set `products.updated_at`; the Payload update did.
 - `views.rs#load_health`: The job counts are instance-wide, not of the Workspace. Fix: Add `workspace_id` to `jobs`
-
-### ship
-
-- `crates/runner` root-only test `work::tests::a_daemon_of_the_run_user_is_dead_before_the_push_token_is_used` fails in a root container (`Ended::Failed`, expected `Accepted`); the other four pass with `--init`, `GIT_CONFIG_GLOBAL` and `--test-threads=1`. The `runner-root` job stays red until it is fixed (suggested: read the failure reason of the run; the fixture directory is likely not traversable by the run user).
-- `work::tests::a_process_the_agent_left_in_the_background_is_dead_before_the_push_token_is_used` fails when the test process is not run under an init that reaps zombies (`kill -0` finds the dead child); it passes in `docker run --init`. It failed in the sandbox-free workspace run here for that reason; CI runners reap.
-- The root-only tests clone a root-owned local repository as a run user; git refuses that (dubious ownership) unless `GIT_CONFIG_GLOBAL` points to a file with `safe.directory = *`, which the runner takes from the host environment. Suggested fix: the fixture chowns the origin to the run uid.
 
 ### spine
 

@@ -1,4 +1,4 @@
-//! The factory board and the inbox (api.md rows 8 to 12).
+//! The factory board and the inbox (docs/api.md rows 8 to 12).
 
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};

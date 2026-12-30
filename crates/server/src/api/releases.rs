@@ -1,4 +1,4 @@
-//! The routes of the releases page (`port/design/api.md` 2.8).
+//! The routes of the releases page (`docs/api.md` 2.8).
 
 use axum::extract::rejection::{JsonRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
