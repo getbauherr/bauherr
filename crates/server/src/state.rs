@@ -41,16 +41,24 @@ pub struct Seams {
     pub merge: Option<Arc<dyn Merge>>,
 }
 
+#[cfg(feature = "fake-forge")]
+impl Seams {
+    /// The shared fake forge and the scripted models, as `BAUHERR_E2E_FAKE_FORGE` asks for.
+    fn faked(self, pool: &PgPool, keys: &Arc<Keys>) -> Self {
+        let forges =
+            Connector::new(pool.clone(), keys.clone()).with_fake(crate::seed::fake::shared());
+        Self {
+            forges: Arc::new(forges),
+            llm: Arc::new(crate::seed::FakeLlm::default()),
+            ..self
+        }
+    }
+}
+
 impl AppState {
     /// The state of a running process: the system clock, the forge of each Connection, the models behind
     /// the gateway.
     pub fn live(config: Config, pool: PgPool) -> anyhow::Result<Self> {
-        #[cfg(feature = "fake-forge")]
-        if config.e2e_fake_forge {
-            anyhow::bail!(
-                "BAUHERR_E2E_FAKE_FORGE is set, but the fake forge is not wired into this build"
-            );
-        }
         let keys = Arc::new(config.keys()?);
         if pool.options().get_max_connections() < 2 {
             anyhow::bail!(
@@ -62,6 +70,12 @@ impl AppState {
             forges: Arc::new(Connector::new(pool.clone(), keys.clone())),
             llm: Arc::new(GatewayLlm::new(pool.clone(), keys.clone(), &config.gateway)),
             merge: None,
+        };
+        #[cfg(feature = "fake-forge")]
+        let seams = if config.e2e_fake_forge {
+            seams.faked(&pool, &keys)
+        } else {
+            seams
         };
         Ok(Self::with(config, keys, pool, seams))
     }

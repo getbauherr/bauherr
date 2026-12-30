@@ -50,12 +50,7 @@ enum Command {
     },
     /// Fills the database with fixtures.
     #[cfg(feature = "fake-forge")]
-    Seed {
-        /// Which fixtures, for example `e2e`.
-        name: String,
-        #[command(flatten)]
-        database: DatabaseConfig,
-    },
+    Seed(bauherr_server::seed::SeedArgs),
     /// Exits 0 when the server on this machine answers healthy.
     Healthcheck {
         #[arg(long, env = "PORT", default_value_t = 3000)]
@@ -147,7 +142,7 @@ async fn main() -> anyhow::Result<()> {
             Ok(())
         }
         #[cfg(feature = "fake-forge")]
-        Command::Seed { .. } => not_implemented("seed"),
+        Command::Seed(args) => bauherr_server::seed::run(args).await,
         Command::Hook {
             hook: Hook::PreToolUse { policy },
         } => {
@@ -167,11 +162,6 @@ async fn main() -> anyhow::Result<()> {
             command: PackCommand::Lint(args),
         } => cli::finish(cli::pack_lint(&args)),
     }
-}
-
-#[cfg(feature = "fake-forge")]
-fn not_implemented(command: &str) -> anyhow::Result<()> {
-    bail!("bauherr {command} is not implemented")
 }
 
 async fn start(config: Config) -> anyhow::Result<AppState> {
