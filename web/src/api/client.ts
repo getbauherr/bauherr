@@ -17,7 +17,7 @@ type Query = Record<string, string | number | boolean | null | undefined>
 
 const toLogin = (): Promise<never> => {
   const next = `${window.location.pathname}${window.location.search}`
-  window.location.assign(`/login?next=${encodeURIComponent(next)}`)
+  window.location.assign(next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`)
   return new Promise<never>(() => {})
 }
 

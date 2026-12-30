@@ -54,6 +54,15 @@ describe('the API client', () => {
     expect(assign).toHaveBeenCalledWith('/login?next=%2Ftickets%2F9%3Fstage%3Dbrief')
     assign.mockRestore()
   })
+
+  it('goes to the bare login page from the start page', async () => {
+    const assign = spyOn(window.location, 'assign').mockImplementation(() => {})
+    answer(() => Response.json({ error: 'Sign in first.' }, { status: 401 }))
+    void api.get('/api/me')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(assign).toHaveBeenCalledWith('/login')
+    assign.mockRestore()
+  })
 })
 
 describe('a settings form', () => {
