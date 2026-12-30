@@ -134,6 +134,29 @@ async fn a_second_press_while_the_ticket_is_open_opens_no_second_issue(pool: PgP
 }
 
 #[sqlx::test]
+async fn two_presses_at_once_open_one_issue_and_the_other_is_refused(pool: PgPool) {
+    let bench = read_repository(pool).await;
+
+    let presses = tokio::join!(press(&bench, CHECK), press(&bench, CHECK));
+
+    let presses = [presses.0, presses.1];
+    let numbers: Vec<i64> = presses
+        .iter()
+        .filter_map(|press| press.as_ref().ok().copied())
+        .collect();
+    assert_eq!(numbers.len(), 1, "{presses:?}");
+    let refused = presses
+        .iter()
+        .find_map(|press| press.as_ref().err())
+        .unwrap();
+    assert_eq!(
+        message(refused),
+        format!("Ticket #{} is open for this gap: wait for it.", numbers[0])
+    );
+    assert_eq!(issues(&bench).await, 1);
+}
+
+#[sqlx::test]
 async fn a_gap_that_is_not_one_is_refused(pool: PgPool) {
     let bench = read_repository(pool).await;
 

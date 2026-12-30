@@ -67,7 +67,7 @@ pub async fn open_readiness_ticket(
         product,
         now,
     };
-    let finding = find_finding(&mut *pool.acquire().await?, &filter, check).await?;
+    let finding = find_finding(&mut tx, &filter, check).await?;
     let Some((finding, title, ask)) = finding.and_then(|found| match found.fix.clone() {
         Some(Fix::Ticket { title, ask, .. }) if found.status == Status::Gap => {
             Some((found, title, ask))
@@ -79,7 +79,7 @@ pub async fn open_readiness_ticket(
         )
         .into());
     };
-    let opened = opened_tickets(pool, product).await?;
+    let opened = opened_tickets(&mut *tx, product).await?;
     if let Some(open) = open_ticket_of(&opened, check) {
         return Err(ReadinessInvalid(format!(
             "Ticket #{} is open for this gap: wait for it.",

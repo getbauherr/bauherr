@@ -18,7 +18,7 @@ Code: `crates/server/src/readiness/` (was `readiness.rs`). Tests: `crates/server
 - `ReadinessView` and its `Finding`/`HeldUp` are plain Serialize, no ts-rs: the core readiness types have no TS derive and `web/src/core/readiness/*.ts` holds the hand-written types.
 - `waited_minutes` floors (`div_euclid`) like `Math.floor`; the `views/not_started.rs` copy truncated.
 - `refresh_readiness` returns `sqlx::Result`: a database error ends the run, as the TypeScript threw.
-- The forge call of `open_readiness_ticket` still runs inside the transaction that holds the advisory lock (the TypeScript did); the facts are read on a second pool connection first.
+- The forge call of `open_readiness_ticket` still runs inside the transaction that holds the advisory lock (the TypeScript did); the facts and the opened tickets are read on that same connection, so a press that holds the lock waits for no second connection of its own (the writer still takes its own).
 - Not ported: `readinessTask` (`check-readiness` handler: see Needs), `releaseBlockedOf`, `findingOf`'s separate load for `proposedChange` (callers use `find_finding` + core `proposed_change`).
 - Tests of `readiness-flow` that need intake or the engine (`enterIssues`, `ticket()` view, hold strip) are covered at their seams: the record is inserted with `source.readiness`, the hold strip by `load_not_started`.
 
