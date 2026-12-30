@@ -333,20 +333,23 @@ impl Session {
         })
     }
 
-    async fn stop(&mut self) {
+    async fn stop(&mut self) -> bool {
         self.stdin = None;
-        kill_group(&mut self.child).await;
+        let mut dead = kill_group(&mut self.child).await;
         if let Some(identity) = self.identity {
-            kill_all(identity).await;
+            dead &= kill_all(identity).await;
         }
+        dead
     }
 
-    /// Ends the child, every process it left behind and the proxy. Nothing of the agent lives on afterwards.
-    pub async fn finish(mut self) {
+    /// Ends the child, every process it left behind and the proxy. False when a process of the agent still
+    /// runs: nothing it could reach may be trusted then.
+    pub async fn finish(mut self) -> bool {
         self.stdin = None;
         let _ = tokio::time::timeout(Duration::from_secs(2), self.child.wait()).await;
-        self.stop().await;
+        let dead = self.stop().await;
         self.proxy.close().await;
+        dead
     }
 }
 

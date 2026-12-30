@@ -108,8 +108,9 @@ async fn run_command(repo: &Repo, command_text: &str, timeout: Duration) -> std:
         );
     };
     let killed = tokio::select! {
-        () = read => false,
+        biased;
         () = full.cancelled() => true,
+        () = read => false,
         () = tokio::time::sleep(timeout) => true,
     };
     let exit_code = if killed {

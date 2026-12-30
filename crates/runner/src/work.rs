@@ -18,6 +18,7 @@ use crate::workdir::{
 
 pub const MAX_COMMENT_TURNS: usize = 5;
 const MISSING: &str = "the agent wrote no .bauherr/result.json";
+const UNDEAD: &str = "a process the agent started still runs after the kill: the run is stopped";
 
 /// How a run ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,9 +73,14 @@ impl Working<'_> {
         }
     }
 
-    async fn end_agent(&mut self) {
-        if let Some(session) = self.session.take() {
-            session.finish().await;
+    async fn end_agent(&mut self) -> Result<()> {
+        let Some(session) = self.session.take() else {
+            return Ok(());
+        };
+        if session.finish().await {
+            Ok(())
+        } else {
+            Err(fail(UNDEAD))
         }
     }
 
@@ -153,7 +159,7 @@ impl Working<'_> {
         };
         write_problems(self.repo.identity(), &self.repo.dir, &problems).await?;
         self.turn(FIX_PROMPT).await?;
-        self.end_agent().await;
+        self.end_agent().await?;
         let result = match self.prepared(sealed.as_ref()).await? {
             Prepared::Problems(problems) => return Err(fail(text_of(&problems))),
             Prepared::Result(result) => result,
@@ -243,8 +249,8 @@ async fn drive_in(
         received: Vec::new(),
     };
     let ended = turns(&mut working).await;
-    working.end_agent().await;
-    ended
+    let stopped = working.end_agent().await;
+    ended.and_then(|ended| stopped.map(|()| ended))
 }
 
 async fn turns(working: &mut Working<'_>) -> Result<Ended> {
@@ -256,7 +262,7 @@ async fn turns(working: &mut Working<'_>) -> Result<Ended> {
         }
         working.turn(COMMENTS_PROMPT).await?;
     }
-    working.end_agent().await;
+    working.end_agent().await?;
     let sealed = match seal(working.server, working.work, working.repo).await? {
         Seal::Done(sealed) => sealed,
         Seal::Refused(reason) => return Err(fail(reason)),

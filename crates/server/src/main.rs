@@ -227,14 +227,28 @@ async fn work(config: Config) -> anyhow::Result<()> {
     if !open.is_empty() {
         tracing::warn!(?open, "schedules and job kinds without a handler");
     }
-    let worker = Arc::new(Worker::new(state, handlers));
+    let worker = Arc::new(Worker::new(state.clone(), handlers));
     let running = tokio::spawn({
         let worker = worker.clone();
         async move { worker.run().await }
     });
+    let parts: Option<bauherr_server::runs::runner::Parts> = None;
+    let runs = parts
+        .map(|parts| bauherr_server::runs::runner::start(&state, parts))
+        .transpose()
+        .context("the Runner pool did not start")?;
+    if runs.is_none() {
+        tracing::warn!(
+            "the Runner pool is not started: \
+             the engine, the Mirror store and the run tools are not wired into the worker"
+        );
+    }
     tracing::info!("bauherr worker is running");
     stop.await;
     worker.stop();
+    if let Some(runs) = runs {
+        runs.stop().await;
+    }
     running.await?;
     Ok(())
 }
