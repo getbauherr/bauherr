@@ -1,5 +1,9 @@
-//! Reads of conversations and of files and pictures: messages, conversation files, run pictures, and the
-//! signed links of request files and pictures. Every refusal is an empty 404.
+//! Conversations, files and pictures (api.md 2.5, 2.6): messages, conversation files, run pictures, the
+//! upload address of a run, and the signed links of request files and pictures. A refusal of access is an
+//! empty 404.
+
+mod conversations;
+mod upload;
 
 use axum::extract::{Path, State};
 use axum::http::header::{
@@ -7,13 +11,15 @@ use axum::http::header::{
     X_CONTENT_TYPE_OPTIONS,
 };
 use axum::http::{HeaderMap, HeaderName, HeaderValue};
+use axum::middleware::from_fn_with_state;
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use serde::Serialize;
 use sqlx::PgPool;
 use ts_rs::TS;
 
+use super::csrf;
 use super::extract::{Account, Session};
 use super::tickets::id_of;
 use crate::attachments::image::{AttachmentType, MOCKUP_POLICY};
@@ -31,14 +37,29 @@ const FILE_POLICY: &str = "sandbox; default-src 'none'; img-src 'self'";
 /// The routes that need a session cookie.
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/conversations/{id}", get(messages))
+        .route("/conversations", post(conversations::create))
+        .route(
+            "/conversations/{id}",
+            get(messages).post(conversations::send),
+        )
         .route("/conversations/{id}/files/{file}", get(conversation_file))
         .route("/attachments/{id}", get(attachment))
 }
 
-/// The routes that carry their own signature.
+/// The route that takes raw bytes by session cookie: its `Origin` is checked, its content type is the file's.
+pub fn raw_routes(state: &AppState) -> Router<AppState> {
+    Router::new()
+        .route(
+            "/conversations/{id}/files",
+            post(conversations::upload_file),
+        )
+        .route_layer(from_fn_with_state(state.clone(), csrf::origin_only))
+}
+
+/// The routes that carry their own signature or token.
 pub fn token_routes() -> Router<AppState> {
     Router::new()
+        .route("/attachments/upload/{token}", put(upload::receive))
         .route("/request-files/{id}/{file}/{token}", get(request_file))
         .route(
             "/request-pictures/{id}/{attachment}/{token}",

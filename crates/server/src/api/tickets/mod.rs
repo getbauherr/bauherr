@@ -1,5 +1,8 @@
-//! The ticket and run pages: `GET /api/tickets/{id}`, `GET /api/tickets/{id}/relations/candidates`,
-//! `GET /api/runs/{id}`. A record or run of another Workspace is an empty 404.
+//! The ticket and run pages and the actions on a ticket (api.md 2.3). A record or run of another Workspace
+//! is an empty 404.
+
+mod actions;
+mod talk;
 
 use axum::extract::rejection::QueryRejection;
 use axum::extract::{Path, Query, State};
@@ -13,7 +16,7 @@ use bauherr_core::views::run_feed::{FeedItem, FeedRunInput, run_feed};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::extract::Bauherr;
+use super::extract::{Access, Account, Bauherr};
 use crate::error::{ApiError, Result};
 use crate::state::AppState;
 use crate::views::borrowed::find_steer_conversation;
@@ -32,6 +35,8 @@ pub fn routes() -> Router<AppState> {
         .route("/tickets/{id}", get(ticket_page))
         .route("/tickets/{id}/relations/candidates", get(candidates))
         .route("/runs/{id}", get(run_target))
+        .merge(actions::routes())
+        .merge(talk::routes())
 }
 
 /// The built outline against the approved shape: drift lines when the Brief had a shape, else plain diff lines.
@@ -63,6 +68,39 @@ pub struct TicketPage {
 pub struct RunTarget {
     pub record_id: i64,
     pub stage: Stage,
+}
+
+/// A ticket of the current Workspace and the signed-in Bauherr who acts on it.
+struct Acting {
+    person: Person,
+    workspace: i64,
+    id: i64,
+}
+
+fn person_of(account: &Account, workspace: i64) -> Person {
+    Person {
+        id: account.id.to_string(),
+        role: account.role.as_str().to_owned(),
+        workspace_ids: vec![workspace],
+        name: Some(account.email.clone()),
+    }
+}
+
+async fn acting(state: &AppState, access: &Access, raw: &str) -> Result<Acting> {
+    let workspace = access.current.as_ref().ok_or(ApiError::NotFound)?.id;
+    let id = id_of(raw)?;
+    let known: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM records WHERE id = $1 AND workspace_id = $2")
+            .bind(id)
+            .bind(workspace)
+            .fetch_optional(&state.pool)
+            .await?;
+    known.ok_or(ApiError::NotFound)?;
+    Ok(Acting {
+        person: person_of(&access.account, workspace),
+        workspace,
+        id,
+    })
 }
 
 #[derive(Deserialize)]
@@ -131,12 +169,7 @@ async fn ticket_page(
         Some(conversation) => messages_of(&mut conn, conversation).await?,
         None => Vec::new(),
     };
-    let person = Person {
-        id: access.account.id.to_string(),
-        role: access.account.role.as_str().to_owned(),
-        workspace_ids: vec![workspace.id],
-        name: None,
-    };
+    let person = person_of(&access.account, workspace.id);
     Ok(Json(TicketPage {
         feed: feed_of(&view),
         built_shape: built_shape(&view),

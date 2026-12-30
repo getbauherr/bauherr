@@ -193,6 +193,44 @@ impl IntoResponse for FormError {
     }
 }
 
+/// The answer of a typed action: `{}` when done, `error` with the sentence of a refusal.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct ActionResult {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub error: Option<String>,
+}
+
+impl ActionResult {
+    #[must_use]
+    pub fn refused(sentence: impl Into<String>) -> Self {
+        Self {
+            error: Some(sentence.into()),
+        }
+    }
+}
+
+/// The body a JSON route read: `None` when it does not fit; one over the limit is refused with 413.
+pub fn read_body<T>(body: Result<Json<T>, JsonRejection>) -> Result<Option<T>, ApiError> {
+    match body {
+        Ok(Json(body)) => Ok(Some(body)),
+        Err(JsonRejection::BytesRejection(bytes))
+            if bytes.status() == StatusCode::PAYLOAD_TOO_LARGE =>
+        {
+            Err(too_large())
+        }
+        Err(_) => Ok(None),
+    }
+}
+
+fn too_large() -> ApiError {
+    ApiError::Refused(
+        StatusCode::PAYLOAD_TOO_LARGE,
+        "The request body is too large.".to_owned(),
+    )
+}
+
 /// The JSON body of a form route: an object of raw strings, a repeated field an array of strings.
 pub struct FormBody(pub Form);
 
@@ -207,10 +245,7 @@ impl<S: Send + Sync> FromRequest<S> for FormBody {
                 JsonRejection::BytesRejection(bytes)
                     if bytes.status() == StatusCode::PAYLOAD_TOO_LARGE =>
                 {
-                    ApiError::Refused(
-                        StatusCode::PAYLOAD_TOO_LARGE,
-                        "The request body is too large.".to_owned(),
-                    )
+                    too_large()
                 }
                 _ => invalid(),
             })?;
