@@ -8,5 +8,3 @@ export const markSchema = z.object({
   kind: z.enum(MARK_KINDS),
   old: z.string().optional(),
 })
-
-export type Mark = z.infer<typeof markSchema>
