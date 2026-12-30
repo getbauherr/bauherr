@@ -1,6 +1,6 @@
 # The gateway
 
-Every model call of the factory goes through one bundled gateway: [agentgateway](https://agentgateway.dev), image `cr.agentgateway.dev/agentgateway:v1.8.1`. That covers the Runner, CI Runs, chat answers and your own coding sessions. The gateway counts tokens, prices them and enforces the budget. Insights knows the cost of a run when its session passes the Claude Code session id on connect.
+Every model call of the factory goes through one bundled gateway: [agentgateway](https://agentgateway.dev), image `cr.agentgateway.dev/agentgateway:v1.8.1`, pinned by digest in `compose.yaml`. That covers the Runner, CI Runs, chat answers and your own coding sessions. The gateway counts tokens, prices them and enforces the budget. Insights knows the cost of a run when its session passes the Claude Code session id on connect.
 
 Set up a session: Settings › AI usage › **Measure session cost**, or the **Agent team** page.
 
@@ -78,7 +78,7 @@ claude mcp add --transport http bauherr <factory>/mcp --header "Authorization: B
 
 The gateway prices a call from a model catalog with input, output, cache read and cache write rates. The `refresh-prices` job fetches the catalog from `https://raw.githubusercontent.com/agentgateway/agentgateway/main/catalog/model-catalog.json` once a day, retrying hourly after a failure. It rewrites it for the pinned gateway as `catalogs/base-costs.json`, which the gateway reloads without a restart.
 
-The gateway's own "Refresh base costs" fails on v1.7.0: it refuses the price tier `fast`. So Bauherr keeps its own fetch, and `lib/cost.ts` reads the same `catalogs/` directory.
+The gateway's own "Refresh base costs" fails on v1.7.0: it refuses the price tier `fast`. So Bauherr keeps its own fetch and reads the same `catalogs/` directory.
 
 Guards against a bad catalog:
 
@@ -102,18 +102,7 @@ For your own contracted prices, put a file without a `metadata` block in `/gatew
 
 ### The gateway UI
 
-The gateway UI shows analytics, request log, costs and keys. It is **off by default**: port 15000 can change gateway keys, and while it is on every program on this machine can reach it. It binds to `127.0.0.1` only.
-
-To switch it on, add these lines to the env file and run `docker compose up -d`. If `COMPOSE_PROFILES` is set, append `gateway-ui` with a comma.
-
-```bash
-COMPOSE_PROFILES=gateway-ui
-GATEWAY_UI_URL=http://127.0.0.1:15000/ui/
-```
-
-The first line starts a pinned `alpine/socat` forward. The second adds **Open in gateway analytics**, a link to the UI root, to Insights. To switch it off, remove both lines and run `docker compose up -d --remove-orphans`.
-
-Admins can read the gateway settings through Bauherr's proxy at `/-/gateway/config_dump`.
+The gateway UI shows analytics, request log, costs and keys. The shipped stack does not publish it: port 15000 can change gateway keys. If you forward that port yourself, bind it to `127.0.0.1` only. No page links to it.
 
 ## Never downgrade the gateway image
 

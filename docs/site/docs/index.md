@@ -59,7 +59,7 @@ GitHub or GitLab is mirrored into the factory database. The factory database is 
 
 <div markdown>
 ### Small to run
-Docker and Postgres 17. Agents run as your own Claude Code sessions over MCP, or in the headless Runner.
+One binary, Docker and Postgres 17. Agents run as your own Claude Code sessions over MCP, or in the headless Runner.
 </div>
 
 </div>
@@ -160,23 +160,13 @@ Three documents hold what agents are told: factory, workspace and product. Parts
 
 An open pull request that closes an issue and comes from a trusted author enters at Verify. The factory never pushes to it.
 
-## Planned
-
-Ticket relations, requests from Product owners and releases are planned, not built.
-
 </section>
 
 <section class="bh-section" id="install" markdown>
 
 ## Install
 
-Requires Docker with Compose and Node 22.14+. No clone, no build:
-
-```bash
-npx bauherr init
-```
-
-It asks for the install directory, port and public URL (`--yes` takes the defaults), writes `compose.yaml` and a mode-600 `.env` with generated secrets, starts the stack and opens the UI. Details: [Quick start in the README](https://github.com/getbauherr/bauherr#quick-start).
+Requires Docker with Compose. No clone, no build. The commands are in the [Quick start of the README](https://github.com/getbauherr/bauherr#quick-start).
 
 [Open an issue](https://github.com/getbauherr/bauherr/issues/new){ .md-button .md-button--primary }
 [Source on GitHub](https://github.com/getbauherr/bauherr){ .md-button }

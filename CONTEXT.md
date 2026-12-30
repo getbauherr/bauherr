@@ -42,7 +42,7 @@ The factory's copy of a forge's issues, comments, pull requests, reviews and che
 _Avoid_: Cache
 
 **Forge writer**:
-The one module, `core/forge/writer.ts`, that writes to the forge. A lint rule keeps every other module out.
+The one module, `crates/server/src/forge_io/writer`, that writes to the forge. Its constructor is private, so nothing else can.
 
 **Gateway**:
 The LLM gateway inside every instance. Every agent request passes through it with the Workspace's own provider credential and budget.
@@ -125,7 +125,7 @@ A connected Claude Code that `connect`s as a role and pulls runs with `next_work
 _Avoid_: Worker
 
 **Runner**:
-The headless executor in `packages/runner`: a shallow clone, the Claude Agent SDK, a credential proxy and hooks.
+The headless executor in `crates/runner`: a shallow clone, the `claude` CLI, a credential proxy and hooks.
 
 **Run**:
 One execution of one role on one ticket. Its result must match a schema before it counts.
@@ -180,7 +180,3 @@ The label `bauherr:someday` parks an issue: no run, no card.
 
 **Insights**:
 Time per stage, how often tickets were sent back, and tokens and cost per ticket, model and role.
-
-### Planned, not built
-
-Ticket relations (#939 to #943), requests from Product owners (#840 to #848) and releases (#922 to #929).

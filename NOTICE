@@ -9,17 +9,17 @@ trademark rights.
 
 Third-party components
 
-Bauherr runs Claude Code via the Claude Agent SDK.
+Bauherr runs the Claude Code CLI.
 
 - agentgateway: Apache-2.0. Referenced as an upstream image, not redistributed.
 - vLLM Semantic Router and Envoy: Apache-2.0. Optional profile, upstream images, not redistributed.
 - Prometheus and Jaeger: Apache-2.0. Optional profile, upstream images, not redistributed.
 - PostgreSQL: PostgreSQL licence.
-- Payload and Next.js: MIT.
-- shadcn/ui components, Radix UI, Sonner, react-hook-form, react-resizable-panels and dnd-kit: MIT.
+- Rust crates built into the binary: see Cargo.lock, under their own licences.
+- shadcn/ui components, Radix UI, Sonner and dnd-kit: MIT.
 - assistant-ui (`@assistant-ui/react`, its registry components copied into the repository, and tw-shimmer): MIT.
   Copyright (c) 2026 AgentbaseAI Inc.
-- @anthropic-ai/claude-agent-sdk and the Claude Code binary it bundles:
+- The Claude Code binary shipped in the image:
   NOT Apache-2.0. Governed by Anthropic's Commercial Terms
   (https://code.claude.com/docs/en/legal-and-compliance). Included
   unmodified. Operators must bring their own Anthropic API key or
