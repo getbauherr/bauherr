@@ -37,4 +37,17 @@ Read [docs/agents/ui-development.md](docs/agents/ui-development.md) (rules, test
 
 ## Tests
 
-Test the behaviour and its failure paths. Rust tests run against a real Postgres and the fake forge; web tests run with `bun test` and happy-dom. There is no browser end-to-end suite.
+Test the behaviour and its failure paths. Rust tests run against a real Postgres and the fake forge; web tests run with `bun test` and happy-dom.
+
+### End-to-end
+
+`scripts/e2e.sh [playwright args]` runs the browser specs in `web/e2e/`: it empties the database, migrates, seeds, starts two servers and a fake OIDC provider, runs Playwright and stops what it started. It needs a Postgres of its own (`DATABASE_URL`; it drops the `public` schema, with `psql` or the command in `E2E_DB_RESET`), `openssl`, `curl`, bun and:
+
+```bash
+cargo build -p bauherr-server --features fake-forge
+bun run build
+(cd web && bunx playwright install --with-deps chromium)
+DATABASE_URL=postgres://bauherr:bauherr@127.0.0.1:5432/bauherr_e2e scripts/e2e.sh
+```
+
+The script header lists the other variables. The projects `forge-calls` and `forge-writes` run after `parallel` and are skipped while it has a failure; `--project=<name> --no-deps` runs one alone. `scripts/e2e-burnin.sh e2e/<name>.spec.ts` repeats specs three times. `bun run --filter web a11y:coverage` checks that every page route has an axe scan.
