@@ -245,6 +245,45 @@ async fn every_route_answers_each_actor_as_its_group_says(pool: PgPool) {
     }
 }
 
+/// Row 120: the poll answers a Product owner like a visitor, with its own sentence.
+#[sqlx::test]
+async fn the_changes_poll_answers_a_bauherr_and_refuses_the_rest_with_401(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let actors = Actors::seed(&app).await;
+    let router = app.router();
+    let cookies = actors.cookies(&app).await;
+    let path = "/api/changes?tables=records,agent_sessions";
+    for ((actor, cookie), allowed) in ACTORS
+        .iter()
+        .zip(&cookies)
+        .zip([false, false, false, true, true])
+    {
+        let reply = ask(&router, "GET", path, cookie.as_deref()).await;
+        if allowed {
+            assert_eq!(reply.status.as_u16(), 200, "{actor}");
+            assert_eq!(
+                reply.json(),
+                json!({ "v": 0, "stamps": { "records": null, "agent_sessions": null } }),
+                "{actor}"
+            );
+        } else {
+            assert_eq!(
+                (reply.status.as_u16(), reply.text()),
+                (401, r#"{"error":"unauthorized"}"#.to_owned()),
+                "{actor}"
+            );
+        }
+    }
+    let bauherr = cookies[3].as_deref();
+    let unknown = ask(&router, "GET", "/api/changes?tables=records,nope", bauherr).await;
+    assert_eq!(
+        (unknown.status.as_u16(), unknown.text()),
+        (400, r#"{"error":"unknown table"}"#.to_owned())
+    );
+    let all = ask(&router, "GET", "/api/changes", bauherr).await;
+    assert_eq!(all.json()["stamps"].as_object().unwrap().len(), 8);
+}
+
 /// The writes on tickets, the board, conversations and files. Each has a body and resources it can succeed on,
 /// so that a role that may act gets a 2xx; every one also refuses a foreign Origin and another content type.
 #[sqlx::test]
