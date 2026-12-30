@@ -47,7 +47,9 @@ fn data(n: i32) -> Value {
 
 pub(super) async fn seed(db: &Db) -> anyhow::Result<()> {
     let workspace = db.workspace("Bulk", "bulk").await?;
-    let product = db.product(workspace, "Bulk App", "bulk-app", "active").await?;
+    let product = db
+        .product(workspace, "Bulk App", "bulk-app", "active")
+        .await?;
     db.account(Account {
         email: "po-bulk@example.com",
         role: "product-owner",
@@ -58,7 +60,8 @@ pub(super) async fn seed(db: &Db) -> anyhow::Result<()> {
     .await?;
     let connection = db.github(workspace, "GitHub Bulk").await?;
     db.repository(workspace, product, REPO).await?;
-    db.source(workspace, product, connection, REPO, Some(CURSOR)).await?;
+    db.source(workspace, product, connection, REPO, Some(CURSOR))
+        .await?;
 
     let numbers: Vec<i32> = (1..=TICKETS).collect();
     let (stages, waiting): (Vec<_>, Vec<_>) = numbers.iter().map(|&n| standing(n)).unzip();

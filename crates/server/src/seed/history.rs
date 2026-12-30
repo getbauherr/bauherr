@@ -48,7 +48,11 @@ fn shipped(accepted: i64, later: i64) -> Vec<(i64, &'static str, Value)> {
     let patch = json!({ "runId": "1", "patchId": "p1", "headSha": "abc", "pr": 5 });
     vec![
         (60 + later, "build.submitted", patch),
-        (70 + later, "verify.passed", json!({ "runId": "2", "patchId": "p1", "headSha": "abc" })),
+        (
+            70 + later,
+            "verify.passed",
+            json!({ "runId": "2", "patchId": "p1", "headSha": "abc" }),
+        ),
         (71 + later, "ship.merged", json!({ "sha": "m1" })),
         (accepted + later, "result.accepted", json!({})),
     ]
@@ -72,9 +76,21 @@ fn insight_shapes() -> Vec<Shape> {
         (10, "brief.approved", json!({ "by": "rule" })),
     ];
     let again = [
-        (100, "result.sent-back", json!({ "note": "The year is still wrong." })),
-        (160, "build.submitted", json!({ "runId": "3", "patchId": "p2", "headSha": "def", "pr": 5 })),
-        (170, "verify.passed", json!({ "runId": "4", "patchId": "p2", "headSha": "def" })),
+        (
+            100,
+            "result.sent-back",
+            json!({ "note": "The year is still wrong." }),
+        ),
+        (
+            160,
+            "build.submitted",
+            json!({ "runId": "3", "patchId": "p2", "headSha": "def", "pr": 5 }),
+        ),
+        (
+            170,
+            "verify.passed",
+            json!({ "runId": "4", "patchId": "p2", "headSha": "def" }),
+        ),
         (171, "ship.merged", json!({ "sha": "m2" })),
         (240, "result.accepted", json!({})),
     ];
@@ -96,7 +112,11 @@ fn insight_shapes() -> Vec<Shape> {
             number: 2,
             title: "Fix date format",
             done_days_ago: 5,
-            events: second.into_iter().chain(shipped(90, 0)).chain(again).collect(),
+            events: second
+                .into_iter()
+                .chain(shipped(90, 0))
+                .chain(again)
+                .collect(),
             runs: vec![
                 run("build", "builder", [10, 12, 60], Some(2_200_000)),
                 run("build", "builder", [101, 103, 160], Some(1_800_000)),
@@ -124,14 +144,30 @@ fn retro_shapes() -> Vec<Shape> {
     let changes = || json!({ "runId": "2", "patchId": "p1" });
     let mut far = ruled();
     far.extend([
-        (60, "build.submitted", json!({ "runId": "1", "patchId": "p1", "headSha": "abc", "pr": 5 })),
+        (
+            60,
+            "build.submitted",
+            json!({ "runId": "1", "patchId": "p1", "headSha": "abc", "pr": 5 }),
+        ),
         (70, "verify.changes", changes()),
         (80, "verify.changes", changes()),
         (90, "verify.changes", changes()),
-        (100, "result.sent-back", json!({ "note": "The dialog is not what I asked for." })),
+        (
+            100,
+            "result.sent-back",
+            json!({ "note": "The dialog is not what I asked for." }),
+        ),
         (110, "result.sent-back", json!({ "note": "Still wrong." })),
-        (200, "build.submitted", json!({ "runId": "2", "patchId": "p2", "headSha": "def", "pr": 5 })),
-        (210, "verify.passed", json!({ "runId": "3", "patchId": "p2", "headSha": "def" })),
+        (
+            200,
+            "build.submitted",
+            json!({ "runId": "2", "patchId": "p2", "headSha": "def", "pr": 5 }),
+        ),
+        (
+            210,
+            "verify.passed",
+            json!({ "runId": "3", "patchId": "p2", "headSha": "def" }),
+        ),
         (211, "ship.merged", json!({ "sha": "m2" })),
         (260, "result.accepted", json!({})),
     ]);
@@ -151,15 +187,20 @@ fn retro_shapes() -> Vec<Shape> {
 
 async fn ticket(db: &Db, mirror: &Mirror, shape: Shape) -> anyhow::Result<()> {
     let rig = Rig::new(db, mirror.workspace, mirror.product);
-    let id = rig.create("insights/app", shape.number, RecordType::Bug, None).await?.id;
+    let id = rig
+        .create("insights/app", shape.number, RecordType::Bug, None)
+        .await?
+        .id;
     let last = shape.events.last().map_or(0, |event| event.0);
     let base = Utc::now() - Duration::days(shape.done_days_ago) - Duration::minutes(last);
     let at = |minute| base + Duration::minutes(minute);
-    sqlx::query("UPDATE records SET created_at = $2, stage = 'done', waiting_on = 'nobody' WHERE id = $1")
-        .bind(id)
-        .bind(at(0))
-        .execute(&db.pool)
-        .await?;
+    sqlx::query(
+        "UPDATE records SET created_at = $2, stage = 'done', waiting_on = 'nobody' WHERE id = $1",
+    )
+    .bind(id)
+    .bind(at(0))
+    .execute(&db.pool)
+    .await?;
     for (minute, kind, data) in shape.events {
         let new = NewEvent {
             event: bauherr_core::events::parse_event(kind, Some(&data))?,
@@ -198,7 +239,9 @@ async fn ticket(db: &Db, mirror: &Mirror, shape: Shape) -> anyhow::Result<()> {
 
 pub(super) async fn insights(db: &Db) -> anyhow::Result<()> {
     let workspace = db.workspace("Insights", "insights").await?;
-    let product = db.product(workspace, "Insights App", "insights-app", "observing").await?;
+    let product = db
+        .product(workspace, "Insights App", "insights-app", "observing")
+        .await?;
     let mirror = db.mirror(workspace, product, "insights/app").await?;
     for shape in insight_shapes() {
         ticket(db, &mirror, shape).await?;
@@ -209,8 +252,11 @@ pub(super) async fn insights(db: &Db) -> anyhow::Result<()> {
 pub(super) async fn retro(db: &Db) -> anyhow::Result<()> {
     let workspace = db.workspace("Retro", "retro").await?;
     let connection = db.github(workspace, "GitHub Retro").await?;
-    let product = db.product(workspace, "Retro App", "retro-app", "active").await?;
-    db.source(workspace, product, connection, "retro/app", Some(CURSOR)).await?;
+    let product = db
+        .product(workspace, "Retro App", "retro-app", "active")
+        .await?;
+    db.source(workspace, product, connection, "retro/app", Some(CURSOR))
+        .await?;
     db.bauherr("retro-bauherr@example.com", workspace).await?;
     let mirror = db.mirror(workspace, product, "insights/app").await?;
     for shape in retro_shapes() {
@@ -222,7 +268,12 @@ pub(super) async fn retro(db: &Db) -> anyhow::Result<()> {
     };
     let mut conn = db.pool.acquire().await?;
     let opening = build_opening(&mut conn, workspace, product, range).await?;
-    let evidence: Vec<i64> = opening.tickets.iter().take(1).map(|t| t.record_id).collect();
+    let evidence: Vec<i64> = opening
+        .tickets
+        .iter()
+        .take(1)
+        .map(|t| t.record_id)
+        .collect();
     let new = NewRetro {
         workspace,
         product,
@@ -250,7 +301,14 @@ pub(super) async fn retro(db: &Db) -> anyhow::Result<()> {
         raw: "{}".to_owned(),
     };
     let message = "The export dialog stands out. What went well from your side, and what did not?";
-    add_message(&mut *conn, &retro, MessageRole::Assistant, message, Some(&parts)).await?;
+    add_message(
+        &mut *conn,
+        &retro,
+        MessageRole::Assistant,
+        message,
+        Some(&parts),
+    )
+    .await?;
     save_agreed(&mut *conn, id, &["p1".to_owned()]).await?;
     Ok(())
 }

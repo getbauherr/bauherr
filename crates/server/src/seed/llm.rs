@@ -44,7 +44,10 @@ fn retro(turns: &[ChatTurn]) -> Option<String> {
     let title = off
         .and_then(|ticket| ticket["title"].as_str())
         .unwrap_or("One ticket");
-    let evidence: Vec<Value> = off.map(|ticket| ticket["recordId"].clone()).into_iter().collect();
+    let evidence: Vec<Value> = off
+        .map(|ticket| ticket["recordId"].clone())
+        .into_iter()
+        .collect();
     Some(
         json!({
             "message": format!("{title} stands out. What went well from your side, and what did not?"),
@@ -73,7 +76,8 @@ impl Llm for FakeRetroModel {
         _system: &str,
         turns: &[ChatTurn],
     ) -> Result<String, LlmError> {
-        retro(turns).ok_or_else(|| LlmError::ModelUnavailable("The fake model has no opening.".to_owned()))
+        retro(turns)
+            .ok_or_else(|| LlmError::ModelUnavailable("The fake model has no opening.".to_owned()))
     }
 }
 
@@ -110,16 +114,16 @@ fn request(system: &str, turns: &[ChatTurn]) -> Value {
         .collect::<Vec<_>>()
         .join("\n");
     let lower = said.to_lowercase();
-    let broken = ["break", "broken", "stops"].iter().any(|word| lower.contains(word));
+    let broken = ["break", "broken", "stops"]
+        .iter()
+        .any(|word| lower.contains(word));
     if said.trim_end().ends_with('?') && !broken {
         return json!({
             "reply": "Exports run nightly.", "type": "question", "title": "When do exports run?",
             "fields": { "question": said }, "answer": "Exports run nightly."
         });
     }
-    let question = |field: &str, text: &str, options: &[&str], suggested: &str| {
-        json!({ "field": field, "text": text, "options": options, "suggested": suggested })
-    };
+    let question = |field: &str, text: &str, options: &[&str], suggested: &str| json!({ "field": field, "text": text, "options": options, "suggested": suggested });
     if first_round {
         return json!({
             "reply": "That sounds like something that is broken. Three questions so the team can reproduce it:",
@@ -167,7 +171,9 @@ fn list(value: &Value) -> &[Value] {
 }
 
 fn open_decisions(facts: &Value) -> bool {
-    list(&facts["decisions"]).iter().any(|d| d["answer"].is_null())
+    list(&facts["decisions"])
+        .iter()
+        .any(|d| d["answer"].is_null())
 }
 
 fn pin_reply(facts: &Value) -> Value {
@@ -210,7 +216,11 @@ fn answer_reply(facts: &Value, said: &str) -> Value {
         }
         (2, _) => json!({ "outOfScope": { "add": ["Anything the owner did not ask for."] } }),
         _ => {
-            let remove: &[u8] = if list(&facts["brief"]["plan"]).len() > 1 { &[1] } else { &[] };
+            let remove: &[u8] = if list(&facts["brief"]["plan"]).len() > 1 {
+                &[1]
+            } else {
+                &[]
+            };
             json!({ "plan": { "remove": remove } })
         }
     };
@@ -239,7 +249,9 @@ fn refine(system: &str, said: &str, failed: &Mutex<HashSet<String>>) -> Result<V
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .insert(said.to_owned())
     {
-        return Err(LlmError::ModelUnavailable("The fake model is broken.".to_owned()));
+        return Err(LlmError::ModelUnavailable(
+            "The fake model is broken.".to_owned(),
+        ));
     }
     let facts: Value = system
         .split_once(FACTS)

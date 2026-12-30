@@ -48,8 +48,7 @@ enum Command {
         #[command(flatten)]
         database: DatabaseConfig,
     },
-    /// Fills the database with fixtures.
-    #[cfg(feature = "fake-forge")]
+    /// Creates the Admin user and first Workspace (needs BAUHERR_ADMIN_EMAIL, GITHUB_TOKEN).
     Seed(bauherr_server::seed::SeedArgs),
     /// Exits 0 when the server on this machine answers healthy.
     Healthcheck {
@@ -141,7 +140,6 @@ async fn main() -> anyhow::Result<()> {
             println!("{report}");
             Ok(())
         }
-        #[cfg(feature = "fake-forge")]
         Command::Seed(args) => bauherr_server::seed::run(args).await,
         Command::Hook {
             hook: Hook::PreToolUse { policy },

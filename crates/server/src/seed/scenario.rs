@@ -78,7 +78,8 @@ async fn stuck_silent(rig: &mut Rig<'_>) -> anyhow::Result<i64> {
     let id = rig.begin().await?;
     for round in [1, 2] {
         rig.asked(id, round).await?;
-        rig.append(id, AppEvent::ReporterSilent {}, Actor::Factory).await?;
+        rig.append(id, AppEvent::ReporterSilent {}, Actor::Factory)
+            .await?;
         rig.advance(id).await?;
     }
     Ok(id)
@@ -91,7 +92,11 @@ async fn to_result(rig: &mut Rig<'_>) -> anyhow::Result<i64> {
     Ok(id)
 }
 
-async fn scenario(rig: &mut Rig<'_>, mirror: &Mirror, titles: &[&str; 16]) -> anyhow::Result<Scenario> {
+async fn scenario(
+    rig: &mut Rig<'_>,
+    mirror: &Mirror,
+    titles: &[&str; 16],
+) -> anyhow::Result<Scenario> {
     let asked = rig.begin().await?;
     rig.asked(asked, 1).await?;
     let failed = rig.begin().await?;
@@ -150,7 +155,9 @@ async fn scenario(rig: &mut Rig<'_>, mirror: &Mirror, titles: &[&str; 16]) -> an
         parked,
     ];
     for (id, title) in ids.into_iter().zip(titles) {
-        mirror.item(rig.db, rig.number(id).await?, titled(title)).await?;
+        mirror
+            .item(rig.db, rig.number(id).await?, titled(title))
+            .await?;
     }
     Ok(Scenario {
         asked,
@@ -161,7 +168,9 @@ async fn scenario(rig: &mut Rig<'_>, mirror: &Mirror, titles: &[&str; 16]) -> an
 
 pub(super) async fn factory(db: &Db) -> anyhow::Result<()> {
     let workspace = db.workspace("Factory", "factory").await?;
-    let product = db.product(workspace, "Factory App", "factory-app", "active").await?;
+    let product = db
+        .product(workspace, "Factory App", "factory-app", "active")
+        .await?;
     let owner = Account {
         role: "product-owner",
         assigned: Some((workspace, &[product])),
@@ -198,10 +207,13 @@ pub(super) async fn factory(db: &Db) -> anyhow::Result<()> {
     .fetch_one(&db.pool)
     .await?;
     rig.claim(queued, Role::Reviewer, "worker-2").await?;
-    rig.connect_sessions(&[Role::Builder, Role::Reviewer]).await?;
+    rig.connect_sessions(&[Role::Builder, Role::Reviewer])
+        .await?;
     for title in ["Reorder first", "Reorder second"] {
         let id = rig.begin().await?;
-        mirror.item(db, rig.number(id).await?, titled(title)).await?;
+        mirror
+            .item(db, rig.number(id).await?, titled(title))
+            .await?;
     }
     require_checks(db, product, false).await
 }
@@ -219,8 +231,12 @@ pub(super) async fn require_checks(db: &Db, product: i64, on: bool) -> anyhow::R
 pub(super) async fn request_list(db: &Db) -> anyhow::Result<()> {
     const LOGIN: &str = "po-requests-gh";
     let workspace = db.workspace("Request list", "request-list").await?;
-    let product = db.product(workspace, "Requests App", "request-list-app", "active").await?;
-    let empty = db.product(workspace, "Requests Empty", "request-list-empty", "active").await?;
+    let product = db
+        .product(workspace, "Requests App", "request-list-app", "active")
+        .await?;
+    let empty = db
+        .product(workspace, "Requests Empty", "request-list-empty", "active")
+        .await?;
     db.account(Account {
         email: "po-requests@example.com",
         role: "product-owner",
@@ -233,7 +249,11 @@ pub(super) async fn request_list(db: &Db) -> anyhow::Result<()> {
     require_checks(db, product, true).await?;
     let mirror = db.mirror(workspace, product, "acme/app").await?;
     let made = scenario(&mut rig, &mirror, &REQUEST_TITLES).await?;
-    for (id, kind) in [(made.asked, "bug"), (made.result, "change"), (made.closed, "bug")] {
+    for (id, kind) in [
+        (made.asked, "bug"),
+        (made.result, "change"),
+        (made.closed, "bug"),
+    ] {
         sqlx::query(
             "UPDATE records SET data = jsonb_set(jsonb_set(data, '{source,reporter}', to_jsonb($2::text)),
                '{type}', to_jsonb($3::text)) WHERE id = $1",
@@ -256,7 +276,12 @@ const PLAN: [&str; 3] = [
 async fn board(db: &Db, name: &str, slug: &str) -> anyhow::Result<(i64, i64)> {
     let workspace = db.workspace(name, slug).await?;
     let product = db
-        .product(workspace, &format!("{name} App"), &format!("{slug}-app"), "active")
+        .product(
+            workspace,
+            &format!("{name} App"),
+            &format!("{slug}-app"),
+            "active",
+        )
         .await?;
     require_checks(db, product, true).await?;
     Ok((workspace, product))
@@ -267,7 +292,11 @@ pub(super) async fn board_relations(db: &Db) -> anyhow::Result<()> {
     let mut rig = Rig::new(db, workspace, product);
     let mirror = db.mirror(workspace, product, "acme/app").await?;
     let head = rig.to_brief(false).await?;
-    let mut items = vec![mirror.item(db, rig.number(head).await?, titled("Chain head")).await?];
+    let mut items = vec![
+        mirror
+            .item(db, rig.number(head).await?, titled("Chain head"))
+            .await?,
+    ];
     let titles = [
         "Early bystander",
         "Chain middle",
@@ -278,7 +307,11 @@ pub(super) async fn board_relations(db: &Db) -> anyhow::Result<()> {
     ];
     for title in titles {
         let id = rig.begin().await?;
-        items.push(mirror.item(db, rig.number(id).await?, titled(title)).await?);
+        items.push(
+            mirror
+                .item(db, rig.number(id).await?, titled(title))
+                .await?,
+        );
     }
     let [head, _, middle, tail, parent, open_one, open_two] = items[..] else {
         anyhow::bail!("the relation Tickets are not all there");
@@ -321,17 +354,21 @@ pub(super) async fn board_lanes(db: &Db) -> anyhow::Result<()> {
     let waits = rig.to_brief(true).await?;
     let running = rig.to_brief(false).await?;
     let plan = RecordPatch {
-        plan: Some(Plan { steps: owned(&PLAN) }),
+        plan: Some(Plan {
+            steps: owned(&PLAN),
+        }),
         ..RecordPatch::default()
     };
     rig.edit(running, Stage::Brief, plan).await?;
     claimed_with(&rig, running, &[1, 2]).await?;
     let silent = rig.to_brief(false).await?;
     claimed_with(&rig, silent, &[1]).await?;
-    sqlx::query("UPDATE stage_runs SET updated_at = now() - interval '12 minutes' WHERE record_id = $1")
-        .bind(silent)
-        .execute(&db.pool)
-        .await?;
+    sqlx::query(
+        "UPDATE stage_runs SET updated_at = now() - interval '12 minutes' WHERE record_id = $1",
+    )
+    .bind(silent)
+    .execute(&db.pool)
+    .await?;
     let back = rig.to_brief(false).await?;
     rig.patch(back, 31).await?;
     rig.work(back, Work::verify(31, false)).await?;
@@ -342,7 +379,9 @@ pub(super) async fn board_lanes(db: &Db) -> anyhow::Result<()> {
         (back, "Lane ticket sent back"),
     ];
     for (id, title) in lanes {
-        mirror.item(db, rig.number(id).await?, titled(title)).await?;
+        mirror
+            .item(db, rig.number(id).await?, titled(title))
+            .await?;
     }
     require_checks(db, product, false).await
 }
@@ -360,7 +399,9 @@ pub(super) async fn handover(db: &Db) -> anyhow::Result<()> {
     let mirror = db.mirror(workspace, product, "acme/app").await?;
     let id = rig.begin().await?;
     let number = rig.number(id).await?;
-    mirror.item(db, number, titled("Rename the handover column")).await?;
+    mirror
+        .item(db, number, titled("Rename the handover column"))
+        .await?;
     require_checks(db, product, false).await
 }
 
@@ -372,11 +413,23 @@ pub(super) async fn stages(db: &Db) -> anyhow::Result<()> {
     let brief = RecordPatch {
         goal: Some("Stage view of a build".to_owned()),
         criteria: Some(vec![
-            criterion(1, "The export streams in chunks.", VerifyKind::Test, "Run the test"),
-            criterion(2, "The page shows the progress.", VerifyKind::Test, "Run the test"),
+            criterion(
+                1,
+                "The export streams in chunks.",
+                VerifyKind::Test,
+                "Run the test",
+            ),
+            criterion(
+                2,
+                "The page shows the progress.",
+                VerifyKind::Test,
+                "Run the test",
+            ),
         ]),
         constraints: Some(owned(&["Keep node --test for packages/runner."])),
-        plan: Some(Plan { steps: owned(&PLAN) }),
+        plan: Some(Plan {
+            steps: owned(&PLAN),
+        }),
         ..RecordPatch::default()
     };
     rig.edit(building, Stage::Brief, brief).await?;
@@ -394,11 +447,15 @@ pub(super) async fn stages(db: &Db) -> anyhow::Result<()> {
         (done, "Stage view of a finished ticket"),
     ];
     for (id, title) in titles {
-        mirror.item(db, rig.number(id).await?, titled(title)).await?;
+        mirror
+            .item(db, rig.number(id).await?, titled(title))
+            .await?;
     }
     for n in [21, 22] {
         let head = format!("h{n}");
-        mirror.item(db, n, pull(&head, &format!("Pull request {n}"))).await?;
+        mirror
+            .item(db, n, pull(&head, &format!("Pull request {n}")))
+            .await?;
     }
     require_checks(db, product, false).await
 }

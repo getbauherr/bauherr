@@ -11,8 +11,8 @@ use bauherr_core::fold::fold;
 use bauherr_core::lifecycle::{Role, fold_options};
 use bauherr_core::record::guard::{PatchBy, RecordPatch};
 use bauherr_core::record::schema::{
-    Adopted, Criterion, CriterionStatus, Decision, DecisionOption, Door, RecordSource, RecordType, Risk,
-    SourceForge, VerifyBy, VerifyKind,
+    Adopted, Criterion, CriterionStatus, Decision, DecisionOption, Door, RecordSource, RecordType,
+    Risk, SourceForge, VerifyBy, VerifyKind,
 };
 use bauherr_core::runs::steps::StepInput;
 use serde_json::json;
@@ -41,10 +41,20 @@ impl Merge for SeedMerge {
 /// What a run of one stage hands in.
 pub(super) enum Work {
     Accept,
-    Brief { goal: &'static str, open: bool },
+    Brief {
+        goal: &'static str,
+        open: bool,
+    },
     Build(u32),
-    Review { patch: String, head: String },
-    Verify { patch: String, head: String, passed: bool },
+    Review {
+        patch: String,
+        head: String,
+    },
+    Verify {
+        patch: String,
+        head: String,
+        passed: bool,
+    },
 }
 
 impl Work {
@@ -85,7 +95,12 @@ pub(super) fn option(id: &str, label: &str, preview: Option<&str>) -> DecisionOp
     }
 }
 
-pub(super) fn decision(id: &str, question: &str, options: Vec<DecisionOption>, recommended: &str) -> Decision {
+pub(super) fn decision(
+    id: &str,
+    question: &str,
+    options: Vec<DecisionOption>,
+    recommended: &str,
+) -> Decision {
     Decision {
         id: id.to_owned(),
         question: question.to_owned(),
@@ -171,7 +186,10 @@ impl<'a> Rig<'a> {
     pub async fn fresh(&mut self) -> anyhow::Result<i64> {
         self.fresh += 1;
         let number = 1000 + self.fresh;
-        Ok(self.create("acme/app", number, RecordType::Bug, None).await?.id)
+        Ok(self
+            .create("acme/app", number, RecordType::Bug, None)
+            .await?
+            .id)
     }
 
     pub async fn record(&self, id: i64) -> anyhow::Result<StoredRecord> {
@@ -215,7 +233,12 @@ impl<'a> Rig<'a> {
         }
     }
 
-    pub async fn step(&self, claimed: &Claimed, step: &str, ago: chrono::Duration) -> anyhow::Result<()> {
+    pub async fn step(
+        &self,
+        claimed: &Claimed,
+        step: &str,
+        ago: chrono::Duration,
+    ) -> anyhow::Result<()> {
         let step = StepInput::Text(step.to_owned());
         let beat = Heartbeat {
             now: SystemClock.now() - ago,
@@ -243,10 +266,12 @@ impl<'a> Rig<'a> {
     }
 
     async fn queued_role(&self, id: i64) -> anyhow::Result<Option<String>> {
-        let role = sqlx::query_scalar("SELECT role FROM stage_runs WHERE record_id = $1 AND status = 'queued'")
-            .bind(id)
-            .fetch_optional(&self.db.pool)
-            .await?;
+        let role = sqlx::query_scalar(
+            "SELECT role FROM stage_runs WHERE record_id = $1 AND status = 'queued'",
+        )
+        .bind(id)
+        .fetch_optional(&self.db.pool)
+        .await?;
         Ok(role)
     }
 
@@ -274,12 +299,18 @@ impl<'a> Rig<'a> {
         let run_id = run.id.to_string();
         let mut patch = RecordPatch::default();
         let (stage, result, event) = match work {
-            Work::Accept => (Stage::Intake, json!({ "verdict": "accept" }), AppEvent::IntakeAccepted {}),
+            Work::Accept => (
+                Stage::Intake,
+                json!({ "verdict": "accept" }),
+                AppEvent::IntakeAccepted {},
+            ),
             Work::Brief { goal, open } => {
                 patch.goal = Some(goal.to_owned());
                 patch.criteria = Some(
                     (1..=3)
-                        .map(|n| criterion(n, &format!("criterion {n}"), VerifyKind::Test, "a test"))
+                        .map(|n| {
+                            criterion(n, &format!("criterion {n}"), VerifyKind::Test, "a test")
+                        })
                         .collect(),
                 );
                 patch.risk = Some(Some(risk(Door::TwoWay, &[], "revert")));
@@ -294,7 +325,8 @@ impl<'a> Rig<'a> {
             }
             Work::Build(n) => {
                 patch.handoff = Some(format!("built p{n}"));
-                let result = json!({ "patchId": format!("p{n}"), "headSha": format!("h{n}"), "pr": n });
+                let result =
+                    json!({ "patchId": format!("p{n}"), "headSha": format!("h{n}"), "pr": n });
                 let event = AppEvent::BuildSubmitted {
                     run_id,
                     patch_id: format!("p{n}"),
@@ -303,7 +335,10 @@ impl<'a> Rig<'a> {
                 };
                 (Stage::Build, result, event)
             }
-            Work::Review { patch: patch_id, head } => {
+            Work::Review {
+                patch: patch_id,
+                head,
+            } => {
                 let result = json!({ "patchId": patch_id, "headSha": head });
                 let event = AppEvent::ReviewSubmitted {
                     run_id,
@@ -332,7 +367,13 @@ impl<'a> Rig<'a> {
                 (Stage::Verify, result, event)
             }
         };
-        finish_run(&self.db.pool, run.id, Finish::Submitted(&result), SystemClock.now()).await?;
+        finish_run(
+            &self.db.pool,
+            run.id,
+            Finish::Submitted(&result),
+            SystemClock.now(),
+        )
+        .await?;
         if !patch.fields().is_empty() {
             self.edit(id, stage, patch).await?;
         }
@@ -351,7 +392,14 @@ impl<'a> Rig<'a> {
     pub async fn to_brief(&mut self, open: bool) -> anyhow::Result<i64> {
         let id = self.begin().await?;
         self.work(id, Work::Accept).await?;
-        self.work(id, Work::Brief { goal: "Fix it", open }).await?;
+        self.work(
+            id,
+            Work::Brief {
+                goal: "Fix it",
+                open,
+            },
+        )
+        .await?;
         Ok(id)
     }
 
@@ -395,8 +443,15 @@ impl<'a> Rig<'a> {
     /// The intake run asked the reporter and the question went to the forge.
     pub async fn asked(&self, id: i64, round: i64) -> anyhow::Result<()> {
         let run = self.claim(id, Role::Builder, "x").await?.run;
-        finish_run(&self.db.pool, run.id, Finish::Submitted(&json!({})), SystemClock.now()).await?;
-        self.append(id, AppEvent::IntakeAsked { round }, Actor::Agent).await?;
+        finish_run(
+            &self.db.pool,
+            run.id,
+            Finish::Submitted(&json!({})),
+            SystemClock.now(),
+        )
+        .await?;
+        self.append(id, AppEvent::IntakeAsked { round }, Actor::Agent)
+            .await?;
         let done = AppEvent::ForgeWriteDone {
             kind: bauherr_core::events::WriteKind::Question,
             target: bauherr_core::events::Target {
@@ -409,8 +464,14 @@ impl<'a> Rig<'a> {
     }
 
     pub async fn approve_brief(&self, id: i64) -> anyhow::Result<()> {
-        self.append(id, AppEvent::BriefApproved { by: ApprovedBy::Rule }, Actor::Factory)
-            .await
+        self.append(
+            id,
+            AppEvent::BriefApproved {
+                by: ApprovedBy::Rule,
+            },
+            Actor::Factory,
+        )
+        .await
     }
 
     /// Lists the Workspace's agent sessions as connected.

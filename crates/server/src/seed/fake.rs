@@ -21,7 +21,11 @@ pub static RELATION_TITLES: LazyLock<Vec<String>> = LazyLock::new(|| {
         "Box ancient blocker",
     ];
     let fillers = (1..=210).map(|n| format!("Box filler {n}"));
-    named.map(str::to_owned).into_iter().chain(fillers).collect()
+    named
+        .map(str::to_owned)
+        .into_iter()
+        .chain(fillers)
+        .collect()
 });
 
 /// The process's one fake forge and the number of calls building it took.
@@ -52,7 +56,9 @@ fn ready(call: impl Future) {
 }
 
 fn commit(forge: &FakeForge, repo: &str, branch: &str, path: &str, content: &str) -> String {
-    forge.commit(repo, branch, path, content).unwrap_or_default()
+    forge
+        .commit(repo, branch, path, content)
+        .unwrap_or_default()
 }
 
 fn issue(title: &str, body: &str) -> NewIssue {
@@ -120,13 +126,28 @@ fn build() -> FakeForge {
     ] {
         commit(&forge, repo, "main", "README.md", &format!("# {name}\n"));
     }
-    commit(&forge, "ready/app", "main", "src/auth/login.ts", "export {}\n");
+    commit(
+        &forge,
+        "ready/app",
+        "main",
+        "src/auth/login.ts",
+        "export {}\n",
+    );
     let sha = open_pull(&forge, "ready/app", "Add a button");
     passed(&forge, "ready/app", &sha, &["lint", "test"]);
-    forge.create_issue_as("ready/wait", "fake", issue("Add a button", "The page needs a button."));
+    forge.create_issue_as(
+        "ready/wait",
+        "fake",
+        issue("Add a button", "The page needs a button."),
+    );
     open_pull(&forge, "ready/wait", "Add a button");
     relation_tickets(&forge);
     let checks = commit(&forge, "acme/checks", "main", "README.md", "# Checks\n");
-    passed(&forge, "acme/checks", &checks, &["deploy-production", "lint"]);
+    passed(
+        &forge,
+        "acme/checks",
+        &checks,
+        &["deploy-production", "lint"],
+    );
     forge
 }

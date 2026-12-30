@@ -57,8 +57,16 @@ fn naming() -> Decision {
         "d2",
         "Name the export file after the date or after the report?",
         vec![
-            option("date", "The date", Some("Sorts well in a folder, but says nothing about the content.")),
-            option("report", "The report", Some("Tells the owner what is inside the file.")),
+            option(
+                "date",
+                "The date",
+                Some("Sorts well in a folder, but says nothing about the content."),
+            ),
+            option(
+                "report",
+                "The report",
+                Some("Tells the owner what is inside the file."),
+            ),
         ],
         "report",
     )
@@ -68,12 +76,31 @@ fn brief(decisions: Vec<Decision>) -> RecordPatch {
     RecordPatch {
         goal: Some("Exports over 50 MB finish instead of timing out.".to_owned()),
         criteria: Some(vec![
-            criterion(1, "A 200 MB export completes.", VerifyKind::Test, "Run the export test"),
-            criterion(2, "Progress is shown while it runs.", VerifyKind::Screenshot, "Screenshots of the page"),
-            criterion(3, "Existing small exports are unchanged.", VerifyKind::Test, "Run the old tests"),
+            criterion(
+                1,
+                "A 200 MB export completes.",
+                VerifyKind::Test,
+                "Run the export test",
+            ),
+            criterion(
+                2,
+                "Progress is shown while it runs.",
+                VerifyKind::Screenshot,
+                "Screenshots of the page",
+            ),
+            criterion(
+                3,
+                "Existing small exports are unchanged.",
+                VerifyKind::Test,
+                "Run the old tests",
+            ),
         ]),
         out_of_scope: Some(owned(&["New export formats."])),
-        risk: Some(Some(risk(Door::TwoWay, &["export"], "Revert the pull request."))),
+        risk: Some(Some(risk(
+            Door::TwoWay,
+            &["export"],
+            "Revert the pull request.",
+        ))),
         decisions: Some(decisions),
         plan: Some(Plan {
             steps: owned(&["Stream the export.", "Show progress."]),
@@ -102,8 +129,14 @@ fn grill_brief() -> RecordPatch {
     };
     RecordPatch {
         criteria: Some(vec![
-            test(1, "An export between 50 MB and 500 MB finishes and can be downloaded."),
-            test(2, "The export page shows a progress bar while the export runs."),
+            test(
+                1,
+                "An export between 50 MB and 500 MB finishes and can be downloaded.",
+            ),
+            test(
+                2,
+                "The export page shows a progress bar while the export runs.",
+            ),
             test(3, "Exports under 50 MB behave as before."),
         ]),
         decisions: Some(vec![place]),
@@ -131,12 +164,31 @@ fn findings() -> Vec<Finding> {
         follow_up: None,
     };
     vec![
-        finding("f1", Axis::Spec, "Empty value skipped the rule.", EvidenceKind::Test, "year.test.ts: empty", FindingStatus::Fixed),
-        finding("f2", Axis::Standards, "Claimed duplicate rule.", EvidenceKind::Repro, "no reproduction", FindingStatus::Invalid),
+        finding(
+            "f1",
+            Axis::Spec,
+            "Empty value skipped the rule.",
+            EvidenceKind::Test,
+            "year.test.ts: empty",
+            FindingStatus::Fixed,
+        ),
+        finding(
+            "f2",
+            Axis::Standards,
+            "Claimed duplicate rule.",
+            EvidenceKind::Repro,
+            "no reproduction",
+            FindingStatus::Invalid,
+        ),
     ]
 }
 
-fn summary(changes: &[(&str, ChangeTag)], walkthrough: &[&str], not_verified: &[&str], cost: Cost) -> ResultSummary {
+fn summary(
+    changes: &[(&str, ChangeTag)],
+    walkthrough: &[&str],
+    not_verified: &[&str],
+    cost: Cost,
+) -> ResultSummary {
     ResultSummary {
         changes: changes
             .iter()
@@ -171,7 +223,14 @@ impl Tickets<'_> {
         Ok(id)
     }
 
-    async fn proof(&self, id: i64, criterion: &str, kind: &str, body: Option<&str>, url: Option<&str>) -> anyhow::Result<String> {
+    async fn proof(
+        &self,
+        id: i64,
+        criterion: &str,
+        kind: &str,
+        body: Option<&str>,
+        url: Option<&str>,
+    ) -> anyhow::Result<String> {
         let proof: i64 = sqlx::query_scalar(
             "INSERT INTO proofs (workspace_id, record_id, criterion, kind, source, sha, body, url)
              VALUES ($1, $2, $3, $4, 'session', 'h', $5, $6) RETURNING id",
@@ -190,9 +249,18 @@ impl Tickets<'_> {
     /// Proofs for every criterion and the result summary.
     async fn verified(&self, id: i64) -> anyhow::Result<()> {
         let proofs = [
-            self.proof(id, "c1", "output", Some("export.test.ts: 1 passed"), None).await?,
-            self.proof(id, "c2", "screenshot", None, Some("https://example.com/shots/progress.png")).await?,
-            self.proof(id, "c3", "output", Some("legacy.test.ts: 12 passed"), None).await?,
+            self.proof(id, "c1", "output", Some("export.test.ts: 1 passed"), None)
+                .await?,
+            self.proof(
+                id,
+                "c2",
+                "screenshot",
+                None,
+                Some("https://example.com/shots/progress.png"),
+            )
+            .await?,
+            self.proof(id, "c3", "output", Some("legacy.test.ts: 12 passed"), None)
+                .await?,
         ];
         let mut criteria = self.rig.record(id).await?.record.criteria;
         for (criterion, proof) in criteria.iter_mut().zip(proofs) {
@@ -226,7 +294,9 @@ impl Tickets<'_> {
 
     async fn built(&mut self, pr: u32) -> anyhow::Result<i64> {
         let id = self.rig.to_brief(false).await?;
-        self.rig.edit(id, Stage::Brief, brief(vec![settled()])).await?;
+        self.rig
+            .edit(id, Stage::Brief, brief(vec![settled()]))
+            .await?;
         self.rig.patch(id, pr).await?;
         Ok(id)
     }
@@ -241,7 +311,14 @@ impl Tickets<'_> {
         Ok(id)
     }
 
-    async fn ask(&self, id: i64, text: &str, options: &[&str], role: Role, suggestion: Option<Suggestion>) -> anyhow::Result<()> {
+    async fn ask(
+        &self,
+        id: i64,
+        text: &str,
+        options: &[&str],
+        role: Role,
+        suggestion: Option<Suggestion>,
+    ) -> anyhow::Result<()> {
         let claimed = self.rig.claim(id, role, "runner-seed").await?;
         let question = AgentQuestion {
             text: text.to_owned(),
@@ -257,7 +334,8 @@ impl Tickets<'_> {
 
     async fn asking(&mut self, title: String, text: &str) -> anyhow::Result<i64> {
         let id = self.rig.to_brief(false).await?;
-        self.ask(id, text, &["Disk", "Object storage"], Role::Builder, None).await?;
+        self.ask(id, text, &["Disk", "Object storage"], Role::Builder, None)
+            .await?;
         self.titles.push((id, title));
         Ok(id)
     }
@@ -267,7 +345,9 @@ impl Tickets<'_> {
         let failed = self.rig.to_brief(false).await?;
         let long = format!("{}x", "unbroken".repeat(25));
         let claimed = self.rig.claim(failed, Role::Builder, "runner-seed").await?;
-        self.rig.step(&claimed, &long, chrono::Duration::zero()).await?;
+        self.rig
+            .step(&claimed, &long, chrono::Duration::zero())
+            .await?;
         let stopped = Finish::Failed("The build agent stopped.");
         finish_run(&self.db().pool, claimed.run.id, stopped, chrono::Utc::now()).await?;
         let handoff = RecordPatch {
@@ -289,7 +369,9 @@ impl Tickets<'_> {
         self.pr += 1;
         let pr = self.pr;
         let id = self.rig.to_brief(false).await?;
-        self.rig.edit(id, Stage::Brief, brief(vec![settled()])).await?;
+        self.rig
+            .edit(id, Stage::Brief, brief(vec![settled()]))
+            .await?;
         let deploy_checks = "UPDATE products SET deploy_checks = $2 WHERE id = $1";
         sqlx::query(deploy_checks)
             .bind(self.rig.product)
@@ -309,7 +391,8 @@ impl Tickets<'_> {
             .bind(None::<String>)
             .execute(&self.db().pool)
             .await?;
-        self.titles.push((id, "Deploy that did not finish".to_owned()));
+        self.titles
+            .push((id, "Deploy that did not finish".to_owned()));
         Ok(())
     }
 
@@ -317,19 +400,23 @@ impl Tickets<'_> {
         self.pr += 1;
         let pr = self.pr;
         let id = self.rig.to_brief(false).await?;
-        self.rig.edit(id, Stage::Brief, brief(vec![settled()])).await?;
+        self.rig
+            .edit(id, Stage::Brief, brief(vec![settled()]))
+            .await?;
         for n in [501, pr] {
             self.rig.patch(id, n).await?;
             self.rig.work(id, Work::verify(n, false)).await?;
         }
-        let sentence = "I kept the chunked export and did not add the retry the verifier asks for. ";
+        let sentence =
+            "I kept the chunked export and did not add the retry the verifier asks for. ";
         let handoff = RecordPatch {
             handoff: Some(format!("{}END", sentence.repeat(15))),
             ..RecordPatch::default()
         };
         self.rig.edit(id, Stage::Build, handoff).await?;
         let open = Finding {
-            text: "A failed chunk is never retried, so a 200 MB export can stop halfway.".to_owned(),
+            text: "A failed chunk is never retried, so a 200 MB export can stop halfway."
+                .to_owned(),
             evidence: Evidence {
                 kind: EvidenceKind::Test,
                 pointer: "export.test.ts: retry".to_owned(),
@@ -357,9 +444,16 @@ impl Tickets<'_> {
             criteria: Some(owned(&["c2", "c3"])),
         };
         let question = "Should the progress criteria stay?";
-        self.ask(id, question, &["Keep them", "Not sure"], Role::Verifier, Some(suggestion))
-            .await?;
-        self.titles.push((id, "Verify question with a suggested drop".to_owned()));
+        self.ask(
+            id,
+            question,
+            &["Keep them", "Not sure"],
+            Role::Verifier,
+            Some(suggestion),
+        )
+        .await?;
+        self.titles
+            .push((id, "Verify question with a suggested drop".to_owned()));
         Ok(())
     }
 
@@ -378,10 +472,29 @@ impl Tickets<'_> {
         };
         self.rig.append(id, adopted, Actor::Factory).await?;
         self.rig.advance(id).await?;
-        self.rig.work(id, Work::Brief { goal: "Fix it", open: false }).await?;
-        self.rig.edit(id, Stage::Brief, brief(vec![settled()])).await?;
+        self.rig
+            .work(
+                id,
+                Work::Brief {
+                    goal: "Fix it",
+                    open: false,
+                },
+            )
+            .await?;
+        self.rig
+            .edit(id, Stage::Brief, brief(vec![settled()]))
+            .await?;
         self.rig.checks(id).await?;
-        self.rig.work(id, Work::Verify { patch, head, passed }).await?;
+        self.rig
+            .work(
+                id,
+                Work::Verify {
+                    patch,
+                    head,
+                    passed,
+                },
+            )
+            .await?;
         if passed {
             self.verified(id).await?;
         }
@@ -397,8 +510,16 @@ impl Tickets<'_> {
         Ok(RecordPatch {
             risk: Some(Some(risk(Door::OneWay, &["export"], "Restore a backup."))),
             relations: Some(vec![
-                relation(RelationKind::BlockedBy, self.rig.number(blocker).await?, "The export needs its storage first."),
-                relation(RelationKind::PartOf, self.rig.number(parent).await?, "It is one step of the export rework."),
+                relation(
+                    RelationKind::BlockedBy,
+                    self.rig.number(blocker).await?,
+                    "The export needs its storage first.",
+                ),
+                relation(
+                    RelationKind::PartOf,
+                    self.rig.number(parent).await?,
+                    "It is one step of the export rework.",
+                ),
             ]),
             ..brief(Vec::new())
         })
@@ -408,12 +529,17 @@ impl Tickets<'_> {
         let claimed = self.rig.claim(id, Role::Builder, "runner-seed").await?;
         let steps = [
             (35, "Started from record version 3."),
-            (26, "Plan step 1 of 4: column labels moved to the language files."),
+            (
+                26,
+                "Plan step 1 of 4: column labels moved to the language files.",
+            ),
             (4, "Local checks passed: lint, build, 212 tests."),
             (0, "Plan step 3 of 4: screenshots of both report pages."),
         ];
         for (minutes, step) in steps {
-            self.rig.step(&claimed, step, chrono::Duration::minutes(minutes)).await?;
+            self.rig
+                .step(&claimed, step, chrono::Duration::minutes(minutes))
+                .await?;
         }
         Ok(())
     }
@@ -505,7 +631,10 @@ impl Tickets<'_> {
             self.attachment(id, run, picture).await?;
         }
         for (n, screen) in CAPTIONS.iter().enumerate() {
-            for (kind, label, bytes, offset) in [("before", "Before", &running, 2), ("after", "After", &done, 3)] {
+            for (kind, label, bytes, offset) in [
+                ("before", "Before", &running, 2),
+                ("after", "After", &done, 3),
+            ] {
                 let caption = format!("{label}: {screen}");
                 let picture = Picture {
                     caption: &caption,
@@ -535,7 +664,10 @@ impl Tickets<'_> {
         .execute(&self.db().pool)
         .await?;
         let result = summary(
-            &[("The export page shows its progress and a finished state.", ChangeTag::Visible)],
+            &[(
+                "The export page shows its progress and a finished state.",
+                ChangeTag::Visible,
+            )],
             &["Start an export.", "Watch the progress bar fill."],
             &[],
             Cost {
@@ -550,7 +682,9 @@ impl Tickets<'_> {
         };
         self.rig.edit(id, Stage::Verify, patch).await?;
         let number = self.rig.number(id).await?;
-        self.mirror.item(self.rig.db, number, titled("Brief with a mockup")).await?;
+        self.mirror
+            .item(self.rig.db, number, titled("Brief with a mockup"))
+            .await?;
         Ok(())
     }
 
@@ -584,7 +718,9 @@ impl Tickets<'_> {
                 }
                 let number = self.rig.number(id).await?;
                 let title = format!("{title} {n}");
-                self.mirror.item(self.rig.db, number, titled(&title)).await?;
+                self.mirror
+                    .item(self.rig.db, number, titled(&title))
+                    .await?;
             }
         }
         Ok(())
@@ -602,10 +738,16 @@ impl Tickets<'_> {
         let pooled = |title: &'static str| (1..=POOL).map(move |n| format!("{title} {n}"));
         let chat = vec![storage(true), naming()];
         let brief_title = self
-            .open("Brief with a decision for the tabs".to_owned(), brief(vec![storage(false)]))
+            .open(
+                "Brief with a decision for the tabs".to_owned(),
+                brief(vec![storage(false)]),
+            )
             .await?;
         let answers = self
-            .open("Large export needs earlier answers".to_owned(), brief(vec![storage(false)]))
+            .open(
+                "Large export needs earlier answers".to_owned(),
+                brief(vec![storage(false)]),
+            )
             .await?;
         for (title, decisions) in [
             ("Brief with a decision to approve", vec![storage(false)]),
@@ -618,8 +760,13 @@ impl Tickets<'_> {
             }
         }
         let readonly = self.result("Result to read".to_owned()).await?;
-        self.result("Result for the live refresh".to_owned()).await?;
-        for title in ["Result to send back", "Result to accept", "Result decided twice"] {
+        self.result("Result for the live refresh".to_owned())
+            .await?;
+        for title in [
+            "Result to send back",
+            "Result to accept",
+            "Result decided twice",
+        ] {
             for title in pooled(title) {
                 self.result(title).await?;
             }
@@ -627,10 +774,15 @@ impl Tickets<'_> {
         for title in pooled("Question from the agent") {
             self.asking(title, QUESTION).await?;
         }
-        let referral = format!("{QUESTION} See #{} and #9999.", self.rig.number(brief_title).await?);
-        self.asking("Question to read".to_owned(), &referral).await?;
+        let referral = format!(
+            "{QUESTION} See #{} and #9999.",
+            self.rig.number(brief_title).await?
+        );
+        self.asking("Question to read".to_owned(), &referral)
+            .await?;
         let steps = self.rig.to_brief(false).await?;
-        self.titles.push((steps, "Build with reported steps".to_owned()));
+        self.titles
+            .push((steps, "Build with reported steps".to_owned()));
         let parked = self.rig.to_brief(false).await?;
         let claimed = self.rig.claim(parked, Role::Builder, "runner-seed").await?;
         self.rig
@@ -641,7 +793,8 @@ impl Tickets<'_> {
         self.deploy_stalled().await?;
         self.verify_rounds().await?;
         self.verify_question().await?;
-        self.titles.push((parked, "Build parked on a missing Connection".to_owned()));
+        self.titles
+            .push((parked, "Build parked on a missing Connection".to_owned()));
         for title in pooled("Brief to comment on") {
             self.open(title, brief(vec![storage(false)])).await?;
         }
@@ -652,7 +805,11 @@ impl Tickets<'_> {
         self.pull_requests(readonly, answers, steps).await?;
         let after = self.titles.len();
         self.intake().await?;
-        for title in ["Question to send back to Brief", "Question to answer in own words", "Question to steer from the composer"] {
+        for title in [
+            "Question to send back to Brief",
+            "Question to answer in own words",
+            "Question to steer from the composer",
+        ] {
             for title in pooled(title) {
                 self.asking(title, QUESTION).await?;
             }
@@ -660,11 +817,19 @@ impl Tickets<'_> {
         self.item_titles(after).await
     }
 
-    async fn pull_requests(&mut self, readonly: i64, answers: i64, steps: i64) -> anyhow::Result<()> {
+    async fn pull_requests(
+        &mut self,
+        readonly: i64,
+        answers: i64,
+        steps: i64,
+    ) -> anyhow::Result<()> {
         let waiting = self.adopted(70, false).await?;
         let with_result = self.adopted(71, true).await?;
         self.titles.extend([
-            (waiting, "Adopted pull request waiting on its author".to_owned()),
+            (
+                waiting,
+                "Adopted pull request waiting on its author".to_owned(),
+            ),
             (with_result, "Adopted pull request with a result".to_owned()),
         ]);
         self.referencing(readonly, answers).await?;
@@ -672,7 +837,9 @@ impl Tickets<'_> {
         let db = self.rig.db;
         for n in 11..=self.pr {
             let (head, title) = (format!("h{n}"), format!("Pull request {n}"));
-            self.mirror.item(db, i64::from(n), pull(&head, &title)).await?;
+            self.mirror
+                .item(db, i64::from(n), pull(&head, &title))
+                .await?;
         }
         self.item_titles(0).await?;
         for (id, number) in [(waiting, 70), (with_result, 71)] {
@@ -733,7 +900,9 @@ struct Picture<'a> {
 pub(super) async fn seed(db: &Db) -> anyhow::Result<()> {
     let workspace = db.workspace("Tickets", "tickets").await?;
     db.bauherr("run-member@example.com", workspace).await?;
-    let product = db.product(workspace, "Tickets App", "tickets-app", "active").await?;
+    let product = db
+        .product(workspace, "Tickets App", "tickets-app", "active")
+        .await?;
     require_checks(db, product, true).await?;
     let mut tickets = Tickets {
         rig: Rig::new(db, workspace, product),
@@ -744,6 +913,9 @@ pub(super) async fn seed(db: &Db) -> anyhow::Result<()> {
     tickets.seed().await?;
     tickets.mockup().await?;
     tickets.grill().await?;
-    tickets.rig.connect_sessions(&[Role::Reviewer, Role::Verifier]).await?;
+    tickets
+        .rig
+        .connect_sessions(&[Role::Reviewer, Role::Verifier])
+        .await?;
     require_checks(db, product, false).await
 }

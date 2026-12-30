@@ -29,7 +29,11 @@ pub(super) async fn accounts_and_settings(db: &Db, email: &str) -> anyhow::Resul
     let acme = db.workspace("Acme", "acme").await?;
     let zeta = db.workspace("Zeta", "zeta").await?;
     let settingsco = db.workspace("Settingsco", "settingsco").await?;
-    for email in ["member@example.com", "guard-bauherr@example.com", "members-edit@example.com"] {
+    for email in [
+        "member@example.com",
+        "guard-bauherr@example.com",
+        "members-edit@example.com",
+    ] {
         db.bauherr(email, acme).await?;
     }
     db.bauherr("solo@example.com", zeta).await?;
@@ -41,7 +45,8 @@ pub(super) async fn accounts_and_settings(db: &Db, email: &str) -> anyhow::Resul
     })
     .await?;
     let web = acme_products(db, acme).await?;
-    db.product(zeta, "Zeta App", "zeta-app", "observing").await?;
+    db.product(zeta, "Zeta App", "zeta-app", "observing")
+        .await?;
     db.account(Account {
         email: "owner@example.com",
         role: "product-owner",
@@ -49,10 +54,13 @@ pub(super) async fn accounts_and_settings(db: &Db, email: &str) -> anyhow::Resul
         ..Account::default()
     })
     .await?;
-    db.product(acme, "Acme Bare", "acme-bare", "observing").await?;
+    db.product(acme, "Acme Bare", "acme-bare", "observing")
+        .await?;
 
     db.github(settingsco, "GitHub Settingsco").await?;
-    let app = db.product(settingsco, "Settings App", "settingsco-app", "observing").await?;
+    let app = db
+        .product(settingsco, "Settings App", "settingsco-app", "observing")
+        .await?;
     staging(db, app).await?;
     db.repository(settingsco, app, "settingsco/app").await?;
     hooks(db).await?;
@@ -69,14 +77,21 @@ async fn staging(db: &Db, product: i64) -> anyhow::Result<()> {
 
 async fn acme_products(db: &Db, acme: i64) -> anyhow::Result<i64> {
     let github = db.github(acme, "GitHub Acme").await?;
-    let web = db.product(acme, "Acme Web", "acme-web", "observing").await?;
+    let web = db
+        .product(acme, "Acme Web", "acme-web", "observing")
+        .await?;
     staging(db, web).await?;
-    db.product(acme, "Acme Shop", "acme-shop", "observing").await?;
+    db.product(acme, "Acme Shop", "acme-shop", "observing")
+        .await?;
     db.repository(acme, web, "acme/web").await?;
-    db.source(acme, web, github, "acme/web", Some(CURSOR)).await?;
-    let checks = db.product(acme, "Acme Checks", "acme-checks", "observing").await?;
+    db.source(acme, web, github, "acme/web", Some(CURSOR))
+        .await?;
+    let checks = db
+        .product(acme, "Acme Checks", "acme-checks", "observing")
+        .await?;
     db.repository(acme, checks, "acme/checks").await?;
-    db.source(acme, checks, github, "acme/checks", Some(CURSOR)).await?;
+    db.source(acme, checks, github, "acme/checks", Some(CURSOR))
+        .await?;
     Ok(web)
 }
 
@@ -101,14 +116,45 @@ async fn connect_items(db: &Db, mirror: &Mirror, full: bool) -> anyhow::Result<(
     let year_ago = Utc::now() - Duration::days(400);
     let mut items = vec![
         (1, titled("Export fails for large files")),
-        (2, Item { assignees: &["jo"], ..titled("Report shows the wrong year") }),
-        (3, Item { updated: Some(year_ago), ..titled("Old request") }),
+        (
+            2,
+            Item {
+                assignees: &["jo"],
+                ..titled("Report shows the wrong year")
+            },
+        ),
+        (
+            3,
+            Item {
+                updated: Some(year_ago),
+                ..titled("Old request")
+            },
+        ),
     ];
     if full {
         items.extend([
-            (4, Item { author: "stranger", trusted: false, ..titled("Please add a dark theme") }),
-            (5, Item { state: "closed", ..titled("Closed long ago") }),
-            (101, Item { closes: &[1], ..pull("abc1010", "Fix the export") }),
+            (
+                4,
+                Item {
+                    author: "stranger",
+                    trusted: false,
+                    ..titled("Please add a dark theme")
+                },
+            ),
+            (
+                5,
+                Item {
+                    state: "closed",
+                    ..titled("Closed long ago")
+                },
+            ),
+            (
+                101,
+                Item {
+                    closes: &[1],
+                    ..pull("abc1010", "Fix the export")
+                },
+            ),
             (102, pull("", "Bump a dependency")),
             (103, pull("", "Refactor the importer")),
         ]);
@@ -126,7 +172,12 @@ pub(super) async fn connect(db: &Db) -> anyhow::Result<()> {
         ("connect-switch", "Switch App", true, None),
         ("connect-copy", "Copy App", true, None),
         ("connect-importing", "Importing App", false, None),
-        ("connect-broken", "Broken App", false, Some("GitHub answered 401: Bad credentials")),
+        (
+            "connect-broken",
+            "Broken App",
+            false,
+            Some("GitHub answered 401: Bad credentials"),
+        ),
     ];
     for (slug, name, imported, error) in shapes {
         let product = db.product(workspace, name, slug, "observing").await?;
@@ -169,11 +220,21 @@ pub(super) async fn someday(db: &Db) -> anyhow::Result<()> {
     ] {
         let product = db.product(workspace, name, slug, "observing").await?;
         let mirror = db.mirror(workspace, product, repo).await?;
-        let parked = Item { labels: &[LABEL], ..titled("Parked idea") };
+        let parked = Item {
+            labels: &[LABEL],
+            ..titled("Parked idea")
+        };
         mirror.item(db, 1, parked).await?;
-        let another = Item { labels: &[LABEL, "idea"], ..titled("Another parked idea") };
+        let another = Item {
+            labels: &[LABEL, "idea"],
+            ..titled("Another parked idea")
+        };
         mirror.item(db, 2, another).await?;
-        let closed = Item { labels: &[LABEL], state: "closed", ..titled("Closed idea") };
+        let closed = Item {
+            labels: &[LABEL],
+            state: "closed",
+            ..titled("Closed idea")
+        };
         mirror.item(db, 3, closed).await?;
         if gitlab {
             sqlx::query(
@@ -191,7 +252,9 @@ pub(super) async fn someday(db: &Db) -> anyhow::Result<()> {
 
 pub(super) async fn memory_editor(db: &Db) -> anyhow::Result<()> {
     let workspace = db.workspace("Memedit", "memedit").await?;
-    let product = db.product(workspace, "Memedit App", "memedit-app", "observing").await?;
+    let product = db
+        .product(workspace, "Memedit App", "memedit-app", "observing")
+        .await?;
     db.bauherr("memedit-bauherr@example.com", workspace).await?;
     db.bauherr("repofiles@example.com", workspace).await?;
     let version = "INSERT INTO memory_document_versions
@@ -212,8 +275,16 @@ pub(super) async fn memory_editor(db: &Db) -> anyhow::Result<()> {
     let narrow = "\n## Verify\n- Show every new screen at 375 px in the proof.\n";
     for (reason, at, body) in [
         ("edited", "2026-11-03T09:00:00Z", format!("{base}{verify}")),
-        ("retro", "2026-11-12T09:00:00Z", format!("{base}{named}{verify}")),
-        ("edited", "2026-11-18T09:00:00Z", format!("{base}{named}{narrow}")),
+        (
+            "retro",
+            "2026-11-12T09:00:00Z",
+            format!("{base}{named}{verify}"),
+        ),
+        (
+            "edited",
+            "2026-11-18T09:00:00Z",
+            format!("{base}{named}{narrow}"),
+        ),
     ] {
         sqlx::query(version)
             .bind(workspace)
@@ -255,8 +326,12 @@ async fn connected(
 ) -> anyhow::Result<(Mirror, i64)> {
     let workspace = db.workspace(name, slug).await?;
     let connection = db.github(workspace, &format!("GitHub {name}")).await?;
-    let product = db.product(workspace, product_name, product_slug, "active").await?;
-    let source = db.source(workspace, product, connection, repo, Some(CURSOR)).await?;
+    let product = db
+        .product(workspace, product_name, product_slug, "active")
+        .await?;
+    let source = db
+        .source(workspace, product, connection, repo, Some(CURSOR))
+        .await?;
     let mirror = Mirror {
         workspace,
         product,
@@ -323,9 +398,13 @@ pub(super) async fn readiness(db: &Db) -> anyhow::Result<()> {
 /// A Ticket whose pull request waits for its required check.
 async fn waiting(db: &Db, workspace: i64, connection: i64) -> anyhow::Result<()> {
     let repo = "ready/wait";
-    let product = db.product(workspace, "Waiting App", "waiting-app", "active").await?;
+    let product = db
+        .product(workspace, "Waiting App", "waiting-app", "active")
+        .await?;
     require_checks(db, product, true).await?;
-    let source = db.source(workspace, product, connection, repo, Some(CURSOR)).await?;
+    let source = db
+        .source(workspace, product, connection, repo, Some(CURSOR))
+        .await?;
     let mirror = Mirror {
         workspace,
         product,
@@ -340,7 +419,9 @@ async fn waiting(db: &Db, workspace: i64, connection: i64) -> anyhow::Result<()>
         anyhow::bail!("{repo} has no issue and pull request in the fake forge");
     };
     mirror.item(db, issue.number, titled(&issue.title)).await?;
-    let item = mirror.item(db, open.number, pull(&open.head_sha, &open.title)).await?;
+    let item = mirror
+        .item(db, open.number, pull(&open.head_sha, &open.title))
+        .await?;
     sqlx::query("UPDATE mirror_items SET head_ref = $2 WHERE id = $1")
         .bind(item)
         .bind(&open.head)
@@ -348,11 +429,17 @@ async fn waiting(db: &Db, workspace: i64, connection: i64) -> anyhow::Result<()>
         .await?;
     let rig = Rig::new(db, workspace, product);
     let id = rig
-        .create(repo, issue.number, bauherr_core::record::schema::RecordType::Change, None)
+        .create(
+            repo,
+            issue.number,
+            bauherr_core::record::schema::RecordType::Change,
+            None,
+        )
         .await?
         .id;
     use bauherr_core::events::{Actor, AppEvent};
-    rig.append(id, AppEvent::IntakeAccepted {}, Actor::Factory).await?;
+    rig.append(id, AppEvent::IntakeAccepted {}, Actor::Factory)
+        .await?;
     rig.approve_brief(id).await?;
     let built = AppEvent::BuildSubmitted {
         run_id: "1".to_owned(),
@@ -373,12 +460,24 @@ async fn waiting(db: &Db, workspace: i64, connection: i64) -> anyhow::Result<()>
 }
 
 pub(super) async fn releases_check(db: &Db) -> anyhow::Result<()> {
-    connected(db, ("Relcheck", "relcheck"), ("Unread App", "unread-app"), "relcheck/missing").await?;
+    connected(
+        db,
+        ("Relcheck", "relcheck"),
+        ("Unread App", "unread-app"),
+        "relcheck/missing",
+    )
+    .await?;
     Ok(())
 }
 
 pub(super) async fn requests(db: &Db) -> anyhow::Result<()> {
-    connected(db, ("Requests", "requests"), ("Requests App", "requests-app"), "requests/app").await?;
+    connected(
+        db,
+        ("Requests", "requests"),
+        ("Requests App", "requests-app"),
+        "requests/app",
+    )
+    .await?;
     Ok(())
 }
 
@@ -386,11 +485,25 @@ pub(super) async fn requests_switch(db: &Db) -> anyhow::Result<()> {
     let workspace = db.workspace("Request switch", "request-switch").await?;
     let connection = db.github(workspace, "GitHub Switch").await?;
     for (slug, name, repo, number, title) in [
-        ("switch-alpha", "Switch Alpha", "switch/alpha", 11, "Alpha needs a dark footer"),
-        ("switch-beta", "Switch Beta", "switch/beta", 21, "Beta loses the cart on reload"),
+        (
+            "switch-alpha",
+            "Switch Alpha",
+            "switch/alpha",
+            11,
+            "Alpha needs a dark footer",
+        ),
+        (
+            "switch-beta",
+            "Switch Beta",
+            "switch/beta",
+            21,
+            "Beta loses the cart on reload",
+        ),
     ] {
         let product = db.product(workspace, name, slug, "active").await?;
-        let source = db.source(workspace, product, connection, repo, Some(CURSOR)).await?;
+        let source = db
+            .source(workspace, product, connection, repo, Some(CURSOR))
+            .await?;
         db.repository(workspace, product, repo).await?;
         let mirror = Mirror {
             workspace,
@@ -413,7 +526,13 @@ pub(super) async fn requests_switch(db: &Db) -> anyhow::Result<()> {
 }
 
 pub(super) async fn ticket_relations(db: &Db) -> anyhow::Result<()> {
-    let (mirror, _) = connected(db, ("Relbox", "relbox"), ("Relbox App", "relbox-app"), RELATION_REPO).await?;
+    let (mirror, _) = connected(
+        db,
+        ("Relbox", "relbox"),
+        ("Relbox App", "relbox-app"),
+        RELATION_REPO,
+    )
+    .await?;
     let rig = Rig::new(db, mirror.workspace, mirror.product);
     let mut items = Vec::with_capacity(RELATION_TITLES.len());
     for (number, title) in (1..).zip(RELATION_TITLES.iter()) {
@@ -428,7 +547,8 @@ pub(super) async fn ticket_relations(db: &Db) -> anyhow::Result<()> {
         (1, 5, "relates-to"),
         (8, 7, "blocks"),
     ] {
-        db.relation(mirror.workspace, items[from - 1], items[to - 1], kind).await?;
+        db.relation(mirror.workspace, items[from - 1], items[to - 1], kind)
+            .await?;
     }
     Ok(())
 }

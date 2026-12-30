@@ -59,3 +59,19 @@ fn an_upgrade_keeps_the_stored_settings_and_falls_back_to_the_defaults() {
         "http://localhost:3000"
     );
 }
+
+#[test]
+fn seed_mounts_the_key_files_and_runs_the_admin_seed_in_the_app_container() {
+    let command = super::seed_command(&super::SeedArgs {
+        dir: "bauherr".into(),
+        anthropic_key_file: None,
+        admin_password_file: Some("/tmp/pw".into()),
+    })
+    .unwrap();
+    assert_eq!(
+        command.join(" "),
+        "run --rm --no-deps -T -v /tmp/pw:/run/admin-password:ro \
+         -e BAUHERR_ADMIN_PASSWORD_FILE=/run/admin-password \
+         -e BAUHERR_ADMIN_EMAIL -e GITHUB_TOKEN app bauherr seed admin"
+    );
+}

@@ -132,11 +132,12 @@ impl Db {
     }
 
     pub async fn workspace(&self, name: &str, slug: &str) -> anyhow::Result<i64> {
-        let id = sqlx::query_scalar("INSERT INTO workspaces (name, slug) VALUES ($1, $2) RETURNING id")
-            .bind(name)
-            .bind(slug)
-            .fetch_one(&self.pool)
-            .await?;
+        let id =
+            sqlx::query_scalar("INSERT INTO workspaces (name, slug) VALUES ($1, $2) RETURNING id")
+                .bind(name)
+                .bind(slug)
+                .fetch_one(&self.pool)
+                .await?;
         Ok(id)
     }
 
@@ -152,7 +153,8 @@ impl Db {
         .bind(&self.password_hash)
         .fetch_one(&self.pool)
         .await?;
-        let member = "INSERT INTO memberships (account_id, workspace_id, scope) VALUES ($1, $2, $3)";
+        let member =
+            "INSERT INTO memberships (account_id, workspace_id, scope) VALUES ($1, $2, $3)";
         for workspace in account.member_of {
             sqlx::query(member)
                 .bind(id)
@@ -193,7 +195,13 @@ impl Db {
         .await
     }
 
-    pub async fn product(&self, workspace: i64, name: &str, slug: &str, state: &str) -> anyhow::Result<i64> {
+    pub async fn product(
+        &self,
+        workspace: i64,
+        name: &str,
+        slug: &str,
+        state: &str,
+    ) -> anyhow::Result<i64> {
         let id = sqlx::query_scalar(
             "INSERT INTO products (workspace_id, name, slug, state) VALUES ($1, $2, $3, $4) RETURNING id",
         )
@@ -233,16 +241,24 @@ impl Db {
     }
 
     pub async fn github(&self, workspace: i64, name: &str) -> anyhow::Result<i64> {
-        self.connection(workspace, name, "github", json!({}), true).await
+        self.connection(workspace, name, "github", json!({}), true)
+            .await
     }
 
-    pub async fn repository(&self, workspace: i64, product: i64, full_name: &str) -> anyhow::Result<()> {
-        sqlx::query("INSERT INTO repositories (workspace_id, product_id, full_name) VALUES ($1, $2, $3)")
-            .bind(workspace)
-            .bind(product)
-            .bind(full_name)
-            .execute(&self.pool)
-            .await?;
+    pub async fn repository(
+        &self,
+        workspace: i64,
+        product: i64,
+        full_name: &str,
+    ) -> anyhow::Result<()> {
+        sqlx::query(
+            "INSERT INTO repositories (workspace_id, product_id, full_name) VALUES ($1, $2, $3)",
+        )
+        .bind(workspace)
+        .bind(product)
+        .bind(full_name)
+        .execute(&self.pool)
+        .await?;
         Ok(())
     }
 
@@ -270,19 +286,21 @@ impl Db {
 
     /// The ticket source of `repo` in the Workspace, behind a bare GitHub Connection when it is new.
     pub async fn mirror(&self, workspace: i64, product: i64, repo: &str) -> anyhow::Result<Mirror> {
-        let known: Option<i64> =
-            sqlx::query_scalar("SELECT id FROM ticket_sources WHERE workspace_id = $1 AND repo = $2")
-                .bind(workspace)
-                .bind(repo)
-                .fetch_optional(&self.pool)
-                .await?;
+        let known: Option<i64> = sqlx::query_scalar(
+            "SELECT id FROM ticket_sources WHERE workspace_id = $1 AND repo = $2",
+        )
+        .bind(workspace)
+        .bind(repo)
+        .fetch_optional(&self.pool)
+        .await?;
         let source = match known {
             Some(source) => source,
             None => {
                 let connection = self
                     .connection(workspace, "gh", "github", json!({}), false)
                     .await?;
-                self.source(workspace, product, connection, repo, None).await?
+                self.source(workspace, product, connection, repo, None)
+                    .await?
             }
         };
         Ok(Mirror {
@@ -293,7 +311,13 @@ impl Db {
         })
     }
 
-    pub async fn relation(&self, workspace: i64, from: i64, to: i64, kind: &str) -> anyhow::Result<()> {
+    pub async fn relation(
+        &self,
+        workspace: i64,
+        from: i64,
+        to: i64,
+        kind: &str,
+    ) -> anyhow::Result<()> {
         sqlx::query(
             "INSERT INTO ticket_relations (workspace_id, from_item_id, to_item_id, type) VALUES ($1, $2, $3, $4)",
         )
