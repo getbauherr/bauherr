@@ -1,0 +1,101 @@
+x-app: &app
+  image: ghcr.io/getbauherr/bauherr:__VERSION__
+  depends_on:
+    db: {condition: service_healthy}
+    init: {condition: service_completed_successfully}
+    gateway: {condition: service_started}
+  volumes: ["bauherr-gateway:/gateway"]
+  environment:
+    DATABASE_URL: postgres://bauherr:bauherr@db:5432/bauherr
+    GATEWAY_URL: http://gateway:4000
+    GATEWAY_ADMIN_URL: http://gateway:15000
+    GATEWAY_DATABASE_URL: &gwdb postgres://bauherr:bauherr@db:5432/gateway
+    GATEWAY_CONFIG_DIR: /gateway
+    GATEWAY_PORT: ${GATEWAY_PORT:-4000}
+    GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-}
+    BAUHERR_PRICES_REFRESH: ${BAUHERR_PRICES_REFRESH:-1}
+    BAUHERR_PRICES_URL: ${BAUHERR_PRICES_URL:-}
+    SECRET_KEY: ${SECRET_KEY:-}
+    PAYLOAD_SECRET: ${PAYLOAD_SECRET:-}
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY:?run bauherr init}
+    PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+    BAUHERR_MAX_RUNS: ${BAUHERR_MAX_RUNS:-2}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-20}
+    DATABASE_POOL_TIMEOUT_MS: ${DATABASE_POOL_TIMEOUT_MS:-10000}
+    LOGIN_IP_MAX_ATTEMPTS: ${LOGIN_IP_MAX_ATTEMPTS:-10}
+    TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+    OIDC_ISSUER: ${OIDC_ISSUER:-}
+    OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+    OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+
+services:
+  init:
+    image: alpine:3
+    volumes: ["bauherr-gateway:/gateway", "./deploy/gateway:/deploy/gateway:ro"]
+    environment:
+      GATEWAY_DATABASE_URL: *gwdb
+    command: >
+      sh -c "chmod 0700 /gateway;
+      mkdir -p /gateway/providers /gateway/catalogs; cp /deploy/gateway/catalogs/*.json /gateway/catalogs/;
+      if [ ! -s /gateway/config.yaml ]; then
+      sed -e \"s|__GATEWAY_DATABASE_URL__|$$GATEWAY_DATABASE_URL|\" /deploy/gateway/config.yaml.tmpl > /gateway/config.yaml; fi;
+      chmod 0600 /gateway/config.yaml"
+  db:
+    image: postgres:17
+    command: [postgres, -c, max_connections=300]
+    environment: {POSTGRES_USER: bauherr, POSTGRES_PASSWORD: bauherr, POSTGRES_DB: bauherr}
+    volumes: [bauherr-pg:/var/lib/postgresql/data, "./deploy/db-init.sql:/docker-entrypoint-initdb.d/10-gateway.sql:ro"]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U bauherr]
+      interval: 5s
+      retries: 10
+  gateway:
+    image: cr.agentgateway.dev/agentgateway:v1.8.1@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
+    user: "0"
+    command: [-f, /gateway/config.yaml]
+    ports: ["127.0.0.1:${GATEWAY_PORT:-4000}:4000"]
+    volumes: ["bauherr-gateway:/gateway:ro"]
+    depends_on:
+      db: {condition: service_healthy}
+      init: {condition: service_completed_successfully}
+    restart: unless-stopped
+  migrate:
+    <<: *app
+    command: [bauherr, migrate]
+    restart: "no"
+  app:
+    <<: *app
+    command: [bauherr, serve]
+    ports: ["${PORT:-3000}:3000"]
+    depends_on:
+      db: {condition: service_healthy}
+      init: {condition: service_completed_successfully}
+      gateway: {condition: service_started}
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, bauherr, healthcheck]
+      interval: 10s
+      retries: 12
+      start_period: 30s
+  worker:
+    <<: *app
+    command: [bauherr, worker]
+    read_only: true
+    tmpfs: ["/tmp:exec,nosuid,mode=1777,size=4g", "/root:mode=0700,size=256m"]
+    healthcheck:
+      test: [CMD-SHELL, grep -q worker /proc/1/cmdline]
+      interval: 15s
+      retries: 3
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      db: {condition: service_healthy}
+      init: {condition: service_completed_successfully}
+      gateway: {condition: service_started}
+      migrate: {condition: service_completed_successfully}
+
+volumes:
+  bauherr-pg:
+  bauherr-gateway:

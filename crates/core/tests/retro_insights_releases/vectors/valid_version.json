@@ -1,0 +1,54 @@
+[
+ {
+  "name": "v0.7.0",
+  "tags": [
+   "v0.6.0"
+  ],
+  "valid": true
+ },
+ {
+  "name": "0.6.0",
+  "tags": [
+   "v0.6.0"
+  ],
+  "valid": false
+ },
+ {
+  "name": "v0.7",
+  "tags": [
+   "v0.6.0"
+  ],
+  "valid": false
+ },
+ {
+  "name": "v0.7.0-rc.1",
+  "tags": [
+   "v0.6.0"
+  ],
+  "valid": false
+ },
+ {
+  "name": "v0.7.0+b",
+  "tags": [
+   "v0.6.0"
+  ],
+  "valid": true
+ },
+ {
+  "name": "v0.6.0",
+  "tags": [
+   "0.6.0"
+  ],
+  "valid": false
+ },
+ {
+  "name": "V0.7.0",
+  "tags": [],
+  "valid": false
+ },
+ {
+  "name": "",
+  "tags": [],
+  "valid": false
+ }
+]

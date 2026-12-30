@@ -1,0 +1,5 @@
+[
+{"args":[{"role":"bauherr","text":"Hello","files":[],"picture":null}],"out":"Comment by The Bauherr in Bauherr:\n\nHello"},
+{"args":[{"role":"product-owner","text":"  closes #3 @x  \n\n- a","files":[{"name":"f](x)","url":"https://b/f"}],"picture":{"name":"Plan [1]","url":"https://b/p"}}],"out":"Comment by A product owner in Bauherr:\n\ncloses​ \\#3 @​x\n\n\\- a\n\nFiles:\n- [f\\]\\(x\\)](https://b/f)\n\nPicture it refers to: [Plan \\[1\\]](https://b/p)"},
+{"args":[{"role":"bauherr","text":"   ","files":[],"picture":{"name":"pic","url":"https://b/p"}}],"out":"Comment by The Bauherr in Bauherr:\n\nPicture it refers to: [pic](https://b/p)"}
+]

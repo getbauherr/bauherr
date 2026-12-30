@@ -1,0 +1,144 @@
+/* Tailwind v4 with preflight. Colors resolve to the docs/design tokens in tokens.css, which flip with the theme.
+   Radius, font and spacing tokens share Tailwind's variable names and override its defaults. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-shimmer';
+@import './typography.css';
+
+@theme {
+  --color-*: initial;
+  --spacing: 4px;
+}
+
+@theme inline {
+  --color-background: var(--surface-000);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface-100);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface-100);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--surface-200);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface-200);
+  --color-muted-foreground: var(--ink-muted);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--ink);
+  --color-accent-strong: var(--accent-strong);
+  --color-destructive: var(--danger);
+  --color-border: var(--hairline);
+  --color-input: var(--hairline);
+  --color-ring: var(--focus);
+  --color-sidebar: var(--surface-100);
+  --color-sidebar-foreground: var(--ink);
+  --color-sidebar-primary: var(--accent);
+  --color-sidebar-primary-foreground: var(--on-accent);
+  --color-sidebar-accent: var(--accent-soft);
+  --color-sidebar-accent-foreground: var(--ink);
+  --color-sidebar-border: var(--hairline);
+  --color-sidebar-ring: var(--focus);
+  --color-success: var(--accent-2);
+  --color-success-foreground: var(--on-accent-2);
+  --color-success-strong: var(--accent-2-strong);
+  --color-success-soft: var(--accent-2-soft);
+  --color-destructive-soft: var(--danger-soft);
+  --color-chart-1: var(--accent);
+  --color-chart-2: var(--accent-2);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+}
+
+:root {
+  --font-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --composer-bg: color-mix(in oklab, var(--color-muted) 30%, transparent);
+  --composer-radius: 1rem;
+  --composer-padding: 8px;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--hairline);
+  }
+  body {
+    background: var(--surface-000);
+    color: var(--ink);
+    font: 400 15px/22px var(--font-sans);
+  }
+  h1,
+  h2,
+  p {
+    text-wrap: balance;
+  }
+  th {
+    text-align: left;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  p a,
+  a.text-primary {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  a:has(> [data-pending="true"]) {
+    animation: link-pulse 1s ease-in-out infinite;
+  }
+  @keyframes link-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a:has(> [data-pending="true"]) {
+      animation: none;
+      opacity: 0.5;
+    }
+  }
+}
+
+@theme {
+  --animate-pulse-dot: pulse-dot var(--duration-pulse) ease-in-out infinite;
+  @keyframes pulse-dot {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  --animate-march: march 1.6s linear infinite;
+  @keyframes march {
+    to { stroke-dashoffset: -20; }
+  }
+  --animate-stripe: stripe 1.6s ease-in-out infinite alternate;
+  @keyframes stripe {
+    to { background-position: left bottom; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer,
+  .shimmer::before,
+  .shimmer::after,
+  .animate-in,
+  .animate-out,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+}

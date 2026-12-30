@@ -25,5 +25,6 @@ The secrets and gateway volumes must be readable by root only. The `init` servic
 
 ## Limits
 
-- At most 32 runs at once per worker. `BAUHERR_MAX_RUNS` above 32 fails the claim with an error.
+- `BAUHERR_MAX_RUNS` sets the runs at once per worker, default 2.
+- At most 32. `BAUHERR_MAX_RUNS` above 32 fails the claim with an error.
 - Run one worker process per container. The pool of users belongs to the process.

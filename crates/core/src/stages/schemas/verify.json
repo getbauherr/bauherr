@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "headSha": {
+      "type": "string",
+      "minLength": 1
+    },
+    "patchId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "criteria": {
+      "maxItems": 7,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^c[1-9][0-9]*$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "met",
+              "partial",
+              "missing"
+            ]
+          },
+          "proof": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "proof"
+        ]
+      }
+    },
+    "findings": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^f[1-9][0-9]*$"
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "spec",
+              "standards",
+              "security"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "test",
+                  "repro"
+                ]
+              },
+              "pointer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "kind",
+              "pointer"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixing",
+              "fixed",
+              "invalid"
+            ]
+          },
+          "followUp": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "axis",
+          "text",
+          "evidence",
+          "status"
+        ]
+      }
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "changes"
+      ]
+    },
+    "changes": {
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "tag": {
+            "type": "string",
+            "enum": [
+              "visible",
+              "behaviour",
+              "internal"
+            ]
+          }
+        },
+        "required": [
+          "text",
+          "tag"
+        ]
+      }
+    },
+    "walkthrough": {
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      }
+    },
+    "notVerified": {
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      }
+    },
+    "outline": {
+      "default": null,
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 3000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "headSha",
+    "patchId",
+    "criteria",
+    "findings",
+    "verdict",
+    "changes",
+    "walkthrough",
+    "notVerified"
+  ]
+}

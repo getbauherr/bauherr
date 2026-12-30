@@ -1,0 +1,26 @@
+[
+ {
+  "id": "tag",
+  "label": "Tag v1.0.0 and a draft release created"
+ },
+ {
+  "id": "deploy",
+  "label": "Production deploy started with build 0123456"
+ },
+ {
+  "id": "wait",
+  "label": "Waiting for the production deploy to finish"
+ },
+ {
+  "id": "check",
+  "label": "Production reports 0123456"
+ },
+ {
+  "id": "publish",
+  "label": "Release notes published"
+ },
+ {
+  "id": "tell",
+  "label": "Requesters told their change is live"
+ }
+]

@@ -8,8 +8,8 @@
 At most 5 Nits per review; the rest is dropped.
 
 ## Do not report
-- Anything CI enforces: typecheck, lint, the no-comments guard test.
-- Generated files: `apps/server/src/migrations/index.ts`, lockfiles.
+- Anything CI enforces: format, clippy, typecheck, lint.
+- Generated files: `web/src/api/generated`, lockfiles.
 
 ## Always check
 - A behaviour claim cites `file:line`.

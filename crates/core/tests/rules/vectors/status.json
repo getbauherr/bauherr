@@ -1,0 +1,321 @@
+[
+ {
+  "input": {
+   "record": {
+    "v": 1,
+    "goal": "Fix the thing",
+    "type": "bug",
+    "source": {
+     "forge": "github",
+     "repo": "acme/app",
+     "number": 7,
+     "reporter": "jo",
+     "external": false,
+     "backlog": false
+    },
+    "criteria": [
+     {
+      "id": "c1",
+      "text": "criterion 1",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "met",
+      "proof": []
+     },
+     {
+      "id": "c2",
+      "text": "criterion 2",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "open",
+      "proof": []
+     },
+     {
+      "id": "c3",
+      "text": "criterion 3",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "open",
+      "proof": []
+     }
+    ],
+    "dropped": [],
+    "constraints": [],
+    "outOfScope": [],
+    "visible": false,
+    "risk": null,
+    "decisions": [],
+    "plan": {
+     "steps": []
+    },
+    "relations": [],
+    "shape": "",
+    "flow": "",
+    "stateTable": [],
+    "findings": [],
+    "handoff": "",
+    "result": null
+   },
+   "stage": "verify",
+   "pr": 12,
+   "changedAt": "2026-11-19T10:00:00.000Z",
+   "conflict": null
+  },
+  "text": "**Goal:** Fix the thing\n\n**Stage:** intake › brief › build › **verify** › ship › done\n\n**Criteria:** 1 of 3 met\n\n**Pull request:** #12\n\n**Last change:** 2026-11-19T10:00:00.000Z"
+ },
+ {
+  "input": {
+   "record": {
+    "v": 1,
+    "goal": "",
+    "type": "bug",
+    "source": {
+     "forge": "github",
+     "repo": "acme/app",
+     "number": 7,
+     "reporter": "jo",
+     "external": false,
+     "backlog": false
+    },
+    "criteria": [],
+    "dropped": [],
+    "constraints": [],
+    "outOfScope": [],
+    "visible": false,
+    "risk": null,
+    "decisions": [],
+    "plan": {
+     "steps": []
+    },
+    "relations": [],
+    "shape": "",
+    "flow": "",
+    "stateTable": [],
+    "findings": [],
+    "handoff": "",
+    "result": null
+   },
+   "stage": "build",
+   "pr": null,
+   "changedAt": null,
+   "conflict": null
+  },
+  "text": "**Goal:** not written yet\n\n**Stage:** intake › brief › **build** › verify › ship › done\n\n**Criteria:** 0 of 0 met\n\n**Pull request:** none yet\n\n**Last change:** none yet"
+ },
+ {
+  "input": {
+   "record": {
+    "v": 1,
+    "goal": "Fix the thing",
+    "type": "bug",
+    "source": {
+     "forge": "github",
+     "repo": "acme/app",
+     "number": 7,
+     "reporter": "jo",
+     "external": false,
+     "backlog": false
+    },
+    "criteria": [
+     {
+      "id": "c1",
+      "text": "criterion 1",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "open",
+      "proof": []
+     },
+     {
+      "id": "c2",
+      "text": "criterion 2",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "open",
+      "proof": []
+     },
+     {
+      "id": "c3",
+      "text": "criterion 3",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "open",
+      "proof": []
+     }
+    ],
+    "dropped": [],
+    "constraints": [],
+    "outOfScope": [],
+    "visible": false,
+    "risk": null,
+    "decisions": [],
+    "plan": {
+     "steps": []
+    },
+    "relations": [],
+    "shape": "",
+    "flow": "",
+    "stateTable": [],
+    "findings": [],
+    "handoff": "",
+    "result": null
+   },
+   "stage": "intake",
+   "pr": null,
+   "changedAt": null,
+   "conflict": null
+  },
+  "text": "**Goal:** Fix the thing\n\n**Stage:** **intake** › brief › build › verify › ship › done\n\n**Criteria:** 0 of 3 met\n\n**Pull request:** none yet\n\n**Last change:** none yet"
+ },
+ {
+  "input": {
+   "record": {
+    "v": 1,
+    "goal": "Fix the thing",
+    "type": "bug",
+    "source": {
+     "forge": "github",
+     "repo": "acme/app",
+     "number": 7,
+     "reporter": "jo",
+     "external": false,
+     "backlog": false
+    },
+    "criteria": [
+     {
+      "id": "c1",
+      "text": "criterion 1",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "open",
+      "proof": []
+     },
+     {
+      "id": "c2",
+      "text": "criterion 2",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "open",
+      "proof": []
+     },
+     {
+      "id": "c3",
+      "text": "criterion 3",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "open",
+      "proof": []
+     }
+    ],
+    "dropped": [],
+    "constraints": [],
+    "outOfScope": [],
+    "visible": false,
+    "risk": null,
+    "decisions": [],
+    "plan": {
+     "steps": []
+    },
+    "relations": [],
+    "shape": "",
+    "flow": "",
+    "stateTable": [],
+    "findings": [],
+    "handoff": "",
+    "result": null
+   },
+   "stage": "done",
+   "pr": 3,
+   "changedAt": "2026-11-19T10:00:00.000Z",
+   "conflict": "main"
+  },
+  "text": "**Goal:** Fix the thing\n\n**Stage:** intake › brief › build › verify › ship › **done**\n\n**Criteria:** 0 of 3 met\n\n**Pull request:** #3\n\n**Last change:** 2026-11-19T10:00:00.000Z\n\n**Waiting on the author:** the branch conflicts with main."
+ },
+ {
+  "input": {
+   "record": {
+    "v": 1,
+    "goal": "Fix the thing",
+    "type": "bug",
+    "source": {
+     "forge": "github",
+     "repo": "acme/app",
+     "number": 7,
+     "reporter": "jo",
+     "external": false,
+     "backlog": false
+    },
+    "criteria": [
+     {
+      "id": "c1",
+      "text": "criterion 1",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "met",
+      "proof": []
+     },
+     {
+      "id": "c2",
+      "text": "criterion 2",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "met",
+      "proof": []
+     },
+     {
+      "id": "c3",
+      "text": "criterion 3",
+      "verify": {
+       "kind": "test",
+       "how": "a test"
+      },
+      "status": "waived",
+      "proof": []
+     }
+    ],
+    "dropped": [],
+    "constraints": [],
+    "outOfScope": [],
+    "visible": false,
+    "risk": null,
+    "decisions": [],
+    "plan": {
+     "steps": []
+    },
+    "relations": [],
+    "shape": "",
+    "flow": "",
+    "stateTable": [],
+    "findings": [],
+    "handoff": "",
+    "result": null
+   },
+   "stage": "ship",
+   "pr": 0,
+   "changedAt": null,
+   "conflict": null
+  },
+  "text": "**Goal:** Fix the thing\n\n**Stage:** intake › brief › build › verify › **ship** › done\n\n**Criteria:** 2 of 3 met\n\n**Pull request:** #0\n\n**Last change:** none yet"
+ }
+]

@@ -1,0 +1,517 @@
+[
+ {
+  "names": [
+   {
+    "name": "v1.2.3",
+    "version": true,
+    "release": true
+   },
+   {
+    "name": "1.2.3",
+    "version": true,
+    "release": true
+   },
+   {
+    "name": "v1.2",
+    "version": false,
+    "release": false
+   },
+   {
+    "name": "v1.2.3.4",
+    "version": false,
+    "release": false
+   },
+   {
+    "name": "v01.02.03",
+    "version": true,
+    "release": true
+   },
+   {
+    "name": "V1.2.3",
+    "version": false,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-rc.1",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-rc.10",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-rc.2",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-RC.1",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-alpha",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-Alpha",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-alpha.1",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-alpha-1",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-1",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-a",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-A",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3+build",
+    "version": true,
+    "release": true
+   },
+   {
+    "name": "v1.2.3-rc.1+build.5",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-",
+    "version": false,
+    "release": false
+   },
+   {
+    "name": "v1.2.3+",
+    "version": false,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-+x",
+    "version": false,
+    "release": false
+   },
+   {
+    "name": "latest",
+    "version": false,
+    "release": false
+   },
+   {
+    "name": "",
+    "version": false,
+    "release": false
+   },
+   {
+    "name": "v1.2.3 ",
+    "version": false,
+    "release": false
+   },
+   {
+    "name": "v1.10.0",
+    "version": true,
+    "release": true
+   },
+   {
+    "name": "v1.9.0",
+    "version": true,
+    "release": true
+   },
+   {
+    "name": "v2.0.0",
+    "version": true,
+    "release": true
+   },
+   {
+    "name": "v10.0.0",
+    "version": true,
+    "release": true
+   },
+   {
+    "name": "v0.3.0",
+    "version": true,
+    "release": true
+   },
+   {
+    "name": "v0.3.0-rc.1",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v0.2.9",
+    "version": true,
+    "release": true
+   },
+   {
+    "name": "v1.2.3-beta.2",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-beta.11",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-rc.01",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-rc.1.1",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-x.y",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-x_y",
+    "version": false,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-é",
+    "version": false,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-0",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-00",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-01",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-1a",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-a1",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-a10",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-a2",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-B",
+    "version": true,
+    "release": false
+   },
+   {
+    "name": "v1.2.3-b",
+    "version": true,
+    "release": false
+   }
+  ]
+ },
+ {
+  "lists": [
+   {
+    "list": [
+     "v0.3.0-rc.1",
+     "v0.3.0",
+     "v0.2.9",
+     "latest"
+    ],
+    "sorted": [
+     "v0.3.0",
+     "v0.3.0-rc.1",
+     "v0.2.9"
+    ],
+    "highest": "v0.3.0"
+   },
+   {
+    "list": [
+     "v0.10.0",
+     "v0.9.0"
+    ],
+    "sorted": [
+     "v0.10.0",
+     "v0.9.0"
+    ],
+    "highest": "v0.10.0"
+   },
+   {
+    "list": [
+     "latest"
+    ],
+    "sorted": [],
+    "highest": null
+   },
+   {
+    "list": [],
+    "sorted": [],
+    "highest": null
+   },
+   {
+    "list": [
+     "v1.2.3",
+     "1.2.3",
+     "v1.2",
+     "v1.2.3.4",
+     "v01.02.03",
+     "V1.2.3",
+     "v1.2.3-rc.1",
+     "v1.2.3-rc.10",
+     "v1.2.3-rc.2",
+     "v1.2.3-RC.1",
+     "v1.2.3-alpha",
+     "v1.2.3-Alpha",
+     "v1.2.3-alpha.1",
+     "v1.2.3-alpha-1",
+     "v1.2.3-1",
+     "v1.2.3-a",
+     "v1.2.3-A",
+     "v1.2.3+build",
+     "v1.2.3-rc.1+build.5",
+     "v1.2.3-",
+     "v1.2.3+",
+     "v1.2.3-+x",
+     "latest",
+     "",
+     "v1.2.3 ",
+     "v1.10.0",
+     "v1.9.0",
+     "v2.0.0",
+     "v10.0.0",
+     "v0.3.0",
+     "v0.3.0-rc.1",
+     "v0.2.9",
+     "v1.2.3-beta.2",
+     "v1.2.3-beta.11",
+     "v1.2.3-rc.01",
+     "v1.2.3-rc.1.1",
+     "v1.2.3-x.y",
+     "v1.2.3-x_y",
+     "v1.2.3-é",
+     "v1.2.3-0",
+     "v1.2.3-00",
+     "v1.2.3-01",
+     "v1.2.3-1a",
+     "v1.2.3-a1",
+     "v1.2.3-a10",
+     "v1.2.3-a2",
+     "v1.2.3-B",
+     "v1.2.3-b"
+    ],
+    "sorted": [
+     "v10.0.0",
+     "v2.0.0",
+     "v1.10.0",
+     "v1.9.0",
+     "v1.2.3",
+     "1.2.3",
+     "v01.02.03",
+     "v1.2.3+build",
+     "v1.2.3-x.y",
+     "v1.2.3-rc.10",
+     "v1.2.3-rc.2",
+     "v1.2.3-rc.1.1",
+     "v1.2.3-RC.1",
+     "v1.2.3-rc.1",
+     "v1.2.3-rc.1+build.5",
+     "v1.2.3-rc.01",
+     "v1.2.3-beta.11",
+     "v1.2.3-beta.2",
+     "v1.2.3-B",
+     "v1.2.3-b",
+     "v1.2.3-alpha.1",
+     "v1.2.3-alpha-1",
+     "v1.2.3-Alpha",
+     "v1.2.3-alpha",
+     "v1.2.3-a10",
+     "v1.2.3-a2",
+     "v1.2.3-a1",
+     "v1.2.3-A",
+     "v1.2.3-a",
+     "v1.2.3-1a",
+     "v1.2.3-1",
+     "v1.2.3-01",
+     "v1.2.3-0",
+     "v1.2.3-00",
+     "v0.3.0",
+     "v0.3.0-rc.1",
+     "v0.2.9"
+    ],
+    "highest": "v10.0.0"
+   },
+   {
+    "list": [
+     "v1.2.3-rc.1",
+     "v1.2.3-rc.10",
+     "v1.2.3-rc.2",
+     "v1.2.3-alpha",
+     "v1.2.3-Alpha",
+     "v1.2.3-beta.2",
+     "v1.2.3-beta.11",
+     "v1.2.3-alpha.1",
+     "v1.2.3-alpha-1",
+     "v1.2.3-1",
+     "v1.2.3-a",
+     "v1.2.3-A"
+    ],
+    "sorted": [
+     "v1.2.3-rc.10",
+     "v1.2.3-rc.2",
+     "v1.2.3-rc.1",
+     "v1.2.3-beta.11",
+     "v1.2.3-beta.2",
+     "v1.2.3-alpha.1",
+     "v1.2.3-alpha-1",
+     "v1.2.3-Alpha",
+     "v1.2.3-alpha",
+     "v1.2.3-A",
+     "v1.2.3-a",
+     "v1.2.3-1"
+    ],
+    "highest": "v1.2.3-rc.10"
+   },
+   {
+    "list": [
+     "v1.2.3-a10",
+     "v1.2.3-a2",
+     "v1.2.3-a1",
+     "v1.2.3-B",
+     "v1.2.3-b",
+     "v1.2.3-RC.1",
+     "v1.2.3-rc.1",
+     "v1.2.3-x.y",
+     "v1.2.3-rc.1.1",
+     "v1.2.3-0",
+     "v1.2.3-00",
+     "v1.2.3-01",
+     "v1.2.3-1a"
+    ],
+    "sorted": [
+     "v1.2.3-x.y",
+     "v1.2.3-rc.1.1",
+     "v1.2.3-RC.1",
+     "v1.2.3-rc.1",
+     "v1.2.3-B",
+     "v1.2.3-b",
+     "v1.2.3-a10",
+     "v1.2.3-a2",
+     "v1.2.3-a1",
+     "v1.2.3-1a",
+     "v1.2.3-01",
+     "v1.2.3-0",
+     "v1.2.3-00"
+    ],
+    "highest": "v1.2.3-x.y"
+   },
+   {
+    "list": [
+     "v1.2.3",
+     "1.2.3",
+     "v01.02.03",
+     "v1.2.3+build"
+    ],
+    "sorted": [
+     "v1.2.3",
+     "1.2.3",
+     "v01.02.03",
+     "v1.2.3+build"
+    ],
+    "highest": "v1.2.3"
+   }
+  ]
+ },
+ {
+  "inputs": [
+   {
+    "list": [
+     "environment",
+     "version"
+    ],
+    "out": "version"
+   },
+   {
+    "list": [
+     "TAG"
+    ],
+    "out": "TAG"
+   },
+   {
+    "list": [
+     "force_refresh"
+    ],
+    "out": null
+   },
+   {
+    "list": [
+     "tagline"
+    ],
+    "out": null
+   },
+   {
+    "list": [
+     "sha_check"
+    ],
+    "out": null
+   },
+   {
+    "list": [
+     "preference"
+    ],
+    "out": null
+   },
+   {
+    "list": [
+     "x",
+     "Release_Version",
+     "ref"
+    ],
+    "out": "Release_Version"
+   },
+   {
+    "list": [],
+    "out": null
+   },
+   {
+    "list": [
+     "COMMIT_SHA"
+    ],
+    "out": "COMMIT_SHA"
+   }
+  ]
+ }
+]

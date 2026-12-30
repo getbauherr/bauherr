@@ -1,0 +1,60 @@
+[
+ {
+  "context": {
+   "label": "Release 1",
+   "opening": {
+    "counts": {
+     "accepted": 2,
+     "runs": 5,
+     "questions": 1
+    },
+    "figures": [
+     {
+      "key": "costUsd",
+      "value": 1.5,
+      "previous": null,
+      "history": [
+       null,
+       2,
+       1.5
+      ],
+      "farOff": false
+     }
+    ],
+    "tickets": [
+     {
+      "recordId": 7,
+      "title": "Slow",
+      "verifyRounds": 6,
+      "sendBacks": 0,
+      "failedRuns": 0,
+      "questions": 0,
+      "off": [
+       "Many verify rounds"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "recordId": 7,
+     "type": "owner.note",
+     "note": "hello"
+    }
+   ],
+   "documents": {
+    "factory": "F",
+    "workspace": "",
+    "product": "P"
+   },
+   "files": {
+    "AGENTS.md": "a",
+    "CLAUDE.md": "c"
+   }
+  },
+  "turn": {
+   "role": "user",
+   "content": "Open the Retro. The context as JSON follows.\n{\"label\":\"Release 1\",\"opening\":{\"counts\":{\"accepted\":2,\"runs\":5,\"questions\":1},\"figures\":[{\"key\":\"costUsd\",\"value\":1.5,\"previous\":null,\"history\":[null,2,1.5],\"farOff\":false}],\"tickets\":[{\"recordId\":7,\"title\":\"Slow\",\"verifyRounds\":6,\"sendBacks\":0,\"failedRuns\":0,\"questions\":0,\"off\":[\"Many verify rounds\"]}]},\"notes\":[{\"recordId\":7,\"type\":\"owner.note\",\"note\":\"hello\"}],\"documents\":{\"factory\":\"F\",\"workspace\":\"\",\"product\":\"P\"},\"files\":{\"AGENTS.md\":\"a\",\"CLAUDE.md\":\"c\"}}"
+  }
+ }
+]

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://agentgateway.dev/schema/config
 # Rendered by the compose `init` service on first start; afterwards Bauherr owns llm.models
-# (apps/server/src/lib/gateway.ts) and keys live in the gateway database (hybrid storage).
+# (crates/server/src/gateway/) and keys live in the gateway database (hybrid storage).
 config:
   adminAddr: "0.0.0.0:15000" # unauthenticated: never publish this port
   storage:
@@ -45,7 +45,7 @@ llm:
       location:
         expression: 'coalesce(request.headers["x-agw-key"], request.headers["x-api-key"], request.headers["x-goog-api-key"], request.headers["authorization"].stripPrefix("Bearer "))'
       keys: []
-  # Bauherr owns only the ws-<slug>/* entries (apps/server/src/lib/gateway.ts); sub/* stays as rendered here.
+  # Bauherr owns only the ws-<slug>/* entries (crates/server/src/gateway/); sub/* stays as rendered here.
   models:
   # Owner's own Claude Code session (docs/legal.md). No params.apiKey: that would win over auth and bill the Workspace
   # credential. The caller's Authorization header is forwarded upstream; it is never stored (accessLog adds only the

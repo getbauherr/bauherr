@@ -27,6 +27,6 @@ Your pipeline gets a form post with the token, `BAUHERR_TARGET` (`staging` or `p
 
 `/api/health` answers `ok`, `version`, `commit` and `startedAt`. The workflow polls it until the value matches and the process started after the trigger. A redeploy of the same commit that does not restart the container waits until the timeout.
 
-## Staging runs a fake forge
+## Staging image
 
-The staging image is a test build with a fake forge. It never writes to your repositories.
+The staging image is built with the cargo feature `fake-forge`. Release images are built without it.

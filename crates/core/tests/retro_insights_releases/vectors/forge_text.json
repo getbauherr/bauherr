@@ -1,0 +1,106 @@
+[
+ {
+  "items": [
+   {
+    "id": "x",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     1
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "y",
+    "kind": "fixed",
+    "area": "Factory",
+    "title": null,
+    "text": "Tickets with a conflict no longer wait.",
+    "tickets": [
+     1
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   },
+   {
+    "id": "z",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Gone",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     1
+    ],
+    "edited": false,
+    "added": false,
+    "removed": true
+   }
+  ],
+  "internal": 3,
+  "link": "https://bauherr.example/releases?product=1",
+  "text": "## ✨ New and improved\n\n- **Memory as documents** (🔖 Memory): You keep what the factory remembers in three documents.\n\n## 🔧 Fixed\n\n- (🏭 Factory): Tickets with a conflict no longer wait.\n\n[Read the full release notes in Bauherr](https://bauherr.example/releases?product=1)"
+ },
+ {
+  "items": [],
+  "internal": 2,
+  "link": "https://bauherr.example/releases?product=1",
+  "text": "Nothing visible to users in this version; 2 internal changes not listed.\n\n[Read the full release notes in Bauherr](https://bauherr.example/releases?product=1)"
+ },
+ {
+  "items": [],
+  "internal": 1,
+  "link": "https://bauherr.example/releases?product=1",
+  "text": "Nothing visible to users in this version; 1 internal change not listed.\n\n[Read the full release notes in Bauherr](https://bauherr.example/releases?product=1)"
+ },
+ {
+  "items": [],
+  "internal": 0,
+  "link": "https://bauherr.example/releases?product=1",
+  "text": "Nothing visible to users in this version.\n\n[Read the full release notes in Bauherr](https://bauherr.example/releases?product=1)"
+ },
+ {
+  "items": [
+   {
+    "id": "x",
+    "kind": "fixed",
+    "area": "Settings",
+    "title": null,
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     1
+    ],
+    "edited": false,
+    "added": false,
+    "removed": false
+   }
+  ],
+  "internal": 0,
+  "link": "https://bauherr.example/releases?product=1",
+  "text": "## 🔧 Fixed\n\n- (⚙️ Settings): You keep what the factory remembers in three documents.\n\n[Read the full release notes in Bauherr](https://bauherr.example/releases?product=1)"
+ },
+ {
+  "items": [
+   {
+    "id": "x",
+    "kind": "new",
+    "area": "Memory",
+    "title": "Memory as documents",
+    "text": "You keep what the factory remembers in three documents.",
+    "tickets": [
+     1
+    ],
+    "edited": false,
+    "added": false,
+    "removed": true
+   }
+  ],
+  "internal": 4,
+  "link": "https://bauherr.example/releases?product=1",
+  "text": "Nothing visible to users in this version; 4 internal changes not listed.\n\n[Read the full release notes in Bauherr](https://bauherr.example/releases?product=1)"
+ }
+]

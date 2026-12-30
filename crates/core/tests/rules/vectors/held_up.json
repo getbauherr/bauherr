@@ -1,0 +1,206 @@
+[
+ {
+  "tickets": [
+   [
+    {
+     "stage": "verify",
+     "seconds": 10800,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 10800,
+      "queued": 0
+     }
+    }
+   ],
+   [
+    {
+     "stage": "build",
+     "seconds": 1800,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 0,
+      "queued": 1800
+     }
+    },
+    {
+     "stage": "verify",
+     "seconds": 1200,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 1200,
+      "queued": 0
+     }
+    }
+   ],
+   [
+    {
+     "stage": "verify",
+     "seconds": 600,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 600,
+      "queued": 0
+     }
+    }
+   ]
+  ],
+  "out": {
+   "tickets": 2,
+   "seconds": 12600,
+   "checks": {
+    "tickets": 1,
+    "seconds": 10800
+   },
+   "queued": {
+    "tickets": 1,
+    "seconds": 1800
+   }
+  }
+ },
+ {
+  "tickets": [],
+  "out": {
+   "tickets": 0,
+   "seconds": 0,
+   "checks": {
+    "tickets": 0,
+    "seconds": 0
+   },
+   "queued": {
+    "tickets": 0,
+    "seconds": 0
+   }
+  }
+ },
+ {
+  "tickets": [
+   [
+    {
+     "stage": "verify",
+     "seconds": 3600,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 3600,
+      "queued": 0
+     }
+    }
+   ],
+   [
+    {
+     "stage": "verify",
+     "seconds": 3601,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 3601,
+      "queued": 0
+     }
+    }
+   ],
+   [
+    {
+     "stage": "build",
+     "seconds": 7200,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 7200,
+      "queued": 0
+     }
+    }
+   ],
+   [
+    {
+     "stage": "ship",
+     "seconds": 5010,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 5000,
+      "queued": 10
+     }
+    }
+   ]
+  ],
+  "out": {
+   "tickets": 2,
+   "seconds": 3611,
+   "checks": {
+    "tickets": 1,
+    "seconds": 3601
+   },
+   "queued": {
+    "tickets": 1,
+    "seconds": 10
+   }
+  }
+ },
+ {
+  "tickets": [
+   [
+    {
+     "stage": "verify",
+     "seconds": 3602.75,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 3601.5,
+      "queued": 1.25
+     }
+    },
+    {
+     "stage": "verify",
+     "seconds": 4100,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 4000,
+      "queued": 100
+     }
+    }
+   ],
+   [
+    {
+     "stage": "brief",
+     "seconds": 1,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 1,
+      "queued": 0
+     }
+    }
+   ],
+   [],
+   [
+    {
+     "stage": "verify",
+     "seconds": 0,
+     "split": {
+      "agent": 0,
+      "you": 0,
+      "ci": 0,
+      "queued": 0
+     }
+    }
+   ]
+  ],
+  "out": {
+   "tickets": 1,
+   "seconds": 7702.75,
+   "checks": {
+    "tickets": 1,
+    "seconds": 7601.5
+   },
+   "queued": {
+    "tickets": 1,
+    "seconds": 101.25
+   }
+  }
+ }
+]

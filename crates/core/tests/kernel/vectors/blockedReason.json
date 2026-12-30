@@ -1,0 +1,1 @@
+[{"args":[[]],"out":null},{"args":[[{"number":1,"state":"open"},{"number":2,"state":"discarded"},{"number":3,"state":"closed"}]],"out":"Waiting for #1; #2 was discarded; #3 was closed without a merge"}]

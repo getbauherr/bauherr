@@ -1,0 +1,52 @@
+---
+source: crates/core/tests/views/words.rs
+expression: "table.join(\"\\n\")"
+---
+intake.accepted: The issue was accepted and goes to a Brief
+intake.asked: The reporter was asked questions (round 1)
+reporter.replied: The reporter replied
+reporter.reminded: The reporter was reminded of the open questions
+reporter.silent: The reporter did not answer in time
+intake.closed: The issue was closed as duplicate
+intake.disputed: The agent disputes that this is a change to make
+run.started: A build run was queued
+run.failed: A build run failed: no result
+run.released: A build run was released
+run.expired: A build run expired: no heartbeat for 30 minutes
+brief.submitted: A Brief was submitted
+brief.approved: The Brief was approved by rule
+brief.changes-requested: The owner asked for changes to the Brief: shorter
+brief.discarded: The Brief was discarded and the ticket closed
+brief.refined: The factory refined the Brief (Changed: C1): Changed C1.
+brief.refine-failed: The factory could not refine the Brief after the owner's answer: model down
+build.submitted: A patch was submitted as pull request #12
+build.already-done: The builder found the work already done by #9
+ticket.done-elsewhere: The owner closed the ticket as done by other work
+pull.adopted: Pull request #12 was adopted at h1
+pull.conflicted: The pull request conflicts with main and needs a rebase
+pull.updated: The branch was brought up to date at h2
+checks.finished: The checks passed
+review.submitted: The reviewer found nothing
+verify.passed: Verification passed
+verify.changes: Verification asked for changes
+ship.merged: The pull request was merged (abc123)
+ship.deployed: The change was deployed
+ship.deploy-stalled: A deploy check failed: deploy
+result.accepted: The owner accepted the Result
+result.sent-back: The owner sent the Result back: not yet
+production.approved: The owner approved production
+production.held: The owner holds production
+owner.note: The owner left a note: try the other way
+request.commented: Comment by maria: Does it export PDF
+run.comments.delivered: A new comment was handed to the agent
+ticket.closed: The owner discarded the ticket
+ticket.restored: The ticket was restored and its stage runs again
+ticket.blocked: Build waits: Waiting for #1
+criteria.dropped: The owner dropped c1: not needed
+verify.overridden: The owner accepted the patch without a passing verification
+question.asked: The factory asked the owner a question (failed runs)
+question.answered: The owner answered: retry
+forge.write.started: Writing closing the issue to the forge
+forge.write.done: Wrote closing the issue to the forge
+forge.write.failed: Writing the merge to the forge failed: head moved
+forge.write.deferred: Drafted a question comment: it is sent when the Product is switched on
