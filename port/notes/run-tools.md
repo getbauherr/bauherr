@@ -95,6 +95,6 @@ Ported; delete when the condition holds.
 - `runs/tools.rs` became the directory `runs/tools/`.
 - Tests need the feature `fake-forge` (they stand on `tests/engine_support`): `tests/mcp.rs`, `tests/run_tools.rs`.
 - Fixtures recorded from TypeScript with bun: `tests/mcp/wire.json` (the SDK route), `tests/run_tools/refused_input.json`
-  (103 zod refusals), `src/runs/tools/tools.json`. Regenerate them only from the TypeScript side.
+  (195 zod refusals), `src/runs/tools/tools.json`. Regenerate them only from the TypeScript side.
 - No tool holds a pool connection across an engine call: `submit`, `release`, `ask`, `decide` check the Workspace on the
   pool and then call the engine; `next_work` commits the claim first.
