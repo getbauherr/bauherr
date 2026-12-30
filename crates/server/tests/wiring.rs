@@ -174,27 +174,15 @@ async fn serve_warns_when_the_sign_in_limit_per_address_is_off(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn the_worker_names_what_it_cannot_run_and_ends_cleanly_on_a_signal(pool: PgPool) {
+async fn the_worker_ends_cleanly_on_a_signal(pool: PgPool) {
     let database = database_url(&pool).await;
     for signal in ["TERM", "INT"] {
         let mut worker = Process::start("worker", &database, &[]);
         worker.until_logged("bauherr worker is running");
 
-        let (status, lines) = worker.stop(signal);
+        let (status, _) = worker.stop(signal);
 
         assert!(status.success(), "{signal}: {status}");
-        let open = lines
-            .iter()
-            .find(|line| line.contains("schedules and job kinds without a handler"))
-            .unwrap();
-        assert!(
-            open.contains("intake-sweep") && open.contains("check-readiness"),
-            "{open}"
-        );
-        assert!(
-            !open.contains("sync-mirror") && !open.contains("mirror-item"),
-            "{open}"
-        );
     }
 }
 

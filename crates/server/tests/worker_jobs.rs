@@ -187,11 +187,6 @@ async fn a_job_whose_claim_went_to_another_worker_is_left_to_it_and_logged(pool:
 
 #[sqlx::test]
 async fn the_standard_handlers_cover_what_this_build_has_code_for(pool: PgPool) {
-    assert_eq!(
-        Handlers::standard().open(),
-        ["intake-sweep", "check-readiness", "advance-releases"]
-    );
-
     let app = TestApp::with_flags(pool, &["--prices-refresh", "0"]);
     let pool = &app.pool;
     let person = account(pool, "b@example.com", "bauherr").await;
@@ -227,16 +222,13 @@ async fn the_standard_handlers_cover_what_this_build_has_code_for(pool: PgPool) 
 
     worker.tick().await.unwrap();
 
-    let failed: Vec<(String, Option<String>)> = errors(pool)
-        .await
-        .into_iter()
-        .filter(|(_, error)| error.as_deref() != Some(NO_HANDLER))
-        .collect();
     let ok = |name: &str| (name.to_owned(), None);
     assert_eq!(
-        failed,
+        errors(pool).await,
         [
+            ok("advance-releases"),
             ok("expire-runs"),
+            ok("intake-sweep"),
             ok("measure-cost"),
             ok("prune-request-logs"),
             ok("purge-workspaces"),
@@ -263,4 +255,9 @@ async fn the_standard_handlers_cover_what_this_build_has_code_for(pool: PgPool) 
         .await
         .unwrap();
     assert_eq!(workspaces, [kept]);
+
+    app.clock.set(at("2026-11-20T08:00:00Z"));
+    worker.tick().await.unwrap();
+
+    assert!(errors(pool).await.contains(&ok("check-readiness")));
 }
