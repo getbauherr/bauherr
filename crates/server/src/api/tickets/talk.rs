@@ -1,6 +1,7 @@
 //! The Brief answers and the steering chat of a ticket, and its relations to other tickets.
 
 use std::sync::Arc;
+use ts_rs::TS;
 
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{Path, State};
@@ -103,7 +104,8 @@ async fn retry(
     refine_turn(&state, &access, &raw, body, Turn::Retry).await
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
+#[ts(export, rename = "RelationGroup")]
 #[serde(rename_all = "kebab-case")]
 enum Group {
     PartOf,
@@ -112,7 +114,8 @@ enum Group {
     RelatesTo,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 struct RelationRequest {
     group: Group,
     other: i64,

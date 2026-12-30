@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, jest, mock } from 'bun:tes
 import { usePendingDecisions, type Staged } from '@/components/inbox/use-pending-decisions'
 import { proposalOf, stagedOf } from '@/lib/inbox-steer'
 import { threadOf } from '@/lib/inbox-thread'
-import type { ConversationMessage } from '@/core/conversations/store'
+import type { ConversationMessage } from '@/api/types/shared'
 import { cardOf, refsOf, sourceOf } from './helpers/ticket-source'
 
 const target = { recordId: 126, number: 928 }

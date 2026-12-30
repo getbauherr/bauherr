@@ -1,6 +1,6 @@
 import { createElement, type ReactNode } from 'react'
 import { RequestRow } from '@/components/request/RequestRows'
-import type { RequestCursor } from '@/core/views/request-list'
+import type { RequestCursor } from '@/api/types/views'
 import { api } from '../client'
 import { navigateTo, revalidate } from '../navigate'
 import type { RequestsMore } from '../types/pages'

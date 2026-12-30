@@ -17,7 +17,7 @@ import {
 import { RequestCard } from './RequestCard'
 import { RequestQuestions } from './RequestQuestions'
 import { useRequestSession, type Initial } from './useRequestSession'
-import type { DraftView } from '@/core/requests/view'
+import type { DraftView } from '@/api/types/shared'
 
 const COLUMN = [
   'flex min-h-[calc(100dvh-12rem)] min-w-0 flex-col',

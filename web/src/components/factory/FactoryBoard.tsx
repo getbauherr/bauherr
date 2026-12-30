@@ -1,4 +1,4 @@
-import type { StageStat, Stats } from '@/core/views/stats'
+import type { StageStat, Stats } from '@/api/types/views'
 import type { Board, BoardCard } from '@/core/views/board'
 import { laneCursor } from '@/core/views/board'
 import { blockingFirst, rolesOf, type BoardView } from '../../lib/board-relations'

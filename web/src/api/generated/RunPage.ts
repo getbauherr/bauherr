@@ -5,7 +5,8 @@ import type { RunHealth } from "./RunHealth";
 import type { RunPart } from "./RunPart";
 import type { RunPull } from "./RunPull";
 import type { RunStatus } from "./RunStatus";
+import type { RunStep } from "./RunStep";
 import type { RunTicket } from "./RunTicket";
 import type { Stage } from "./Stage";
 
-export type RunPage = { id: number, stage: Stage, role: Role, status: RunStatus, leasedBy: string | null, steps: Array<import("../../core/run/steps").RunStep>, error: string | null, startedAt: string, finishedAt: string | null, ticket: RunTicket, handoff: string | null, parts: Array<RunPart>, costUsd: number | null, attachments: Array<AttachmentView>, health: RunHealth, pullRequest: RunPull | null, };
+export type RunPage = { id: number, stage: Stage, role: Role, status: RunStatus, leasedBy: string | null, steps: Array<RunStep>, error: string | null, startedAt: string, finishedAt: string | null, ticket: RunTicket, handoff: string | null, parts: Array<RunPart>, costUsd: number | null, attachments: Array<AttachmentView>, health: RunHealth, pullRequest: RunPull | null, };

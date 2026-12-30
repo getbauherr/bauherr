@@ -59,8 +59,8 @@ impl From<ConversationMessage> for MessageView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct RequestState {
+    #[ts(as = "Vec<crate::views::messages::MessageView>")]
     pub messages: Vec<MessageView>,
-    #[ts(type = "import(\"../../core/requests/view\").DraftView")]
     pub draft: DraftView,
 }
 
@@ -70,8 +70,8 @@ pub struct RequestState {
 pub struct ResumedDraft {
     pub id: i64,
     pub product: i64,
+    #[ts(as = "Vec<crate::views::messages::MessageView>")]
     pub messages: Vec<MessageView>,
-    #[ts(type = "import(\"../../core/requests/view\").DraftView | null")]
     pub draft: Option<DraftView>,
 }
 

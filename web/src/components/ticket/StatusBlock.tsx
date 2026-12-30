@@ -1,4 +1,4 @@
-import type { RunView } from '@/core/views/ticket-parts'
+import type { RunView } from '@/api/types/views'
 import type { TicketView } from '@/core/views/ticket'
 import { CLOSED_WORDS } from '../../lib/status-words'
 import { ROLE_WORDS, pullLabel } from '../../lib/ticket'

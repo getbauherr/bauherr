@@ -166,7 +166,8 @@ async fn more_inbox(
     }))
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 struct MoveCardRequest {
     record_id: i64,

@@ -9,7 +9,7 @@ import {
   type InboxRow,
 } from '@/lib/inbox-entries'
 import type { BoardCard } from '@/core/views/board'
-import type { InboxChunk } from '@/core/views/inbox'
+import type { InboxChunk } from '@/api/types/views'
 
 const card = (
   recordId: number,
@@ -48,7 +48,7 @@ describe('inbox rows', () => {
     expect(waitsOf(card(1, 'result'))).toBe('Result')
     expect(waitsOf(card(1, 'question', 'verify-rounds'))).toBe('Question')
     expect(waitsOf(card(1, 'question', 'failed-runs'))).toBe('Failed')
-    const noSession = { role: 'reviewer', since: '2026-11-27T10:00:00.000Z' }
+    const noSession = { role: 'reviewer' as const, since: '2026-11-27T10:00:00.000Z' }
     expect(waitsOf({ ...card(1, null), noSession })).toBe('Session')
   })
 

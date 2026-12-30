@@ -8,7 +8,7 @@ import { RequestAbout } from '@/components/request/RequestAbout'
 import { RequestComposer } from '@/components/request/RequestComposer'
 import { RequestTimeline } from '@/components/request/RequestTimeline'
 import { WordBadge } from '@/components/WordBadge'
-import type { RequestStory } from '@/core/views/request-story'
+import type { RequestStory } from '@/api/types/views'
 import { TICKET_TABLES } from '@/lib/change-tables'
 import { chipOf } from '@/lib/request-words'
 

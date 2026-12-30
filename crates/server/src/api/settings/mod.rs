@@ -115,7 +115,6 @@ async fn audit(
 #[ts(export)]
 pub struct PeopleView {
     pub people: Vec<PersonRow>,
-    #[ts(type = "import(\"../types/pages\").AssignableWorkspace[]")]
     pub assignable: Vec<crate::settings::views::Assignable>,
 }
 
@@ -149,11 +148,8 @@ async fn people(
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 pub struct ConnectionsView {
-    #[ts(type = "import(\"../types/pages\").ConnectionRow[]")]
     pub connections: Vec<crate::settings::views::ConnectionRow>,
-    #[ts(type = "Record<string, import(\"../types/pages\").WebhookState>")]
     pub webhooks: std::collections::BTreeMap<i64, crate::settings::views::WebhookState>,
-    #[ts(type = "Record<string, import(\"../types/pages\").PresetInfo>")]
     pub presets: std::collections::BTreeMap<&'static str, crate::settings::views::PresetInfo>,
 }
 
@@ -208,9 +204,7 @@ async fn repositories(
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct HealthView {
-    #[ts(type = "import(\"../types/pages\").Health")]
     pub health: crate::settings::views::Health,
-    #[ts(type = "import(\"../types/pages\").Spend | null")]
     pub spend: Option<crate::settings::views::Spend>,
     pub gateway_on: bool,
 }
@@ -230,7 +224,6 @@ async fn health(State(state): State<AppState>, Admin(access): Admin) -> Result<J
 #[ts(export)]
 pub struct Prices {
     pub enabled: bool,
-    #[ts(type = "import(\"../types/pages\").Prices[\"status\"]")]
     pub status: Option<crate::gateway::prices::PriceStatus>,
 }
 
@@ -275,7 +268,6 @@ fn gateway_status(on: bool, stored: Option<GatewayHealth>, now: DateTime<Utc>) -
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 pub struct ModelsView {
-    #[ts(type = "import(\"../types/pages\").WorkspaceSettings")]
     pub workspace: crate::settings::views::WorkspaceSettings,
     pub prices: Prices,
     pub gateway: GatewayStatus,
@@ -330,7 +322,6 @@ pub struct DeleteImpact {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct WorkspaceView {
-    #[ts(type = "import(\"../types/pages\").WorkspaceSettings | null")]
     pub settings: Option<crate::settings::views::WorkspaceSettings>,
     pub archived: Vec<ArchivedWorkspace>,
     pub impact: Option<DeleteImpact>,

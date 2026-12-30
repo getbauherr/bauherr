@@ -1,20 +1,24 @@
 //! What the event log of one Ticket folds to.
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::events::{Closed, EventType, Stage, StallReason, Suggestion};
 use crate::lifecycle::CardKind;
 use crate::limits::read::words;
 
 /// The open question of a Ticket; `card` is always `question`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "QuestionCard")]
 pub struct Card {
     pub card: CardKind,
     pub reason: String,
     pub options: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub suggestion: Option<Suggestion>,
 }
 

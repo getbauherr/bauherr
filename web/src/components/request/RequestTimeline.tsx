@@ -1,4 +1,4 @@
-import type { RequestStory, StoryEvent } from '@/core/views/request-story'
+import type { RequestStory, StoryEvent } from '@/api/types/views'
 import { ArtifactCard } from '../assistant-ui/elements/artifact-card'
 import { ImageGallery } from '../assistant-ui/elements/image-gallery'
 import { Timeline, type TimelineEvent } from '../assistant-ui/elements/timeline'

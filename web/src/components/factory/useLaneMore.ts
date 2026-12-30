@@ -1,7 +1,7 @@
 'use client'
 import { useMemo, type ReactNode } from 'react'
 import type { Stage } from '@/core/events'
-import type { LaneCursor } from '@/core/views/lanes'
+import type { LaneCursor } from '@/api/types/views'
 import { moreCards } from '@/api/actions/board'
 import type { RelationFilter } from '../../lib/board-relations'
 import type { Show } from '../../lib/factory'

@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use ts_rs::TS;
 
 use chrono::{DateTime, NaiveDate, NaiveDateTime};
 use serde::{Deserialize, Serialize};
@@ -78,12 +79,15 @@ pub struct ListedModel {
 }
 
 /// A price that moved for a model in use: `[before, after]`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct PriceChange {
     pub model: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub input: Option<(String, String)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub output: Option<(String, String)>,
 }
 

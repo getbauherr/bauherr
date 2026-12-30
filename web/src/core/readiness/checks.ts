@@ -1,4 +1,10 @@
-import type { RiskSuggestion } from './suggest'
+export type { CheckId } from '@/api/generated/CheckId'
+import type { FixChange as Change } from '@/api/generated/FixChange'
+export type { Fix } from '@/api/generated/Fix'
+export type { CheckState as Status } from '@/api/generated/CheckState'
+export type { ReadinessFinding as Finding } from '@/api/generated/ReadinessFinding'
+
+export type { Change }
 
 export const CHECK_IDS = [
   'required-checks',
@@ -17,21 +23,6 @@ export const CHECK_IDS = [
   'release-last-version',
   'release-rights',
 ] as const
-
-export type CheckId = (typeof CHECK_IDS)[number]
-
-export type Change =
-  | { setting: 'required-checks'; names: string[] }
-  | { setting: 'risk-areas'; sets: RiskSuggestion[] }
-
-export type Fix =
-  | { kind: 'setting'; label: string; change: Change }
-  | { kind: 'ticket'; label: string; title: string; ask: string }
-  | { kind: 'link'; label: string; href: string }
-
-export type Status = 'ready' | 'gap' | 'unknown' | 'note'
-
-export type Finding = { id: CheckId; status: Status; title: string; detail: string; fix: Fix | null }
 
 const listOf = (names: string[]): string => names.join(', ')
 

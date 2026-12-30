@@ -1,6 +1,6 @@
 'use client'
 import type { ReactNode } from 'react'
-import type { RequestCursor } from '@/core/views/request-list'
+import type { RequestCursor } from '@/api/types/views'
 import type { RequestFilter } from '@/core/views/request-status'
 import { REQUEST_PAGE } from '../../lib/chunks'
 import { Button } from '../ui/button'

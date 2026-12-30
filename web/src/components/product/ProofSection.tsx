@@ -1,4 +1,4 @@
-import type { ProductSettings } from '@/core/views/product-settings'
+import type { ProductSettings } from '@/api/types/views'
 import { copyForgeChecks, saveProof } from '@/api/actions/settings'
 import { DEPLOY_MINUTES, namesIn } from '../../lib/product-sections'
 import { Field, MultiPick, SettingsForm } from '../SettingsForm'

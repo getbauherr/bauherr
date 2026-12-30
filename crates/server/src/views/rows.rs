@@ -178,7 +178,6 @@ pub struct TicketRowView {
     pub stage: Stage,
     pub waiting_on: WaitingOn,
     pub rank: f64,
-    #[ts(type = "import(\"../../core/record/store\").StoredCard | null")]
     pub card: Option<StoredCard>,
     pub parked: Option<String>,
     pub title: String,

@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::postgres::PgRow;
 use sqlx::{FromRow, PgConnection, PgExecutor, Row};
+use ts_rs::TS;
 
 use super::{Result, word_of, words};
 
@@ -25,7 +26,8 @@ words! {
 
 /// The card the owner sees. `seq` is the number of events when it was raised: a decision names it, so an
 /// answer to an earlier card is told apart.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct StoredCard {
     #[serde(flatten)]
     pub shown: Card,

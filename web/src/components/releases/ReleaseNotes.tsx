@@ -1,6 +1,6 @@
 import { forgeText, nothingVisible } from '@/core/releases/forge-text'
 import type { NoteItem } from '@/core/releases/notes'
-import type { ReleasesView } from '@/core/releases/view'
+import type { ReleasesView } from '@/api/types/shared'
 import { usePublicUrl } from '@/lib/shell-context'
 import { addNoteAction, writeNotesAction } from '@/api/actions/releases'
 import { shortDate } from '../../lib/format'

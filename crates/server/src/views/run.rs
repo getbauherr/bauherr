@@ -57,7 +57,6 @@ pub struct RunPage {
     pub role: Role,
     pub status: RunStatus,
     pub leased_by: Option<String>,
-    #[ts(type = "Array<import(\"../../core/run/steps\").RunStep>")]
     pub steps: Vec<StoredStep>,
     pub error: Option<String>,
     pub started_at: String,

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { ConversationEntry } from '../conversation/conversation-api'
-import type { DraftView } from '@/core/requests/view'
+import type { DraftView } from '@/api/types/shared'
 
 const failure = z.object({ error: z.string() })
 const state = z.object({ messages: z.custom<ConversationEntry[]>(), draft: z.custom<DraftView | null>() })

@@ -1,4 +1,9 @@
 import { z } from 'zod'
+import type { TicketRef } from '@/api/generated/TicketRef'
+import type { RunState } from '@/api/generated/RunState'
+export type { RunOption } from '@/api/generated/RunOption'
+
+export type { TicketRef, RunState }
 
 export const STEP_IDS = ['tag', 'deploy', 'wait', 'check', 'publish', 'tell'] as const
 
@@ -15,11 +20,7 @@ export type Step = z.infer<typeof stepSchema>
 
 export const ticketRefSchema = z.object({ recordId: z.number(), number: z.number() })
 
-export type TicketRef = z.infer<typeof ticketRefSchema>
-
 export const RUN_STATES = ['running', 'failed', 'done', 'abandoned'] as const
-
-export type RunState = (typeof RUN_STATES)[number]
 
 export type ReleaseRun = {
   id: number
@@ -36,5 +37,3 @@ export type ReleaseRun = {
 }
 
 export const OPTIONS = ['check-again', 'release-fixed-later'] as const
-
-export type RunOption = (typeof OPTIONS)[number]

@@ -1,4 +1,4 @@
-import type { SteerOutcome } from '@/core/steer/turn'
+import type { SteerOutcome } from '@/api/types/results'
 import type { Staged } from '../components/inbox/use-pending-decisions'
 import { DROP_CRITERIA } from '@/core/decisions'
 import type { DecisionModel } from './inbox-decision'

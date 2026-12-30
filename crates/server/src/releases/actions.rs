@@ -6,6 +6,7 @@ use bauherr_core::releases::edits::ItemEdit;
 use bauherr_core::releases::notes::Kind;
 use bauherr_core::releases::run_steps::RunOption;
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::notes_store::{NotesAt, UNRELEASED, add_item, edit_item, remove_item, write_notes_for};
 use super::panel::{ReleasePanel, release_panel};
@@ -16,7 +17,8 @@ use crate::error::ApiError;
 
 type Result<T> = std::result::Result<T, ApiError>;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct ReleasesPageView {
     pub view: ReleasesView,
     pub panel: Option<ReleasePanel>,
@@ -29,7 +31,8 @@ pub struct ActionResult {
     pub error: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[ts(export)]
 pub struct NoteEditRequest {
     pub item: String,
     pub title: String,
@@ -37,7 +40,8 @@ pub struct NoteEditRequest {
     pub area: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[ts(export)]
 pub struct NoteAddRequest {
     /// `new` or `fixed`; anything else adds nothing.
     pub kind: String,
@@ -46,17 +50,20 @@ pub struct NoteAddRequest {
     pub area: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[ts(export)]
 pub struct NoteRef {
     pub item: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[ts(export)]
 pub struct ReleaseStartRequest {
     pub version: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[ts(export)]
 pub struct ReleaseAnswerRequest {
     /// The id of the run; anything that is no id answers nothing.
     pub run: String,

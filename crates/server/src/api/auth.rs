@@ -7,6 +7,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use ts_rs::TS;
 
 use super::extract::{Bauherr, Session};
 use crate::auth::cookies::{self, SetCookie};
@@ -38,7 +39,8 @@ pub fn oidc_routes() -> Router<AppState> {
         .route("/callback", get(oidc_callback))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 struct LoginConfig {
     signed_in: bool,
@@ -64,7 +66,8 @@ async fn config(
     }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 struct LoginRequest {
     email: String,
     password: String,

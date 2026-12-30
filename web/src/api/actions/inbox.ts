@@ -1,4 +1,4 @@
-import type { InboxCursor } from '@/core/views/inbox'
+import type { InboxCursor } from '@/api/types/views'
 import { INBOX_PAGE, rowOf, type InboxRow } from '@/lib/inbox-entries'
 import { api } from '../client'
 import type { InboxMore } from '../types/pages'

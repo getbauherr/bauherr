@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use ts_rs::TS;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use reqwest::redirect::Policy;
@@ -22,14 +23,16 @@ const REFRESH_EVERY: TimeDelta = TimeDelta::hours(24);
 const RETRY_EVERY: TimeDelta = TimeDelta::hours(1);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(30);
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct PriceError {
     pub at: String,
     pub message: String,
 }
 
 /// The state of the price catalog, stored under `instance_state` key `prices`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct PriceStatus {
     /// Empty before the first successful refresh.
@@ -41,6 +44,7 @@ pub struct PriceStatus {
     pub models: usize,
     pub error: Option<PriceError>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub changed: Option<Vec<PriceChange>>,
     pub version: u32,
 }

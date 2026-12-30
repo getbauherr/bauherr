@@ -1,4 +1,4 @@
-import type { SessionRow } from '@/core/views/sessions'
+import type { SessionRow } from '@/api/types/views'
 import { EmptyState } from '../EmptyState'
 import { LiveDot } from '../LiveDot'
 import { Time } from '../Time'

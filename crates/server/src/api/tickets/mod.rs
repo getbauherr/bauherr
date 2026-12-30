@@ -40,7 +40,8 @@ pub fn routes() -> Router<AppState> {
 }
 
 /// The built outline against the approved shape: drift lines when the Brief had a shape, else plain diff lines.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(untagged)]
 pub enum BuiltShape {
     Drift(Vec<DriftLine>),
@@ -55,9 +56,6 @@ pub struct TicketPage {
     pub relations: Option<TicketRelations>,
     pub feed: Vec<FeedItem>,
     pub steer: Vec<MessageView>,
-    #[ts(
-        type = "Array<import(\"../../core/record/diff\").DriftLine> | Array<import(\"../../core/record/diff\").DiffLine> | null"
-    )]
     pub built_shape: Option<BuiltShape>,
     pub may: bool,
 }

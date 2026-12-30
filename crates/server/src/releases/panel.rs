@@ -4,12 +4,14 @@ use bauherr_core::releases::run_steps::{
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use sqlx::PgConnection;
+use ts_rs::TS;
 
 use super::ProductAt;
 use super::ready::{Proposal, ready_to_release};
 use super::run_store::open_run;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "lowercase")]
 pub enum StepShown {
     Done,
@@ -19,7 +21,8 @@ pub enum StepShown {
     Failed,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct RunStepView {
     pub id: StepId,
     pub label: String,
@@ -27,14 +30,16 @@ pub struct RunStepView {
     pub link: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct QuestionView {
     pub text: String,
     pub options: Vec<RunOption>,
 }
 
 /// A release run as the releases page shows it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct ReleaseRunView {
     pub id: i64,
     pub version: String,
@@ -45,7 +50,8 @@ pub struct ReleaseRunView {
 }
 
 /// The release control of a Product: the proposed version, why it cannot be released, and the open run.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct ReleasePanel {
     pub proposal: Proposal,
     pub refusal: Option<String>,

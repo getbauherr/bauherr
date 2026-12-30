@@ -1,6 +1,6 @@
 import type { Criterion } from '@/core/record/schema'
 import type { ScreenPair, TicketView } from '@/core/views/ticket'
-import type { ProofView } from '@/core/views/ticket-parts'
+import type { ProofView } from '@/api/types/views'
 
 export type ResultCriterion = {
   id: string

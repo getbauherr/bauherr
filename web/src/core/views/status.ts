@@ -1,5 +1,9 @@
 import type { Stage } from '../events'
 import type { StoredCard, WaitingOn } from '../record/store'
+export type { TicketState } from '@/api/generated/TicketState'
+import type { TicketStatus } from '@/api/generated/TicketStatus'
+
+export type { TicketStatus }
 
 export const STUCK_REASONS = ['failed-runs', 'verify-rounds', 'reporter-silent'] as const
 
@@ -7,8 +11,6 @@ export const isStuck = (card: Pick<StoredCard, 'card' | 'reason'> | null): boole
   card !== null && card.card === 'question' && (STUCK_REASONS as readonly string[]).includes(card.reason)
 
 export const STATES = ['owner', 'agents', 'stuck', 'others'] as const
-
-export type TicketState = (typeof STATES)[number] | 'none'
 
 export const STATUSES = [
   'triaging',
@@ -34,8 +36,6 @@ export const STATUSES = [
   'accepted',
   'closed',
 ] as const
-
-export type TicketStatus = (typeof STATUSES)[number]
 
 export type StatusInput = {
   stage: Stage

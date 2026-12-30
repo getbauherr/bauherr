@@ -4,6 +4,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection, PgExecutor};
+use ts_rs::TS;
 
 use super::merged::{MergedTicket, merged_tickets};
 use super::notes_store::{StoredNotes, UNRELEASED, read_notes};
@@ -12,7 +13,8 @@ use super::state::{ReleaseState, Staging, Version};
 use crate::readiness::{LastCheck, load_last_check};
 
 /// A released version and how many Tickets were merged for it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct PastVersion {
     pub tag: String,
     pub at: Option<String>,
@@ -22,7 +24,8 @@ pub struct PastVersion {
 }
 
 /// The Tickets merged since the last release.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, rename = "ReadyView")]
 pub struct Ready {
     /// The last release; `None` when the repository has none.
     pub since: Option<String>,
@@ -37,13 +40,15 @@ pub struct Partition {
     pub past: Vec<PastVersion>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, FromRow)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, FromRow, TS)]
+#[ts(export, rename = "ReleaseProductRef")]
 pub struct ProductRef {
     pub id: i64,
     pub name: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct ProductionView {
     pub sha: String,
     pub tag: Option<String>,
@@ -52,7 +57,8 @@ pub struct ProductionView {
 }
 
 /// The releases page of one Product of a Workspace.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct ReleasesView {
     pub products: Vec<ProductRef>,
     pub product: Option<ProductRef>,

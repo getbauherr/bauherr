@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { NoAgentHold } from '@/core/views/holds'
+import type { NoAgentHold } from '@/api/types/views'
 import { AppFooter } from './AppFooter'
 import { AppSidebar } from './AppSidebar'
 import { AutoRefresh } from './AutoRefresh'

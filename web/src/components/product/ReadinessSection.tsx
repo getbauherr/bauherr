@@ -1,6 +1,6 @@
 import Link from '@/components/Link'
 import { describeChange } from '@/core/readiness/checks'
-import type { ReadinessItem, ReadinessView } from '@/core/readiness/view'
+import type { ReadinessItem, ReadinessView } from '@/api/types/shared'
 import { Check, CircleHelp, Info, X } from '../icons'
 import { Badge } from '../ui/badge'
 import { Time } from '../Time'

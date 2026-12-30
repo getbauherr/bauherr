@@ -1,5 +1,5 @@
 import Link from '@/components/Link'
-import type { Hold } from '@/core/views/holds'
+import type { Hold } from '@/api/types/views'
 import { duration } from '../../lib/format'
 import { stageHref } from '../../lib/stage'
 import { Time } from '../Time'

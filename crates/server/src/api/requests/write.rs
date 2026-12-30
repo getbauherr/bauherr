@@ -1,6 +1,7 @@
 //! The `POST` rows of the request area: start a request, the turns of its chat, comments on a sent one.
 
 use std::sync::Arc;
+use ts_rs::TS;
 
 use axum::Json;
 use axum::extract::rejection::JsonRejection;
@@ -69,8 +70,10 @@ fn role_of(account: &Account) -> CommentRole {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 pub(super) struct NewDraftRequest {
+    #[ts(optional)]
     workspace: Option<i64>,
     product: i64,
 }
@@ -104,7 +107,8 @@ pub(super) async fn start(
     Ok((StatusCode::CREATED, Json(json!({ "id": id }))))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 #[serde(tag = "action", rename_all = "lowercase")]
 pub(super) enum RequestAction {
     Message {
@@ -186,7 +190,8 @@ pub(super) async fn act(
     Ok(Json(request_state(&mut conn, &draft).await?))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 pub(super) struct ChooseProductRequest {
     product: i64,
 }
@@ -225,7 +230,8 @@ pub(super) async fn conversation(
     Ok(Json(json!({ "id": id })))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct CommentRequest {
     conversation_id: i64,

@@ -1,6 +1,6 @@
-import type { HeldItem } from '@/core/intake/held'
+import type { HeldItem } from '@/api/types/shared'
 import type { BoardCard } from '@/core/views/board'
-import type { StageStat } from '@/core/views/stats'
+import type { StageStat } from '@/api/types/views'
 
 const WEEK_MS = 7 * 24 * 3600 * 1000
 

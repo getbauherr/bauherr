@@ -1,6 +1,6 @@
-import type { Stage } from '../events'
+import type { FailureView } from '@/api/generated/FailureView'
 
-export type FailureView = { stage: Stage; runId: string; reason: string }
+export type { FailureView }
 
 const MERGE_RUN = 'merge'
 

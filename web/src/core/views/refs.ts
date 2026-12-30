@@ -1,6 +1,6 @@
-import { type Stage } from '../events'
+import type { TicketRef } from '@/api/generated/TicketRef'
 
-export type TicketRef = { recordId: number; number: number; title: string; stage: Stage }
+export type { TicketRef }
 
 export type Sigil = '#' | '!'
 

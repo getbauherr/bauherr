@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from 'react'
 import { attachmentAdapter, toThreadMessage } from '../conversation/conversation-adapter'
 import { conversationApi, type ConversationEntry } from '../conversation/conversation-api'
 import { fileIdsOf, textOf } from '../conversation/useConversationRuntime'
-import type { DraftView } from '@/core/requests/view'
+import type { DraftView } from '@/api/types/shared'
 import { requestApi, type RequestAction, type RequestState } from './request-api'
 
 const files = conversationApi()

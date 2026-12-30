@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import type { CheckView } from '@/core/views/ticket-parts'
+import type { CheckView } from '@/api/types/views'
 import { duration, exactTime } from '../../lib/format'
 import { ForgeLink } from './ForgeLink'
 

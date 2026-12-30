@@ -5,6 +5,7 @@ use bauherr_forge::{Check, ForgeError, ForgeRead, Release};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json;
 use sqlx::{PgExecutor, PgPool};
+use ts_rs::TS;
 
 use crate::mirror::BoxError;
 use crate::mirror::sources::SourceRow;
@@ -17,7 +18,8 @@ pub const MAX_VERSIONS: usize = 20;
 pub const NOTES_MAX: usize = 20_000;
 const PASSED: [&str; 3] = ["success", "neutral", "skipped"];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ReleaseChecks")]
 #[serde(rename_all = "lowercase")]
 pub enum Checks {
     Passing,
@@ -33,7 +35,8 @@ pub struct Production {
     pub tag: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct Staging {
     pub sha: String,
     pub checks: Checks,

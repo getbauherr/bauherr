@@ -1,8 +1,8 @@
-export type DiffMark = '+' | '-' | ' '
+export type { DiffMark } from '@/api/generated/DiffMark'
+import type { DiffLine } from '@/api/generated/DiffLine'
+import type { DriftLine } from '@/api/generated/DriftLine'
 
-export type DiffLine = { mark: DiffMark; text: string }
-
-export type DriftLine = DiffLine & { inPlan: boolean }
+export type { DiffLine, DriftLine }
 
 export const diffLines = (source: string): DiffLine[] =>
   source

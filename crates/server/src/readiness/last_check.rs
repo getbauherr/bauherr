@@ -2,11 +2,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgExecutor;
 use sqlx::types::Json;
+use ts_rs::TS;
 
 const KEY: &str = "readiness-check:";
 
 /// When the daily check last ran for a ticket source, and the error it ended with.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct LastCheck {
     pub at: String,
     pub error: Option<String>,

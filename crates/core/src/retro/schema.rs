@@ -2,6 +2,7 @@
 
 use serde::de::{Deserializer, Error as _};
 use serde::{Deserialize, Serialize, Serializer};
+use ts_rs::TS;
 
 use super::memory::{DocumentScope, Section};
 use crate::limits::read::words;
@@ -110,7 +111,8 @@ fn confidence_medium() -> Confidence {
     Confidence::Medium
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct DocumentChange {
     pub section: Section,
     #[serde(default)]
@@ -119,7 +121,8 @@ pub struct DocumentChange {
     pub add: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct TicketProposal {
     #[serde(deserialize_with = "text")]
     pub title: String,
@@ -128,7 +131,8 @@ pub struct TicketProposal {
     pub repo: Repo,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 #[serde(try_from = "RawProposal")]
 pub struct Proposal {
     pub id: String,
@@ -138,8 +142,10 @@ pub struct Proposal {
     pub evidence: Vec<i64>,
     pub confidence: Confidence,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub change: Option<DocumentChange>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub ticket: Option<TicketProposal>,
 }
 
@@ -200,7 +206,8 @@ pub struct Reply {
     pub agreed: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct OutcomeChange {
     #[serde(deserialize_with = "text")]
     pub id: String,
@@ -224,14 +231,16 @@ impl OutcomeChange {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct OutcomeDocument {
     pub scope: DocumentScope,
     pub base: String,
     pub changes: Vec<OutcomeChange>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct OutcomeTicket {
     #[serde(deserialize_with = "text")]
     pub id: String,
@@ -244,14 +253,16 @@ pub struct OutcomeTicket {
     pub number: Option<i64>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct Outcome {
     pub documents: Vec<OutcomeDocument>,
     pub tickets: Vec<OutcomeTicket>,
     pub saved: Vec<DocumentScope>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "RetroCounts")]
 pub struct Counts {
     pub accepted: i64,
     pub runs: i64,
@@ -272,7 +283,8 @@ fn numbers<S: Serializer>(values: &[Option<f64>], serializer: S) -> Result<S::Ok
     serializer.collect_seq(values.iter().map(Number))
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct OpeningFigure {
     pub key: String,
@@ -285,7 +297,8 @@ pub struct OpeningFigure {
     pub far_off: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct OpeningTicket {
     pub record_id: i64,
@@ -298,7 +311,8 @@ pub struct OpeningTicket {
 }
 
 /// The figures and far-off tickets a Retro opens with.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct Opening {
     pub counts: Counts,
     pub figures: Vec<OpeningFigure>,

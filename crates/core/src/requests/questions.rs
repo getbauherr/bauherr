@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 
 use super::RequestError;
 use super::fields::{Fields, MAX_QUESTIONS_PER_ROUND, MAX_ROUNDS, field_keys, readiness};
@@ -7,7 +8,8 @@ use crate::limits::read::{Reader, Text};
 use crate::record::schema::RecordType;
 
 /// A question of the model with the answers it offers and the one it suggests.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct RequestQuestion {
     pub field: String,
     pub text: String,

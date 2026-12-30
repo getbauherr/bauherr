@@ -1,5 +1,5 @@
 import type { TicketRecord } from '@/core/record/schema'
-import type { AttachmentView } from '@/core/views/attachments'
+import type { AttachmentView } from '@/api/types/views'
 import { displayRef, refLabel } from '@/core/refine/refs'
 import type { PinView, RefinementView } from '@/core/refine/view'
 import { riskSentence } from './risk-sentence'

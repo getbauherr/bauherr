@@ -1,5 +1,5 @@
 import Link from '@/components/Link'
-import type { ProductSettings } from '@/core/views/product-settings'
+import type { ProductSettings } from '@/api/types/views'
 import { Button } from '../ui/button'
 import { ProductStateForm } from '../product/ProductStateForm'
 

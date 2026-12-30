@@ -4,6 +4,7 @@ use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use serde::Serialize;
+use ts_rs::TS;
 
 use super::support::id_of;
 use crate::alerts::{AlertState, alert_state};
@@ -23,7 +24,8 @@ pub fn routes() -> Router<AppState> {
         .route("/settings/products/{id}/connect", get(connect))
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 struct ProductPageView {
     product: ProductSettings,
@@ -35,13 +37,15 @@ struct ProductPageView {
     danger: Option<Danger>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, TS)]
+#[ts(export, rename = "ProductDanger")]
 struct Danger {
     tickets: i64,
     blocked: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
 struct ConnectView {
     product: ProductSettings,
     look: FirstLook,

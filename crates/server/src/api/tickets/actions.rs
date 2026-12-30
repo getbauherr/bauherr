@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use ts_rs::TS;
 
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{Path, State};
@@ -41,14 +42,18 @@ pub fn routes() -> Router<AppState> {
         .route("/tickets/{id}/run/restart", post(restart))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 struct DecideRequest {
     ask: String,
     choice: String,
     seq: u32,
+    #[ts(optional)]
     note: Option<String>,
+    #[ts(optional)]
     answers: Option<BTreeMap<String, String>>,
+    #[ts(optional)]
     own_answers: Option<BTreeMap<String, String>>,
     #[serde(default)]
     drop_relations: Vec<u32>,
@@ -56,8 +61,10 @@ struct DecideRequest {
     criteria: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 struct ArchiveRequest {
+    #[ts(optional)]
     reason: Option<String>,
 }
 

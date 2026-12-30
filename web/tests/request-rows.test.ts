@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { afterEach, describe, expect, it } from 'bun:test'
 import { RequestRows } from '@/components/request/RequestRows'
 import { listRequests } from '@/core/views/request-status'
-import type { TicketRow } from '@/core/views/rows'
+import type { TicketRow } from '@/api/types/views'
 import { inRouter } from './helpers/router'
 
 afterEach(cleanup)

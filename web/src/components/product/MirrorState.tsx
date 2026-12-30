@@ -1,4 +1,4 @@
-import type { SourceState } from '@/core/views/product-settings'
+import type { SourceState } from '@/api/types/views'
 import { Time } from '../Time'
 
 export const formatCount = (n: number): string => n.toLocaleString('en')

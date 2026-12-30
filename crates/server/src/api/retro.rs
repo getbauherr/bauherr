@@ -5,6 +5,7 @@ use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
+use ts_rs::TS;
 
 use super::extract::{Access, Bauherr};
 use super::requests::{typed, writer};
@@ -96,7 +97,8 @@ async fn opening(
     Ok(Json(action(done)?))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 struct TextRequest {
     text: String,
 }

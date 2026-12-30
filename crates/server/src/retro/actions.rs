@@ -23,7 +23,7 @@ pub struct ActionResult {
 #[ts(export)]
 pub struct OutcomeResult {
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(type = "import(\"../types/shared\").Outcome", optional)]
+    #[ts(optional)]
     pub outcome: Option<Outcome>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

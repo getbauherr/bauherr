@@ -1,5 +1,5 @@
 import type { BoardCard } from '@/core/views/board'
-import type { InboxChunk, InboxCursor } from '@/core/views/inbox'
+import type { InboxChunk, InboxCursor } from '@/api/types/views'
 import { noSessionSentence } from './no-session'
 
 export const INBOX_PAGE = 50

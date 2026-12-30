@@ -1,4 +1,4 @@
-import type { NoSession } from '@/core/views/rows'
+import type { NoSession } from '@/api/types/views'
 import { duration } from './format'
 
 const WORK: Record<string, string> = { builder: 'build', reviewer: 'review', verifier: 'check' }

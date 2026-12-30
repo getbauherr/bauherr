@@ -1,3 +1,5 @@
+export type { ChangeTable } from '@/api/generated/ChangeTable'
+
 export const CHANGE_TABLES = [
   'records',
   'events',
@@ -8,8 +10,6 @@ export const CHANGE_TABLES = [
   'connections',
   'agent_sessions',
 ] as const
-
-export type ChangeTable = (typeof CHANGE_TABLES)[number]
 
 export const BOARD_TABLES = [
   'records',
