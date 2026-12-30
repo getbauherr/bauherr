@@ -8,6 +8,7 @@ use sqlx::{PgConnection, PgExecutor};
 use super::Knowledge;
 use super::chunk::{chunk, layer_of};
 use crate::db::transaction;
+use crate::forge_io::reader::reader_for;
 
 const BACKOFF: TimeDelta = TimeDelta::minutes(10);
 
@@ -262,7 +263,7 @@ impl Knowledge<'_> {
         target: &Target,
         pick: fn(&str) -> bool,
     ) -> Result<(), Box<dyn Error + Send + Sync>> {
-        let forge = self.forges.forge(target.connection_id).await?;
+        let forge = reader_for(self.forges, target.connection_id).await?;
         let listing = forge.list_files(&target.repo, None).await?;
         let marker = format!("{}@{}", target.repo, listing.commit);
         if state.indexed.get(&target.key) == Some(&marker) {
