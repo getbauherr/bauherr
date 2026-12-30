@@ -80,8 +80,10 @@ static WAIT_FOR_TICKET: LazyLock<Option<Regex>> = LazyLock::new(|| js_pattern(&w
 static FACTORY_ACTIONS: LazyLock<Vec<Regex>> =
     LazyLock::new(|| compiled(&factory_action_sources()));
 
+/// The patterns ignore case the way JavaScript did: there the long s is no `s` and the Kelvin sign no `k`.
 fn matches(regex: &Regex, option: &str) -> bool {
-    regex.is_match(option).unwrap_or(true)
+    let ascii_cased = option.replace(['\u{17F}', '\u{212A}'], "\u{E9}");
+    regex.is_match(&ascii_cased).unwrap_or(true)
 }
 
 fn offending<'a>(options: &'a [String], regexes: &[&Regex]) -> Option<&'a String> {

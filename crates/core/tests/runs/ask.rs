@@ -138,3 +138,10 @@ fn white_space_is_the_javascript_set() {
     assert!(lint(&["Wait\u{A0}for #12"]).is_err());
     assert!(lint(&["Wait\u{FEFF}for #12"]).is_err());
 }
+
+#[test]
+fn case_is_ignored_for_ascii_letters_only_as_in_javascript() {
+    assert!(lint(&["PASS THIS"]).is_err());
+    assert_eq!(lint(&["pa\u{17F}s this"]), Ok(()));
+    assert_eq!(lint(&["par\u{212A} the ticket"]), Ok(()));
+}
