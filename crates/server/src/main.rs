@@ -172,7 +172,14 @@ async fn start(config: Config) -> anyhow::Result<AppState> {
     let pool = db::connect(&config.database)
         .await
         .context("cannot connect to the database")?;
-    AppState::live(config, pool)
+    let state = AppState::live(config, pool)?;
+    #[cfg(feature = "fake-forge")]
+    if state.config.e2e_fake_forge {
+        bauherr_server::seed::fake::load(&state.pool)
+            .await
+            .context("cannot load the fake forge")?;
+    }
+    Ok(state)
 }
 
 fn stop_signal() -> anyhow::Result<impl Future<Output = ()>> {

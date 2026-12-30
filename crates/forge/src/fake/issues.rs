@@ -156,6 +156,26 @@ impl State {
         issue
     }
 
+    pub fn put_issue(&mut self, repo: &str, issue: Issue) {
+        let r = self.repo(repo);
+        r.issued = r.issued.max(issue.number);
+        r.tickets.entry(issue.number).or_insert_with(|| Ticket {
+            number: issue.number,
+            title: issue.title,
+            body: issue.body,
+            state: issue.state,
+            labels: issue.labels,
+            assignees: issue.assignees,
+            author: issue.author,
+            created_at: issue.created_at,
+            updated_at: issue.updated_at,
+            closed_at: issue.closed_at,
+            close_reason: issue.close_reason,
+            rel: Rel::default(),
+            comments: Vec::new(),
+        });
+    }
+
     pub fn comment_on_issue(&mut self, repo: &str, number: i64, body: &str) -> Result<Comment> {
         let acting = self.acting_as.clone();
         let (r, c, _) = self.split(repo);

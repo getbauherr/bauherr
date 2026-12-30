@@ -3,11 +3,14 @@
 use super::{Rig, criterion, decision, option, risk};
 use crate::clock::{Clock, SystemClock};
 use crate::store::runs::{Finish, finish_run};
+use bauherr_core::decisions::verify_rounds_options;
 use bauherr_core::events::{Actor, AppEvent, Stage};
 use bauherr_core::lifecycle::Role;
 use bauherr_core::record::guard::RecordPatch;
 use bauherr_core::record::schema::{Door, VerifyKind};
 use serde_json::json;
+
+const SEED_VERIFY_ROUNDS: i64 = 2;
 
 /// What a run of one stage hands in.
 pub(in crate::seed) enum Work {
@@ -158,7 +161,32 @@ impl Rig<'_> {
         if !patch.fields().is_empty() {
             self.edit(id, stage, patch).await?;
         }
+        let failed = matches!(event, AppEvent::VerifyChanges { .. });
         self.append(id, event, Actor::Agent).await?;
+        if failed {
+            self.ask_after_rounds(id).await?;
+        }
         self.advance(id).await
+    }
+
+    /// The seeded states stop after [`SEED_VERIFY_ROUNDS`] failed verifications, one before
+    /// the factory would.
+    async fn ask_after_rounds(&self, id: i64) -> anyhow::Result<()> {
+        let rounds: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM events WHERE record_id = $1 AND type = 'verify.changes'",
+        )
+        .bind(id)
+        .fetch_one(&self.db.pool)
+        .await?;
+        if rounds < SEED_VERIFY_ROUNDS {
+            return Ok(());
+        }
+        let asked = AppEvent::QuestionAsked {
+            reason: "verify-rounds".to_owned(),
+            options: verify_rounds_options(false),
+            text: None,
+            suggestion: None,
+        };
+        self.append(id, asked, Actor::Factory).await
     }
 }

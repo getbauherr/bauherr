@@ -108,6 +108,11 @@ impl FakeForge {
         self.with(|s| s.hide_ticket(repo, number, hidden));
     }
 
+    /// Stores the issue under its own number, as the e2e seed left it; an issue already there stays.
+    pub fn put_issue(&self, repo: &str, issue: Issue) {
+        self.with(|s| s.put_issue(repo, issue));
+    }
+
     pub fn create_issue_as(&self, repo: &str, author: &str, issue: NewIssue) -> Issue {
         self.with(|s| s.create_issue(repo, Some(author), issue))
     }
