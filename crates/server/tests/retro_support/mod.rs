@@ -2,16 +2,16 @@
 
 use std::sync::Arc;
 
-use async_trait::async_trait;
 use bauherr_core::decisions::Person;
 use bauherr_core::insights::range::RangeInput;
 use bauherr_server::forge_io::writer::ForgeWriter;
 use bauherr_server::forge_io::writer::test_writer;
 use bauherr_server::retro::Who;
 use bauherr_server::retro::converse::StartInput;
-use bauherr_server::state::{AppState, ChatTurn, Llm, LlmError, Tier};
+use bauherr_server::seed::FakeRetroModel;
+use bauherr_server::state::AppState;
 use chrono::{DateTime, Duration, Utc};
-use serde_json::{Value, json};
+use serde_json::json;
 use sqlx::PgPool;
 use tempfile::TempDir;
 
@@ -23,64 +23,6 @@ pub const FACTORY_REPO: &str = "acme/factory";
 
 pub fn ago(days: i64) -> DateTime<Utc> {
     at(NOW) - Duration::days(days)
-}
-
-/// The model of the end-to-end tests: opens with one proposal that cites the first far-off ticket, then
-/// answers with a second one it counts as agreed.
-pub struct FakeRetroModel;
-
-#[async_trait]
-impl Llm for FakeRetroModel {
-    async fn complete(
-        &self,
-        _workspace_id: i64,
-        _tier: Tier,
-        _system: &str,
-        turns: &[ChatTurn],
-    ) -> Result<String, LlmError> {
-        let first = &turns[0].content;
-        if turns.len() > 1 {
-            let said: String = turns[turns.len() - 1].content.chars().take(80).collect();
-            return Ok(json!({
-                "message": format!("Understood: {said}. Here is a second point for the workspace."),
-                "proposals": [{
-                    "id": "p2", "level": "workspace",
-                    "title": "Should a question you already answered not be asked again?",
-                    "cause": "Questions to you went up.", "evidence": [], "confidence": "medium",
-                    "change": {
-                        "section": "All stages", "remove": null,
-                        "add": "- A question the owner answered is not asked again."
-                    }
-                }],
-                "agreed": ["p2"]
-            })
-            .to_string());
-        }
-        let context: Value = serde_json::from_str(&first[first.find('\n').unwrap() + 1..]).unwrap();
-        let off = context["opening"]["tickets"].get(0);
-        let title = off
-            .and_then(|ticket| ticket["title"].as_str())
-            .unwrap_or("One ticket");
-        let evidence: Vec<Value> = off
-            .map(|ticket| ticket["recordId"].clone())
-            .into_iter()
-            .collect();
-        Ok(json!({
-            "message": format!("{title} stands out. What went well from your side, and what did not?"),
-            "proposals": [{
-                "id": "p1", "level": "product",
-                "title": "Should a change that is sent back twice get a mockup before Build?",
-                "cause": "The far-off ticket was built without a mockup and came back several times.",
-                "evidence": evidence, "confidence": "high",
-                "change": {
-                    "section": "Brief", "remove": null,
-                    "add": "- A change a user sees gets a mockup before Build."
-                }
-            }],
-            "agreed": []
-        })
-        .to_string())
-    }
 }
 
 /// A Workspace with a Product on `acme/app` (the Retro's) and one on the factory repository, a pack with the

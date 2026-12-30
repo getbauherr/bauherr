@@ -26,7 +26,6 @@ pub mod requests;
 pub mod retro;
 pub mod runs;
 pub mod secrets;
-#[cfg(feature = "fake-forge")]
 pub mod seed;
 pub mod settings;
 pub mod state;

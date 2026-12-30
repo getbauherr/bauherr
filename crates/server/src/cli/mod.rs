@@ -83,6 +83,19 @@ pub struct DirArgs {
     pub dir: PathBuf,
 }
 
+/// The install folder and the key files of `seed`.
+#[derive(Args, Debug, Clone)]
+pub struct SeedInstallArgs {
+    #[arg(long, default_value = "bauherr")]
+    pub dir: PathBuf,
+    /// A file that holds the Anthropic API key.
+    #[arg(long)]
+    pub anthropic_key_file: Option<PathBuf>,
+    /// A file that holds the password of the Admin.
+    #[arg(long)]
+    pub admin_password_file: Option<PathBuf>,
+}
+
 /// What `pack lint` reads.
 #[derive(Args, Debug, Clone)]
 pub struct PackArgs {
@@ -293,6 +306,53 @@ pub fn upgrade(args: &DirArgs) -> Result<()> {
         &stored_settings(&read_env(&dir)?),
         &System,
     )
+}
+
+/// Creates the Admin and the first Workspace inside the installed stack. `BAUHERR_ADMIN_EMAIL` and
+/// `GITHUB_TOKEN` are handed through from the caller's environment.
+pub fn seed(args: &SeedInstallArgs) -> Result<()> {
+    let dir = absolute(&args.dir)?;
+    require_install(&dir, &args.dir)?;
+    let run = seed_command(args)?;
+    compose(&dir, &run.iter().map(String::as_str).collect::<Vec<_>>())
+}
+
+fn seed_command(args: &SeedInstallArgs) -> Result<Vec<String>> {
+    let mut run: Vec<String> = ["run", "--rm", "--no-deps", "-T"].map(str::to_owned).into();
+    for (file, name, target) in [
+        (
+            &args.anthropic_key_file,
+            "ANTHROPIC_API_KEY_FILE",
+            "/run/anthropic-key",
+        ),
+        (
+            &args.admin_password_file,
+            "BAUHERR_ADMIN_PASSWORD_FILE",
+            "/run/admin-password",
+        ),
+    ] {
+        if let Some(file) = file {
+            let mount = format!("{}:{target}:ro", absolute(file)?.display());
+            run.extend([
+                "-v".to_owned(),
+                mount,
+                "-e".to_owned(),
+                format!("{name}={target}"),
+            ]);
+        }
+    }
+    let tail = [
+        "-e",
+        "BAUHERR_ADMIN_EMAIL",
+        "-e",
+        "GITHUB_TOKEN",
+        "app",
+        "bauherr",
+        "seed",
+        "admin",
+    ];
+    run.extend(tail.map(str::to_owned));
+    Ok(run)
 }
 
 fn stored_settings(old: &Env) -> Settings {

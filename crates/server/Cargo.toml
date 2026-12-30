@@ -11,7 +11,7 @@ name = "bauherr"
 path = "src/main.rs"
 
 [features]
-fake-forge = ["bauherr-forge/fake"]
+fake-forge = ["bauherr-forge/fake", "dep:flate2"]
 
 [dependencies]
 bauherr-core.workspace = true
@@ -28,6 +28,7 @@ clap.workspace = true
 constant_time_eq.workspace = true
 croner.workspace = true
 fancy-regex.workspace = true
+flate2 = { workspace = true, optional = true }
 futures-core.workspace = true
 futures-util.workspace = true
 getrandom.workspace = true

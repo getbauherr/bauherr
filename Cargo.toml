@@ -27,6 +27,7 @@ clap = { version = "4.6.10", features = ["derive", "env"] }
 constant_time_eq = "0.6.2"
 croner = "5.1.0"
 fancy-regex = "0.22.0"
+flate2 = "~1.1"
 futures-core = "0.3.34"
 futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
 getrandom = "0.4.4"
