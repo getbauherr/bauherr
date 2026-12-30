@@ -3,8 +3,11 @@
 use std::sync::{Arc, LazyLock, OnceLock};
 
 use bauherr_forge::fake::{FakeForge, FakeOptions};
-use bauherr_forge::{Check, ForgeWrite, NewIssue, NewPullRequest};
+use bauherr_forge::{Check, ForgeWrite, Issue, IssueState, NewIssue, NewPullRequest};
+use chrono::{DateTime, Utc};
 use futures_util::FutureExt;
+use sqlx::PgPool;
+use sqlx::types::Json;
 
 pub const RELATION_REPO: &str = "rel/app";
 
@@ -41,6 +44,62 @@ fn entry() -> &'static (Arc<FakeForge>, usize) {
 
 pub fn shared() -> Arc<FakeForge> {
     entry().0.clone()
+}
+
+#[derive(sqlx::FromRow)]
+struct Mirrored {
+    repo: String,
+    number: i32,
+    title: String,
+    body: Option<String>,
+    state: String,
+    author: Option<String>,
+    labels: Json<Vec<String>>,
+    assignees: Json<Vec<String>>,
+    forge_created_at: Option<DateTime<Utc>>,
+    forge_updated_at: Option<DateTime<Utc>>,
+    forge_closed_at: Option<DateTime<Utc>>,
+}
+
+/// Gives the shared fake the issues of the database: the seed is another process, and its Tickets
+/// stand on issues only the Mirror holds. The first Workspace that mirrors a number wins.
+pub async fn load(pool: &PgPool) -> sqlx::Result<()> {
+    let rows: Vec<Mirrored> = sqlx::query_as(
+        "SELECT repo, number, title, body, state, author, labels, assignees, forge_created_at,
+           forge_updated_at, forge_closed_at
+         FROM mirror_items WHERE kind = 'issue' AND gone_at IS NULL ORDER BY id",
+    )
+    .fetch_all(pool)
+    .await?;
+    let forge = shared();
+    for row in rows {
+        let number = i64::from(row.number);
+        let created_at = row.forge_created_at.unwrap_or_else(Utc::now);
+        let issue = Issue {
+            number,
+            url: String::new(),
+            title: row.title,
+            body: row.body.unwrap_or_default(),
+            state: if row.state == "open" {
+                IssueState::Open
+            } else {
+                IssueState::Closed
+            },
+            labels: row.labels.0,
+            assignees: row.assignees.0,
+            author: row.author.unwrap_or_else(|| "fake".to_owned()),
+            author_trusted: true,
+            author_is_bot: false,
+            created_at,
+            updated_at: row.forge_updated_at.unwrap_or(created_at),
+            closed_at: row.forge_closed_at,
+            close_reason: None,
+            parent: None,
+            blocked_by: Vec::new(),
+        };
+        forge.put_issue(&row.repo, issue);
+    }
+    Ok(())
 }
 
 /// How many forge calls were made since the fake was built.

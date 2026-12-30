@@ -105,6 +105,58 @@ async fn the_account_reads_the_seeded_pages(app: &TestApp) {
     }
 }
 
+async fn verify_rounds_wait_on_the_owner(pool: &PgPool) {
+    for title in ["Review rounds used up", "Tag filter keeps failing"] {
+        let (waiting_on, reason, queued, last): (String, Option<String>, i64, Vec<String>) =
+            sqlx::query_as(
+                "SELECT r.waiting_on, r.card->>'reason',
+                   (SELECT count(*) FROM stage_runs s WHERE s.record_id = r.id AND s.status = 'queued'),
+                   (SELECT array_agg(type ORDER BY id) FROM
+                     (SELECT id, type FROM events WHERE record_id = r.id ORDER BY id DESC LIMIT 2) e)
+                 FROM records r JOIN mirror_items m
+                   ON m.workspace_id = r.workspace_id AND m.repo = r.source_repo AND m.number = r.source_number
+                 WHERE m.title = $1",
+            )
+            .bind(title)
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        assert_eq!(waiting_on, "owner", "{title}");
+        assert_eq!(reason.as_deref(), Some("verify-rounds"), "{title}");
+        assert_eq!(queued, 0, "{title}");
+        assert_eq!(last, ["verify.changes", "question.asked"], "{title}");
+    }
+}
+
+async fn the_fake_forge_holds_the_tickets_issues(pool: &PgPool) {
+    fake::load(pool).await.unwrap();
+    let issues: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT DISTINCT r.source_repo, r.source_number FROM records r JOIN mirror_items m
+           ON m.workspace_id = r.workspace_id AND m.repo = r.source_repo AND m.number = r.source_number
+         WHERE m.kind = 'issue' AND m.gone_at IS NULL",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap();
+    assert!(
+        issues
+            .iter()
+            .any(|(repo, number)| repo == "acme/app" && *number > 1000)
+    );
+    let forge = fake::shared();
+    let mut held = std::collections::HashMap::new();
+    for (repo, number) in issues {
+        let numbers = held.entry(repo.clone()).or_insert_with(|| {
+            forge
+                .issues(&repo)
+                .iter()
+                .map(|issue| issue.number)
+                .collect::<std::collections::HashSet<_>>()
+        });
+        assert!(numbers.contains(&i64::from(number)), "{repo}#{number}");
+    }
+}
+
 #[sqlx::test]
 async fn the_seed_fills_an_empty_database_once(pool: PgPool) {
     let app = TestApp::new(pool.clone());
@@ -149,6 +201,8 @@ async fn the_seed_fills_an_empty_database_once(pool: PgPool) {
             .unwrap();
     assert_eq!(linked.as_deref(), Some("http://localhost:4411|po-oidc"));
     the_account_reads_the_seeded_pages(&app).await;
+    verify_rounds_wait_on_the_owner(&pool).await;
+    the_fake_forge_holds_the_tickets_issues(&pool).await;
 
     let refused = seed::e2e(&pool, keys, &login()).await.unwrap_err();
     assert!(refused.to_string().contains("needs an empty database"));
@@ -210,7 +264,13 @@ async fn an_issue_of_the_fake_forge_reaches_the_mirror_and_the_route(pool: PgPoo
     .unwrap();
     assert_eq!(mirrored, 1);
     let listed = forge_view(&state, "?repo=requests/app").await.json();
-    assert_eq!(listed["issues"][0]["title"], "Driven from the fake");
+    assert!(
+        listed["issues"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|issue| issue["title"] == "Driven from the fake")
+    );
     assert!(listed["calls"].as_u64().unwrap() > 0);
     let relations = forge_view(
         &state,
