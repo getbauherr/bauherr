@@ -7,8 +7,6 @@ use bauherr_core::decisions::Person;
 use bauherr_core::readiness::{
     CheckId, SettingData, SettingTarget, check_id_of, proposed_change, setting_data,
 };
-use futures_util::future::BoxFuture;
-use sqlx::PgConnection;
 
 use super::support::{id_of, trimmed, workspace};
 use crate::api::extract::{Admin, Bauherr};
@@ -16,10 +14,9 @@ use crate::api::forms::{FormBody, FormError, FormResult, FormState};
 use crate::api::releases::forge_writer;
 use crate::error::ApiError;
 use crate::forge_io::writer::WriteError;
-use crate::mirror::{BoxError, LiveNeighbours};
+use crate::mirror::LiveNeighbours;
 use crate::readiness::{
     FactsFilter, ReadinessError, Refresh, find_finding, open_readiness_ticket, refresh_readiness,
-    save_risk_suggestions,
 };
 use crate::releases::ReleaseStates;
 use crate::settings::Error;
@@ -53,14 +50,6 @@ fn product_change(data: SettingData) -> ProductChange {
             ..ProductChange::default()
         },
     }
-}
-
-fn suggestions<'a>(
-    conn: &'a mut PgConnection,
-    source: i64,
-    paths: Option<&'a [String]>,
-) -> BoxFuture<'a, Result<(), BoxError>> {
-    Box::pin(save_risk_suggestions(conn, source, paths))
 }
 
 async fn fix(
@@ -103,8 +92,7 @@ async fn check(
     products::find(&state.pool, workspace.id, product)
         .await?
         .ok_or_else(|| Error::refused(NOT_IN_WORKSPACE))?;
-    let mut neighbours = LiveNeighbours::new(state.clone());
-    neighbours.save_risk_suggestions = Some(suggestions);
+    let neighbours = LiveNeighbours::new(state.clone());
     let deps = Refresh {
         pool: &state.pool,
         forges: state.forges.as_ref(),
