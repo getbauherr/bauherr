@@ -43,7 +43,7 @@ test('a build opens on Build, the stepper moves between stages and old tab links
   await expect(stepper(page).getByRole('link', { name: /\bBuild\b/ })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('region', { name: 'Run timeline' })).toBeVisible()
   await expect(page.getByText('Plan · 0 of 3')).toBeVisible()
-  await expect(page.getByText('Keep node --test for packages/runner.')).toBeVisible()
+  await expect(page.getByText('Keep cargo test for crates/runner.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Back to Brief' })).toBeVisible()
   await expect(page.getByText('The Builder is working on it.')).toHaveCount(0)
   await expect(page.getByText(/^Ticket history \(\d+ events\)$/)).toBeVisible()

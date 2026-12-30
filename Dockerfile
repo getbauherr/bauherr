@@ -4,7 +4,6 @@ WORKDIR /repo
 COPY package.json bun.lock ./
 COPY web/package.json web/
 RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache bun install --frozen-lockfile
-COPY tsconfig.base.json ./
 COPY docs/design/tokens.json docs/design/
 COPY web web
 RUN bun run build

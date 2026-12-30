@@ -19,9 +19,5 @@
   },
   "workspaces": [
     "web"
-  ],
-  "trustedDependencies": [
-    "sharp",
-    "esbuild"
   ]
 }

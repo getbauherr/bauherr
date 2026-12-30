@@ -5,6 +5,4 @@
 target
 **/.dev-secrets
 **/.env*
-apps
-packages
 docs/site

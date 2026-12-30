@@ -162,7 +162,7 @@ pub(super) async fn stages(db: &Db) -> anyhow::Result<()> {
                 "Run the test",
             ),
         ]),
-        constraints: Some(owned(&["Keep node --test for packages/runner."])),
+        constraints: Some(owned(&["Keep cargo test for crates/runner."])),
         plan: Some(Plan {
             steps: owned(&PLAN),
         }),
