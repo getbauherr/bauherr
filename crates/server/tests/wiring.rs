@@ -334,3 +334,19 @@ fn the_hook_blocks_the_tool_call_when_its_policy_does_not_parse() {
         .unwrap();
     assert_eq!(missing.status.code(), Some(2));
 }
+
+#[cfg(feature = "fake-forge")]
+#[test]
+fn the_test_switches_read_1_from_the_environment() {
+    let out = bauherr()
+        .arg("serve")
+        .env_clear()
+        .env("DATABASE_URL", "postgres://127.0.0.1:1/unused")
+        .env("DATABASE_POOL_TIMEOUT_MS", "100")
+        .env("BAUHERR_E2E_FAKE_FORGE", "1")
+        .env("BAUHERR_E2E_OIDC_INSECURE", "1")
+        .output()
+        .unwrap();
+    let shown = String::from_utf8_lossy(&out.stderr);
+    assert!(shown.contains("cannot connect to the database"), "{shown}");
+}
