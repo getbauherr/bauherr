@@ -2,7 +2,7 @@
 
 use bauherr_core::readiness::RiskSuggestion;
 use bauherr_server::readiness::suggest::suggest_risk_areas;
-use bauherr_server::readiness::workflow::workflow_of;
+use bauherr_server::readiness::workflow::{MAX_VALUES, workflow_of};
 
 fn strings(items: &[&str]) -> Vec<String> {
     items.iter().map(|item| (*item).to_owned()).collect()
@@ -207,4 +207,27 @@ fn a_file_that_is_no_yaml_is_an_error_and_an_empty_one_has_nothing() {
     assert!(workflow_of("w.yml", "a: [", "main").is_err());
     let empty = workflow_of("w.yml", "", "main").unwrap();
     assert!(empty.environments.is_empty() && !empty.staging_on_default);
+}
+
+#[test]
+fn a_file_whose_aliases_multiply_into_too_many_values_is_refused() {
+    let repeated = |item: &str| item.repeat(1000);
+    let bomb = format!("a: &a [{}]\nb: [{}]\n", repeated("x,"), repeated("*a,"));
+    assert!(bomb.len() < 6000);
+    let error = workflow_of("w.yml", &bomb, "main").unwrap_err();
+    assert!(error.to_string().contains("too many values"), "{error}");
+
+    let documents = "---\n".repeat(MAX_VALUES + 1);
+    assert!(workflow_of("w.yml", &documents, "main").is_err());
+}
+
+#[test]
+fn anchors_tags_and_a_key_written_twice_still_read() {
+    let source = "staging:\n  environment: &env staging\n  rules: !reference [.rules, rules]\n\
+                  again:\n  environment: *env\n  when: manual\n\
+                  again:\n  environment: production\n  variables:\n    TAG: x\n";
+    let workflow = workflow_of(".gitlab-ci.yml", source, "main").unwrap();
+    assert_eq!(workflow.environments, ["staging", "production"]);
+    assert_eq!(workflow.inputs, ["TAG"]);
+    assert!(workflow.staging_on_default);
 }
