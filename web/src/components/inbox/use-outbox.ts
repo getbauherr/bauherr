@@ -53,5 +53,5 @@ export function useOutbox(thread: ThreadModel) {
       .catch(() => fail(item, 'The message was not sent.'))
       .finally(() => setBusy(false))
   }
-  return { sent, busy, send, proposal, clearProposal: () => setProposal(null) }
+  return { sent, busy: busy || sent.length > 0, send, proposal, clearProposal: () => setProposal(null) }
 }

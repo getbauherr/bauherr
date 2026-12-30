@@ -2,10 +2,11 @@
 import {
   AssistantRuntimeProvider,
   useExternalStoreRuntime,
+  useThreadViewport,
   type ExternalStoreThreadListAdapter,
   type ThreadMessageLike,
 } from '@assistant-ui/react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import type { Suggestion } from '../../lib/inbox-thread'
 import { ShimmerLabel } from '../assistant-ui/elements/surfaces'
 import { Thread } from '../assistant-ui/elements/thread.aui'
@@ -33,6 +34,8 @@ const textOf = (message: { content: readonly { type: string; text?: string }[] }
   message.content.map((part) => (part.type === 'text' ? (part.text ?? '') : '')).join('')
 
 function Sending() {
+  const scrollToBottom = useThreadViewport((viewport) => viewport.scrollToBottom)
+  useEffect(() => () => scrollToBottom(), [scrollToBottom])
   return (
     <div role="status" className="text-muted-foreground small flex items-center gap-2 py-2">
       <LiveDot className="text-primary" />
