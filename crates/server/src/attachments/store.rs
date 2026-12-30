@@ -8,7 +8,7 @@ use sqlx::{PgConnection, PgPool};
 
 use super::image::{AttachmentKind, AttachmentType, attachment_type_of, refused};
 use crate::auth::{hex, sha256_hex};
-use crate::db::with_record_lock;
+use crate::db::transaction;
 use crate::error::ApiError;
 
 #[derive(Debug, Clone)]
@@ -244,6 +244,16 @@ async fn store(
     Ok(Some(proof))
 }
 
+/// One upload of a record at a time, by a lock on the record row: a Ticket that advances holds the record
+/// lock across forge calls, and an upload that waited for it would keep a pool connection from the advance.
+async fn lock_record_row(tx: &mut PgConnection, record_id: i64) -> Result<(), sqlx::Error> {
+    sqlx::query("SELECT id FROM records WHERE id = $1 FOR NO KEY UPDATE")
+        .bind(record_id)
+        .fetch_optional(tx)
+        .await?;
+    Ok(())
+}
+
 /// Stores the bytes behind an upload address. The bytes must sniff as the announced type, the address must be
 /// unused, unexpired and bound to a run that still holds its lease; a screenshot also writes its proof.
 pub async fn receive_upload(
@@ -265,7 +275,8 @@ pub async fn receive_upload(
         ));
     }
     let first = pending_of(&mut *pool.acquire().await?, token, now, false).await?;
-    with_record_lock(pool, first.record_id, async |tx: &mut PgConnection| {
+    transaction(pool, async |tx: &mut PgConnection| {
+        lock_record_row(tx, first.record_id).await?;
         let pending = pending_of(tx, token, now, true).await?;
         if pending.content_type != kind.as_str() {
             return Err(refused(

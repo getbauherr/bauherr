@@ -2,6 +2,8 @@
 
 mod common;
 
+use std::time::Duration;
+
 use bauherr_core::lifecycle::pairs::{ShotKind, pairs_of};
 use bauherr_server::attachments::image::{AttachmentKind, AttachmentType};
 use bauherr_server::attachments::pairs::load_shots;
@@ -9,11 +11,13 @@ use bauherr_server::attachments::store::{
     UploadRequest, check_upload, receive_upload, request_upload,
 };
 use bauherr_server::auth::sha256_hex;
+use bauherr_server::db::with_record_lock;
 use bauherr_server::error::ApiError;
 use chrono::TimeDelta;
 use common::{NOW, NewRecord, World, at, record};
 use serde_json::json;
-use sqlx::PgPool;
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use sqlx::{PgConnection, PgPool};
 
 const PNG: [u8; 12] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 1, 1, 1];
 const JPEG: [u8; 6] = [0xff, 0xd8, 0xff, 0xe0, 2, 2];
@@ -458,4 +462,45 @@ async fn shots_are_the_stored_before_and_after_pictures_in_order(pool: PgPool) {
         pairs[0].after.as_ref().map(|s| s.sha.as_str()),
         Some("head")
     );
+}
+
+#[sqlx::test]
+async fn an_upload_does_not_wait_for_a_ticket_that_advances_on_a_pool_of_two(
+    options: PgPoolOptions,
+    database: PgConnectOptions,
+) {
+    let options = options
+        .max_connections(2)
+        .acquire_timeout(Duration::from_secs(2));
+    let pool = options.connect_with(database).await.unwrap();
+    let fixture = fixture(&pool).await;
+    let first = request(&fixture, AttachmentKind::Screenshot, AttachmentType::Png);
+    let tokens = [address(&pool, &first).await, address(&pool, &first).await];
+
+    let received = with_record_lock(&pool, fixture.record, async |_: &mut PgConnection| {
+        let upload = receive_upload(&pool, &tokens[0], &PNG, at(NOW));
+        let received = tokio::time::timeout(Duration::from_secs(5), upload).await;
+        Ok::<_, sqlx::Error>(received.expect("the upload waited for the record lock"))
+    })
+    .await
+    .unwrap();
+    assert!(received.unwrap().proof_id.is_some());
+
+    let mut holder = pool.begin().await.unwrap();
+    sqlx::query("SELECT id FROM records WHERE id = $1 FOR NO KEY UPDATE")
+        .bind(fixture.record)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    let pool_two = pool.clone();
+    let token = tokens[1].clone();
+    let second =
+        tokio::spawn(async move { receive_upload(&pool_two, &token, &PNG, at(NOW)).await });
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(
+        !second.is_finished(),
+        "two uploads of one record ran at once"
+    );
+    holder.commit().await.unwrap();
+    second.await.unwrap().unwrap();
 }
