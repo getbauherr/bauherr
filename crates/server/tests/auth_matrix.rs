@@ -8,11 +8,14 @@ use axum::http::Request;
 use axum::http::header::{CONTENT_TYPE, COOKIE, ORIGIN};
 use axum::routing::get;
 use axum::{Json, Router};
+use bauherr_core::record::schema::{RecordSource, RecordType, SourceForge, empty_record};
+use bauherr_core::requests::comments_title;
 use bauherr_server::api::extract::{
     Access, Account, Admin, AgentKey, Bauherr, ProductOwner, Session,
 };
 use bauherr_server::auth::access::{self, Assignment};
 use bauherr_server::auth::accounts;
+use bauherr_server::conversations::store::create_conversation;
 use chrono::TimeDelta;
 use common::{ORIGIN_URL, Reply, TestApp, account, assignment, membership, product, workspace};
 use serde_json::{Value, json};
@@ -239,6 +242,121 @@ async fn every_route_answers_each_actor_as_its_group_says(pool: PgPool) {
             let reply = ask(&router, method, path, cookie.as_deref()).await;
             check(&reply, expected, &format!("{actor} {method} {path}"));
         }
+    }
+}
+
+/// The writes on tickets, the board, conversations and files. Each has a body and resources it can succeed on,
+/// so that a role that may act gets a 2xx; every one also refuses a foreign Origin and another content type.
+#[sqlx::test]
+async fn every_ticket_and_file_write_answers_each_actor_as_its_group_says(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let actors = Actors::seed(&app).await;
+    let [_, _, po, ..] = actors.0;
+    let pool = &app.pool;
+    let acme: i64 = sqlx::query_scalar("SELECT id FROM workspaces WHERE slug = 'acme'")
+        .fetch_one(pool)
+        .await
+        .unwrap();
+    let p = product(pool, acme, "p").await;
+    assignment(pool, po.unwrap(), acme, p).await;
+    let ticket: i64 = sqlx::query_scalar(
+        "INSERT INTO records (workspace_id, product_id, source_forge, source_repo, source_number, stage, \
+           waiting_on, data) VALUES ($1, $2, 'github', 'acme/app', 1, 'build', 'agents', $3) RETURNING id",
+    )
+    .bind(acme)
+    .bind(p)
+    .bind(serde_json::to_value(empty_record(source(), RecordType::Bug)).unwrap())
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    let chat = create_conversation(pool, acme, "Chat", None).await.unwrap();
+    let request = create_conversation(pool, acme, &comments_title(ticket), Some(ticket))
+        .await
+        .unwrap();
+    let on = |action: &str| format!("/api/tickets/{ticket}/{action}");
+    let json = "application/json";
+    let mut rows = vec![
+        (
+            "/api/board/move".to_owned(),
+            json,
+            r#"{"recordId":1,"afterId":null}"#,
+            Group::Bauherr,
+        ),
+        (
+            "/api/conversations".to_owned(),
+            json,
+            r#"{"title":"t"}"#,
+            Group::Bauherr,
+        ),
+        (
+            format!("/api/conversations/{chat}"),
+            json,
+            r#"{"text":"hi"}"#,
+            Group::Bauherr,
+        ),
+        (
+            format!("/api/conversations/{request}/files"),
+            "text/plain",
+            "hi",
+            Group::ProductOwner,
+        ),
+    ];
+    for (action, body) in [
+        ("decide", r#"{"ask":"brief","choice":"approve","seq":0}"#),
+        ("archive", "{}"),
+        ("restore", "{}"),
+        ("discard", "{}"),
+        ("run/stop", "{}"),
+        ("run/restart", "{}"),
+        ("run/steer", r#"{"text":"hi"}"#),
+        ("steer", r#"{"text":"hi"}"#),
+        ("steer/undone", "{}"),
+        ("refine/answer", r#"{"decisionId":"d1","option":"a"}"#),
+        ("refine/pin", r#"{"attachment":1,"x":1,"y":1,"text":"t"}"#),
+        ("refine/retry", r#"{"failedId":1}"#),
+    ] {
+        rows.push((on(action), json, body, Group::Bauherr));
+    }
+    let router = app.router();
+    let send =
+        async |path: &str, content_type: &str, body: &str, origin: &str, cookie: Option<&str>| {
+            let mut request = Request::post(path)
+                .header(ORIGIN, origin)
+                .header(CONTENT_TYPE, content_type);
+            if let Some(cookie) = cookie {
+                request = request.header(COOKIE, cookie);
+            }
+            let request = request.body(Body::from(body.to_owned())).unwrap();
+            Reply::of(router.clone().oneshot(request).await.unwrap()).await
+        };
+    for (path, content_type, body, group) in &rows {
+        let cookies = actors.cookies(&app).await;
+        let admin = cookies[4].as_deref();
+        let foreign = send(path, content_type, body, "https://evil.example", admin).await;
+        check(&foreign, 404, &format!("foreign origin {path}"));
+        if *content_type == json {
+            let typed = send(path, "text/plain", body, ORIGIN_URL, admin).await;
+            assert_eq!(typed.status.as_u16(), 415, "{path}");
+        }
+        for ((actor, cookie), expected) in ACTORS.iter().zip(&cookies).zip(group.statuses(0)) {
+            let reply = send(path, content_type, body, ORIGIN_URL, cookie.as_deref()).await;
+            check(&reply, expected, &format!("{actor} {path}"));
+        }
+    }
+}
+
+fn source() -> RecordSource {
+    RecordSource {
+        forge: SourceForge::Github,
+        repo: "acme/app".to_owned(),
+        number: 1,
+        reporter: "jo".to_owned(),
+        reporter_role: None,
+        external: false,
+        backlog: false,
+        adopted: None,
+        readiness: None,
+        alert: None,
     }
 }
 

@@ -50,6 +50,7 @@ fn api(state: &AppState) -> Router<AppState> {
     session_routes()
         .layer(from_fn_with_state(state.clone(), csrf::guard))
         .merge(open_routes())
+        .merge(files::raw_routes(state))
         .fallback(|| async { StatusCode::NOT_FOUND })
         .layer(DefaultBodyLimit::max(JSON_BODY_LIMIT))
         .layer(SetResponseHeaderLayer::if_not_present(

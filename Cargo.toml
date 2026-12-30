@@ -10,6 +10,7 @@ license = "Apache-2.0"
 publish = false
 
 [workspace.dependencies]
+percent-encoding = "2"
 bauherr-core = { path = "crates/core" }
 bauherr-forge = { path = "crates/forge" }
 bauherr-runner = { path = "crates/runner" }

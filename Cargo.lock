@@ -349,6 +349,7 @@ dependencies = [
  "insta",
  "openidconnect",
  "pbkdf2",
+ "percent-encoding",
  "reqwest",
  "schemars 1.2.3",
  "serde",

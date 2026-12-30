@@ -1,32 +1,39 @@
-//! The factory board and the inbox (api.md rows 8, 9, 11, 12).
+//! The factory board and the inbox (api.md rows 8 to 12).
 
-use axum::extract::rejection::{PathRejection, QueryRejection};
+use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use bauherr_core::events::Stage;
+use bauherr_core::views::reorder::{Ranked, rank_changes};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::extract::Bauherr;
+use super::forms::read_body;
+use crate::db;
 use crate::error::{ApiError, Result};
 use crate::state::AppState;
+use crate::store::StoreError;
+use crate::store::records::set_rank;
 use crate::views::board::{
     BoardCard, BoardScope, ParentScope, RelationKind, lane_cursor, lane_more,
 };
+use crate::views::error::store_error;
 use crate::views::factory::{BoardView, FactoryView, LANE_PAGE, load_factory};
 use crate::views::inbox::{
     InboxChunk, InboxCursor, InboxGroup, InboxSizes, inbox_more, load_inbox,
 };
 use crate::views::lanes::LaneCursor;
 use crate::views::paging::{PageQuery, next_cursor};
-use crate::views::rows::RowFilter;
+use crate::views::rows::{RowFilter, load_rows};
 
 const INBOX_PAGE: i64 = 50;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/board", get(board))
+        .route("/board/move", post(move_card))
         .route("/board/lanes/{stage}", get(lane))
         .route("/inbox", get(inbox))
         .route("/inbox/more", get(more_inbox))
@@ -157,4 +164,61 @@ async fn more_inbox(
         cursor: chunk.cursor.filter(|_| full),
         cards: chunk.cards,
     }))
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MoveCardRequest {
+    record_id: i64,
+    #[serde(deserialize_with = "Option::deserialize")]
+    after_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct MoveCardResult {
+    pub moved: bool,
+}
+
+/// Puts a card after another one of its stage (`afterId` null: first). `moved` is false when either card is
+/// not in that stage.
+async fn move_card(
+    State(state): State<AppState>,
+    Bauherr(access): Bauherr,
+    body: Result<Json<MoveCardRequest>, JsonRejection>,
+) -> Result<Json<MoveCardResult>> {
+    let workspace = access.current.ok_or(ApiError::NotFound)?;
+    let MoveCardRequest {
+        record_id,
+        after_id,
+    } = read_body(body)?
+        .filter(|card| card.record_id > 0 && card.after_id.is_none_or(|id| id > 0))
+        .ok_or(ApiError::NotFound)?;
+    let filter = RowFilter::new(workspace.id, state.clock.now());
+    let rows = load_rows(&state.pool, &filter).await?;
+    let stage = rows
+        .iter()
+        .find(|row| row.record_id == record_id)
+        .map(|row| row.stage)
+        .filter(|stage| *stage != Stage::Done);
+    let ranked: Vec<Ranked> = rows
+        .iter()
+        .filter(|row| Some(row.stage) == stage && row.parked.is_none())
+        .map(|row| Ranked {
+            id: row.record_id,
+            rank: row.rank,
+        })
+        .collect();
+    let Some(changes) = rank_changes(&ranked, record_id, after_id) else {
+        return Ok(Json(MoveCardResult { moved: false }));
+    };
+    db::transaction(&state.pool, async |conn| {
+        for change in &changes {
+            set_rank(&mut *conn, change.id, change.rank).await?;
+        }
+        Ok::<_, StoreError>(())
+    })
+    .await
+    .map_err(store_error)?;
+    Ok(Json(MoveCardResult { moved: true }))
 }
