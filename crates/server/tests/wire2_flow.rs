@@ -188,5 +188,5 @@ async fn an_issue_on_the_forge_becomes_a_ticket_an_agent_works_the_owner_approve
     .fetch_all(&m.app.pool)
     .await
     .unwrap();
-    assert_eq!(mirrored, [status.body.clone()]);
+    assert_eq!(mirrored, std::slice::from_ref(&status.body));
 }
