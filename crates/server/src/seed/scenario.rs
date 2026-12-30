@@ -164,7 +164,8 @@ pub(super) async fn scenario(
     })
 }
 
-pub(super) async fn factory(db: &Db) -> anyhow::Result<()> {
+pub(super) async fn factory(db: &Db, oidc_issuer: &str) -> anyhow::Result<()> {
+    let oidc_subject = format!("{oidc_issuer}|po-oidc");
     let workspace = db.workspace("Factory", "factory").await?;
     let product = db
         .product(workspace, "Factory App", "factory-app", "active")
@@ -188,7 +189,7 @@ pub(super) async fn factory(db: &Db) -> anyhow::Result<()> {
     db.account(Account {
         email: "po-oidc@example.com",
         role: "product-owner",
-        oidc_subject: Some("http://localhost:4010|po-oidc"),
+        oidc_subject: Some(&oidc_subject),
         assigned: Some((workspace, &[product])),
         ..Account::default()
     })

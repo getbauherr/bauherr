@@ -50,7 +50,7 @@ if [ -n "${E2E_DB_RESET:-}" ]; then eval "$E2E_DB_RESET"; else
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
 fi || exit 1
 "$bin" migrate || exit 1
-"$bin" seed e2e || exit 1
+OIDC_ISSUER=http://localhost:$idp_port "$bin" seed e2e || exit 1
 
 PORT=$port PUBLIC_URL=http://localhost:$port "$bin" serve >> "$log" 2>&1 &
 pids+=($!)
