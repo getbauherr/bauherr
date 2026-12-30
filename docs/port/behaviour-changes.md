@@ -148,6 +148,7 @@ Deliberate differences to the TypeScript version that a user, operator, agent or
 | A release step fails on every error except an observing Product | As before | `server/releases/run.rs` |
 | A failed refine turn is logged after the transaction rolled back | One error path | `server/refine/turn.rs` |
 | Retro: a range is read from the form on the server; an empty edit is refused after the permission check; a form without Product or range answers neither field | Server reads the form | `server/retro`, `core/src/retro` |
+| A chat stays "Sending to the factory" until the reply is on screen, then goes to the end of the thread (ticket chat and Brief chat) | The Rust server answers before the chat library starts its scroll; the old page ended there only because its request was slower | `web/src/components/inbox/use-outbox.ts`, `InboxThread.tsx` |
 | A JSON body over 1 MiB answers 413 on every typed route | One body reader | `server/api/forms.rs` |
 | An upload locks the record row in its transaction, not the advisory lock: uploads of one record still go one after the other, the advance is not waited for | No pool slot held twice | `server/attachments/store.rs` |
 | An `X-File-Name` that does not URI-decode is stored with replacement characters | Was a 500 | `server/api/files/conversations.rs` |

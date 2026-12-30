@@ -11,7 +11,6 @@ Gaps of the port itself, as seen when this page was written. Remove an entry whe
 - The intake eval has no runner outside its test (`crates/core/tests/intake/eval.rs`), so `cut-rc.yml` has no intake quality gate.
 - No CI step validates the gateway configuration against the real gateway binary.
 - The GitHub workflows of the Rust stack have not run.
-- Last recorded browser run: `ticket.spec.ts:120` (the agent question is on the page three times) and `chat-behaviour.spec.ts:66` (the open decision stays in the viewport) fail; while `parallel` fails, CI skips `forge-calls` and `forge-writes`.
 - `crates/server/tests/auth_matrix.rs` does not fail on a route it does not list: each new route adds its row by hand.
 - `tests/wiring.rs` `serve_warns_when_the_sign_in_limit_per_address_is_off` failed once in a 31-file run and passed alone.
 
@@ -274,6 +273,11 @@ Gaps of the port itself, as seen when this page was written. Remove an entry whe
 - `ticket_relations.rs`: a related item reads `Closed` by the mirror state, not by the record's ended state; a closed record behind an open issue still shows its stored stage.
 - `borrowed.rs` `similar_items`: ranking is `f32` as in Postgres `ts_rank`; ties order by id, so ranks equal to the display precision can swap with another database version.
 - `sessions.rs`: a session that never connected falls back to `created_at` for both timestamps (the TS read null as epoch-less); only the shape of the string differs.
+
+### ticket page (web)
+
+- `web/src/components/assistant-ui/elements/thread.aui.tsx` (`turnAnchor="top"`) with `web/src/components/ticket/TicketConversation.tsx` (`overflow-visible` below 1100 px): at 390 px the document grows while a chat turn runs (about 3 000 px to 67 000 px during a 1.5 s answer) and shrinks back when the turn is over; the same on the old page. Fix: no `turnAnchor` where the chat viewport does not scroll
+- An agent question shows its text three times (section "The agent asks", card heading, card reason line), as the old page did.
 
 ### wiring
 

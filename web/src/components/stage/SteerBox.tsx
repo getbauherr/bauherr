@@ -28,7 +28,7 @@ export function SteerBox({ recordId }: { recordId: number }) {
         id="steer"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="e.g. keep node --test for packages/runner until the last step"
+        placeholder="e.g. keep cargo test for crates/runner until the last step"
         className="min-h-10 flex-1 basis-64"
       />
       <Button type="submit" disabled={pending || text.trim() === ''}>
