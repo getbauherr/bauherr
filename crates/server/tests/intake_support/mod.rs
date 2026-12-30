@@ -52,6 +52,10 @@ impl Reactions for Advancing {
     async fn write_status(&self, _record_id: i64) -> Result<(), BoxError> {
         Ok(())
     }
+
+    async fn slot(&self) -> Option<tokio::sync::SemaphorePermit<'_>> {
+        None
+    }
 }
 
 /// A forge item to put into the Mirror.
