@@ -5,8 +5,9 @@ import type { Decision, Outcome } from '@/core/retro/schema'
 import { Button } from '../ui/button'
 import { OutcomeDocuments } from './OutcomeDocuments'
 import { OutcomeTickets } from './OutcomeTickets'
+import type { OutcomeResult } from '@/api/types/results'
 
-export type OutcomeResult = { outcome?: Outcome; error?: string }
+export type { OutcomeResult }
 export type OutcomeActions = {
   decideChange: (id: string, decision: Decision) => Promise<OutcomeResult>
   editChange: (id: string, add: string) => Promise<OutcomeResult>

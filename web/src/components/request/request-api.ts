@@ -1,15 +1,12 @@
 import { z } from 'zod'
 import type { ConversationEntry } from '../conversation/conversation-api'
-import type { DraftView } from '@/api/types/shared'
+import type { RequestState } from '@/api/types/pages'
+import type { RequestAction } from '@/api/types/requests'
 
 const failure = z.object({ error: z.string() })
-const state = z.object({ messages: z.custom<ConversationEntry[]>(), draft: z.custom<DraftView | null>() })
+const state = z.object({ messages: z.custom<ConversationEntry[]>(), draft: z.custom<RequestState['draft']>() })
 
-export type RequestState = z.infer<typeof state>
-export type RequestAction =
-  | { action: 'message'; text: string; fileIds: number[] }
-  | { action: 'type'; type: 'bug' | 'change' | 'question' | 'chore' }
-  | { action: 'send' | 'join' | 'close' }
+export type { RequestAction, RequestState }
 
 const parsed = async <T extends z.ZodType>(res: Response, schema: T): Promise<z.infer<T>> => {
   const body: unknown = await res.json().catch(() => null)

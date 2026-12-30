@@ -3,8 +3,9 @@ import { useId, useState } from 'react'
 import { Checkbox } from './ui/checkbox'
 import { Label } from './ui/label'
 import { NativeSelect } from './ui/native-select'
+import type { AssignableWorkspace } from '@/api/types/pages'
 
-export type AssignableWorkspace = { id: number; name: string; products: { id: number; name: string }[] }
+export type { AssignableWorkspace }
 
 type ProductList = AssignableWorkspace['products']
 

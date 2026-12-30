@@ -2,8 +2,9 @@
 import { useRevalidator } from 'react-router'
 import { useEffect, useState } from 'react'
 import { Alert, AlertDescription } from '../ui/alert'
+import type { ForgeHold } from '@/api/types/pages'
 
-export type HoldView = { message: string; until: string }
+export type HoldView = ForgeHold
 
 export function ForgeHoldBanner({ holds }: { holds: HoldView[] }) {
   const { revalidate } = useRevalidator()

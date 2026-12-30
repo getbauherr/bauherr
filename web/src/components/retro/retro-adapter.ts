@@ -1,13 +1,8 @@
 import type { ThreadMessageLike } from '@assistant-ui/react'
 import type { Opening, Proposal } from '@/core/retro/schema'
+import type { RetroEntry } from '@/api/types/pages'
 
-export type RetroEntry = {
-  id: string
-  role: 'assistant' | 'owner'
-  body: string
-  proposals: Proposal[]
-  opening: Opening | null
-}
+export type { RetroEntry }
 
 export type ProposeArgs = { retro: number; proposal: Proposal; accepted: boolean; titles: Record<number, string> }
 export type FiguresArgs = { opening: Opening }
