@@ -5,8 +5,8 @@ use serde::Serialize;
 use sqlx::{FromRow, PgConnection, PgExecutor};
 use ts_rs::TS;
 
-use super::borrowed::parts_of;
 use super::relations::stage_word;
+use crate::relations::parts::parts_of;
 use crate::store::Result;
 
 const SEARCH_LIMIT: i64 = 20;

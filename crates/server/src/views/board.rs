@@ -18,7 +18,6 @@ use serde::Serialize;
 use sqlx::PgConnection;
 use ts_rs::TS;
 
-use super::classified::{ClassifyFilter, classified_in};
 use super::lanes::{ByStage, LaneCursor, load_lane_after, load_lane_totals, load_lanes};
 use super::relations::{CardRelations, load_relations};
 use super::rows::{
@@ -26,6 +25,7 @@ use super::rows::{
 };
 use super::sql::{live_sql, scope_sql};
 use crate::error::ApiError;
+use crate::intake::{ClassifyFilter, classified_in};
 
 /// The run a card shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]

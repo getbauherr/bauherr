@@ -2,7 +2,7 @@
 
 use bauherr_core::events::{AppEvent, Closed, EventType, Stage};
 use bauherr_core::fold::fold;
-use bauherr_core::intake::{IntakeFacts, StoredEvent as IntakeEvent, question_posted_at};
+use bauherr_core::intake::{IntakeFacts, ItemKind, StoredEvent as IntakeEvent, question_posted_at};
 use bauherr_core::lifecycle::pairs::{Pair, pairs_of};
 use bauherr_core::lifecycle::{can_archive, can_go_back};
 use bauherr_core::record::guard::RecordError;
@@ -25,10 +25,7 @@ use sqlx::{FromRow, PgConnection};
 use ts_rs::TS;
 
 use super::attachments::{AttachmentView, load_mockups};
-use super::borrowed::{
-    ItemHit, ItemKind, NotStarted, comment_file_rows, load_intake_facts, load_not_started,
-    product_of_record, similar_items,
-};
+use super::item_hit::ItemHit;
 use super::messages::CommentFileView;
 use super::rows::{Adopted, ClosedAs, NoSession};
 use super::sql::no_session_sql;
@@ -41,6 +38,10 @@ use super::ticket_pull::{
 use super::time_load::load_tickets;
 use crate::attachments::pairs::load_shots;
 use crate::conversations::store::comment_files_of;
+use crate::intake::load_intake_facts;
+use crate::mirror::search::similar_items;
+use crate::readiness::{NotStarted, NotStartedFilter, load_not_started, product_of_record};
+use crate::requests::load_comment_files;
 use crate::store::Result;
 use crate::store::events::{StoredEvent, read_events};
 use crate::store::records::{StoredCard, StoredRecord, WaitingOn as StoredWaitingOn, read_record};
@@ -278,7 +279,7 @@ pub async fn ticket(
         .iter()
         .any(|stored| stored.event.kind() == EventType::RequestCommented)
     {
-        comment_file_rows(&mut *db, stored.id).await?
+        load_comment_files(&mut *db, stored.id).await?
     } else {
         Vec::new()
     };
@@ -312,7 +313,13 @@ pub async fn ticket(
     } else {
         None
     };
-    let checks_not_started = load_not_started(&mut *db, workspace, now, None, Some(stored.id))
+    let not_started = NotStartedFilter {
+        workspace,
+        now,
+        product: None,
+        record: Some(stored.id),
+    };
+    let checks_not_started = load_not_started(&mut *db, &not_started)
         .await?
         .into_iter()
         .next();
@@ -337,7 +344,11 @@ pub async fn ticket(
         .next()
         .ok_or_else(|| not_found(record_id))?;
     let similar = match &issue {
-        Some(issue) => similar_items(db, issue.id, SIMILAR_LIMIT, Some(ItemKind::Issue)).await?,
+        Some(issue) => similar_items(db, issue.id, SIMILAR_LIMIT, Some(ItemKind::Issue))
+            .await?
+            .into_iter()
+            .map(ItemHit::from)
+            .collect(),
         None => Vec::new(),
     };
     Ok(TicketView {

@@ -1,13 +1,13 @@
 //! The connect wizard's first look at a Product: what its repository holds and what the factory would do.
 
-use bauherr_core::intake::{Action, AdoptRow, AdoptablePull, ItemState, LinkedIssue, adoptions};
+use bauherr_core::intake::Action;
 use chrono::{DateTime, TimeDelta, Utc};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection};
 use ts_rs::TS;
 
-use super::classified::{ClassifyFilter, classified_in};
+use crate::intake::{ClassifyFilter, classified_in, load_adoptions};
 use bauherr_core::views::iso::iso;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -103,95 +103,6 @@ struct FactsRow {
     facts_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Deserialize)]
-struct LinkedJson {
-    number: i64,
-    state: ItemState,
-    gone: bool,
-    labels: Vec<String>,
-    has_record: bool,
-}
-
-#[derive(FromRow)]
-struct PullRow {
-    repo: String,
-    head_sha: Option<String>,
-    state: String,
-    draft: bool,
-    gone: bool,
-    author_is_bot: bool,
-    author_trusted: bool,
-    created_at: DateTime<Utc>,
-    connected_at: Option<DateTime<Utc>>,
-    excluded: Json<Vec<String>>,
-    linked: Json<Vec<LinkedJson>>,
-}
-
-async fn adoptable(conn: &mut PgConnection, workspace: i64, product: i64) -> sqlx::Result<usize> {
-    let rows: Vec<PullRow> = sqlx::query_as(
-        "SELECT pr.repo, pr.head_sha, pr.state, pr.draft, (pr.gone_at IS NOT NULL) AS gone, pr.author_is_bot, \
-           pr.author_trusted, coalesce(pr.forge_created_at, pr.created_at) AS created_at, p.connected_at, \
-           p.intake_excluded_labels AS excluded, \
-           coalesce(( \
-             SELECT jsonb_agg(jsonb_build_object('number', i.number, 'state', i.state, \
-               'gone', i.gone_at IS NOT NULL, 'labels', i.labels, 'has_record', EXISTS ( \
-                 SELECT 1 FROM records r WHERE r.workspace_id = i.workspace_id AND r.source_forge = c.kind \
-                   AND r.source_repo = i.repo AND r.source_number = i.number))) \
-             FROM jsonb_array_elements_text(pr.closes) AS n \
-             JOIN mirror_items i ON i.workspace_id = pr.workspace_id AND i.repo = pr.repo \
-               AND i.kind = 'issue' AND i.number = n::integer \
-           ), '[]'::jsonb) AS linked \
-         FROM mirror_items pr \
-         JOIN workspaces w ON w.id = pr.workspace_id AND w.archived_at IS NULL \
-         JOIN products p ON p.id = pr.product_id \
-         JOIN ticket_sources s ON s.id = pr.source_id \
-         JOIN connections c ON c.id = s.connection_id \
-         WHERE pr.kind = 'pr' AND pr.state = 'open' AND pr.gone_at IS NULL AND jsonb_array_length(pr.closes) > 0 \
-           AND pr.product_id = $1 AND pr.workspace_id = $2 \
-         ORDER BY coalesce(pr.forge_created_at, pr.created_at), pr.id",
-    )
-    .bind(product)
-    .bind(workspace)
-    .fetch_all(conn)
-    .await?;
-    let rows = rows
-        .into_iter()
-        .map(|row| {
-            let state = ItemState::from_word(&row.state).ok_or_else(|| {
-                sqlx::Error::Decode(format!("unknown state {:?}", row.state).into())
-            })?;
-            Ok(AdoptRow {
-                workspace,
-                repo: row.repo,
-                pull: AdoptablePull {
-                    state,
-                    draft: row.draft,
-                    gone: row.gone,
-                    author_is_bot: row.author_is_bot,
-                    author_trusted: row.author_trusted,
-                    created_at: row.created_at,
-                    connected_at: row.connected_at,
-                    head_sha: row.head_sha.unwrap_or_default(),
-                },
-                linked: row
-                    .linked
-                    .0
-                    .into_iter()
-                    .map(|issue| LinkedIssue {
-                        number: issue.number,
-                        state: issue.state,
-                        gone: issue.gone,
-                        labels: issue.labels,
-                        has_record: issue.has_record,
-                    })
-                    .collect(),
-                excluded_labels: row.excluded.0,
-            })
-        })
-        .collect::<sqlx::Result<Vec<_>>>()?;
-    Ok(adoptions(&rows).len())
-}
-
 async fn repository_facts(
     conn: &mut PgConnection,
     workspace: i64,
@@ -285,7 +196,10 @@ pub async fn first_look(
     )
     .await?;
     let repositories = repository_facts(&mut *conn, workspace, product).await?;
-    let adoptable = i64::try_from(adoptable(conn, workspace, product).await?).unwrap_or(i64::MAX);
+    let adoptable = load_adoptions(conn, Some(workspace), Some(product))
+        .await?
+        .len();
+    let adoptable = i64::try_from(adoptable).unwrap_or(i64::MAX);
     let picked = |action: Action| {
         i64::try_from(classified.iter().filter(|listed| listed.is(action)).count())
             .unwrap_or(i64::MAX)

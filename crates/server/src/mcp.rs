@@ -1,7 +1,6 @@
 //! The MCP endpoint: Streamable HTTP without sessions or streams. Every `POST /mcp` is one JSON-RPC
 //! exchange, authenticated by an agent key or a personal API key in the `Authorization` header.
 
-
 use axum::Router;
 use axum::body::to_bytes;
 use axum::extract::{Request, State};
