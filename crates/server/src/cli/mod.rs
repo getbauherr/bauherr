@@ -112,11 +112,20 @@ fn absolute(path: &Path) -> Result<PathBuf> {
 
 const UP: [&str; 4] = ["up", "-d", "--wait", "--remove-orphans"];
 
-fn compose(dir: &Path, args: &[&str]) -> Result<()> {
-    let status = Command::new("docker")
+/// `docker compose` for the stack in `dir`. The stack's port comes from its dotenv file alone: the image sets `PORT`
+/// for `serve`, and compose would read that before the file.
+fn docker_compose(dir: &Path) -> Command {
+    let mut command = Command::new("docker");
+    command
         .arg("compose")
         .arg("--project-directory")
         .arg(dir)
+        .env_remove("PORT");
+    command
+}
+
+fn compose(dir: &Path, args: &[&str]) -> Result<()> {
+    let status = docker_compose(dir)
         .args(args)
         .status()
         .map_err(io("run docker"))?;
@@ -135,10 +144,7 @@ fn installed(dir: &Path) -> bool {
 
 fn own_stack_running(dir: &Path) -> bool {
     installed(dir)
-        && Command::new("docker")
-            .arg("compose")
-            .arg("--project-directory")
-            .arg(dir)
+        && docker_compose(dir)
             .args(["ps", "-q", "app"])
             .output()
             .is_ok_and(|out| !String::from_utf8_lossy(&out.stdout).trim().is_empty())

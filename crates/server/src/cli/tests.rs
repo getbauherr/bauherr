@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::{Env, relative, stored_settings, valid_port};
+use super::{Env, docker_compose, relative, stored_settings, valid_port};
 
 #[test]
 fn ports_are_digits_between_1_and_65535() {
@@ -74,4 +74,15 @@ fn seed_mounts_the_key_files_and_runs_the_admin_seed_in_the_app_container() {
          -e BAUHERR_ADMIN_PASSWORD_FILE=/run/admin-password \
          -e BAUHERR_ADMIN_EMAIL -e GITHUB_TOKEN app bauherr seed admin"
     );
+}
+
+#[test]
+fn compose_reads_the_port_from_the_dotenv_file_not_from_the_image() {
+    let command = docker_compose(Path::new("/srv/bauherr"));
+
+    let port = command
+        .get_envs()
+        .find(|(name, _)| *name == "PORT")
+        .map(|(_, value)| value);
+    assert_eq!(port, Some(None));
 }
