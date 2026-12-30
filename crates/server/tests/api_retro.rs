@@ -67,8 +67,8 @@ async fn a_retro_runs_from_the_start_form_to_the_applied_outcome(pool: PgPool) {
         .unwrap();
     let base = format!("/api/retros/{id}");
 
-    let early = page.ok(&format!("{base}/apply"), json!({})).await;
-    assert_eq!(early["error"], "This Retro has no outcome yet.");
+    let early = page.post(&format!("{base}/apply"), json!({})).await;
+    assert_eq!((early.status.as_u16(), early.text()), (404, String::new()));
 
     assert_eq!(
         page.ok(&format!("{base}/opening"), json!({})).await,
@@ -105,11 +105,12 @@ async fn a_retro_runs_from_the_start_form_to_the_applied_outcome(pool: PgPool) {
     let shown = page.get(&format!("{base}/outcome")).await;
     assert_eq!(shown.status, 200, "{}", shown.text());
     assert_eq!(shown.json()["repos"]["factory"], FACTORY_REPO);
-    let changes = shown.json()["outcome"]["changes"].clone();
-    let ids: Vec<String> = changes
+    let documents = shown.json()["outcome"]["documents"].clone();
+    let ids: Vec<String> = documents
         .as_array()
         .unwrap()
         .iter()
+        .flat_map(|document| document["changes"].as_array().unwrap())
         .map(|change| change["id"].as_str().unwrap().to_owned())
         .collect();
 
